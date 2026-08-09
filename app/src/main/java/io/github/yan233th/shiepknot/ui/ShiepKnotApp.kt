@@ -93,7 +93,7 @@ fun ShiepKnotApp(
         topBar = {
             LargeTopAppBar(
                 title = { Text(title) },
-                colors = TopAppBarDefaults.largeTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
@@ -155,7 +155,7 @@ private fun AppNavigationBar(
         NavigationBarItem(
             selected = destination == MainDestination.LOGS,
             onClick = { onDestinationSelected(MainDestination.LOGS) },
-            icon = { Icon(Icons.Outlined.Subject, contentDescription = null) },
+            icon = { Icon(Icons.AutoMirrored.Outlined.Subject, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_logs)) },
         )
         NavigationBarItem(
@@ -335,7 +335,7 @@ private fun LogsPage(contentPadding: PaddingValues) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Subject,
+                    imageVector = Icons.AutoMirrored.Outlined.Subject,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(36.dp),
