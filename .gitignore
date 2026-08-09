@@ -1,0 +1,41 @@
+# Build
+.gradle/
+.kotlin/
+**/build/
+dist/
+local.properties
+captures/
+*.apk
+*.ap_
+*.aab
+
+# Native build outputs (when added)
+native/build/
+native/obj/
+native/out/
+native/staging/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+
+# Signing material (never commit private keys)
+*.jks
+*.keystore
+*.p12
+*.pk8
+*signing-key*.pem
+!*.cer
+!*.crt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs and local notes
+*.log
+.cursor/
+.claude/
