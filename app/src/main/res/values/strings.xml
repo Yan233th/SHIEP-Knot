@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SHIEP Knot</string>
+
+    <string name="nav_home">首页</string>
+    <string name="nav_logs">日志</string>
+    <string name="nav_settings">设置</string>
+
+    <string name="home_title">首页</string>
+    <string name="logs_title">日志</string>
+    <string name="settings_title">设置</string>
+
+    <string name="connection_status">连接状态</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_placeholder_detail">VPN 数据面尚未接入，开关仅为界面占位。</string>
+    <string name="action_start">启动</string>
+    <string name="action_stop">停止</string>
+    <string name="vpn_not_ready">VPN 尚未实现，占位开关不会建立隧道。</string>
+
+    <string name="shortcuts_title">常用入口</string>
+    <string name="shortcuts_subtitle">官方 App 与校园链接将放在这里。</string>
+    <string name="shortcut_placeholder">占位</string>
+    <string name="shortcut_placeholder_hint">待配置</string>
+
+    <string name="logs_empty_title">暂无日志</string>
+    <string name="logs_empty_body">会话日志将显示在此。服务接入后，仅保留有界内存缓冲。</string>
+
+    <string name="settings_credentials_title">登录信息</string>
+    <string name="settings_credentials_body">用于启动 Pipeline。密码将使用 Android Keystore 加密保存（尚未接入）。</string>
+    <string name="server">VPN 服务器</string>
+    <string name="username">用户名</string>
+    <string name="password">密码</string>
+    <string name="save">保存</string>
+    <string name="settings_not_ready">设置保存尚未接入。</string>
+    <string name="show_password">显示密码</string>
+    <string name="hide_password">隐藏密码</string>
+
+    <string name="about_title">关于</string>
+    <string name="about_body">非官方校园访问工具。AGPL-3.0-only。</string>
+</resources>
