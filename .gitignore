@@ -9,11 +9,12 @@ captures/
 *.ap_
 *.aab
 
-# Native build outputs (when added)
+# Native build outputs
 native/build/
 native/obj/
 native/out/
 native/staging/
+!native/versions.env
 
 # IDE
 .idea/
