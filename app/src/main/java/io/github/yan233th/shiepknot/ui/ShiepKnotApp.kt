@@ -7,21 +7,26 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Subject
@@ -47,24 +52,38 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.model.ConnectionConfig
+import io.github.yan233th.shiepknot.runtime.TunnelPhase
+import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+import kotlinx.coroutines.launch
 
 enum class MainDestination {
     HOME,
@@ -76,9 +95,11 @@ enum class MainDestination {
 @Composable
 fun ShiepKnotApp(
     destination: MainDestination,
+    snapshot: TunnelSnapshot,
+    initialConfig: ConnectionConfig,
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
-    onSaveSettings: () -> Unit,
+    onSaveSettings: (String, String, String) -> ConnectionConfig?,
 ) {
     val title = stringResource(
         when (destination) {
@@ -127,11 +148,16 @@ fun ShiepKnotApp(
         ) { page ->
             when (page) {
                 MainDestination.HOME -> HomePage(
+                    snapshot = snapshot,
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
                 )
-                MainDestination.LOGS -> LogsPage(contentPadding = innerPadding)
+                MainDestination.LOGS -> LogsPage(
+                    logText = snapshot.logText,
+                    contentPadding = innerPadding,
+                )
                 MainDestination.SETTINGS -> SettingsPage(
+                    initialConfig = initialConfig,
                     contentPadding = innerPadding,
                     onSave = onSaveSettings,
                 )
@@ -169,6 +195,7 @@ private fun AppNavigationBar(
 
 @Composable
 private fun HomePage(
+    snapshot: TunnelSnapshot,
     contentPadding: PaddingValues,
     onVpnToggle: () -> Unit,
 ) {
@@ -181,18 +208,24 @@ private fun HomePage(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ConnectionCard(onVpnToggle = onVpnToggle)
+        ConnectionCard(snapshot = snapshot, onVpnToggle = onVpnToggle)
         ShortcutsSection()
     }
 }
 
 @Composable
-private fun ConnectionCard(onVpnToggle: () -> Unit) {
+private fun ConnectionCard(
+    snapshot: TunnelSnapshot,
+    onVpnToggle: () -> Unit,
+) {
+    val presentation = statusPresentation(snapshot.phase)
+    val active = snapshot.phase == TunnelPhase.STARTING ||
+        snapshot.phase == TunnelPhase.RUNNING ||
+        snapshot.phase == TunnelPhase.STOPPING
+
     Card(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+        colors = CardDefaults.cardColors(containerColor = presentation.containerColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -200,43 +233,68 @@ private fun ConnectionCard(onVpnToggle: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.VpnKey,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(presentation.indicatorBackground),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(presentation.indicatorColor),
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.connection_status),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                        color = presentation.contentColor.copy(alpha = 0.72f),
                     )
                     Text(
-                        text = stringResource(R.string.status_stopped),
+                        text = stringResource(presentation.labelRes),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = presentation.contentColor,
                     )
                 }
+                Icon(
+                    imageVector = Icons.Outlined.VpnKey,
+                    contentDescription = null,
+                    tint = presentation.contentColor.copy(alpha = 0.7f),
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Text(
-                text = stringResource(R.string.status_placeholder_detail),
+                text = snapshot.detail.ifEmpty { stringResource(R.string.status_detail_stopped) },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                color = presentation.contentColor.copy(alpha = 0.8f),
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
             )
             Button(
                 onClick = onVpnToggle,
+                enabled = snapshot.phase != TunnelPhase.STOPPING,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = if (active) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    contentColor = if (active) {
+                        MaterialTheme.colorScheme.onError
+                    } else {
+                        MaterialTheme.colorScheme.onPrimary
+                    },
                 ),
             ) {
                 Text(
-                    text = stringResource(R.string.action_start),
+                    text = stringResource(if (active) R.string.action_stop else R.string.action_start),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -315,41 +373,153 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
 }
 
 @Composable
-private fun LogsPage(contentPadding: PaddingValues) {
-    Column(
+private fun LogsPage(
+    logText: String,
+    contentPadding: PaddingValues,
+) {
+    if (logText.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Subject,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(36.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.logs_empty_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.logs_empty_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    var followBottom by remember { mutableStateOf(true) }
+    var automaticScroll by remember { mutableStateOf(false) }
+    val showReturnToBottom by remember {
+        derivedStateOf { !followBottom && scrollState.maxValue > 0 }
+    }
+    val darkTheme = isSystemInDarkTheme()
+    val panelColor = if (darkTheme) Color(0xFF151A18) else Color(0xFF17201D)
+    val logColor = Color(0xFFD7E2DE)
+
+    LaunchedEffect(scrollState) {
+        snapshotFlow {
+            Triple(
+                scrollState.isScrollInProgress,
+                scrollState.value >= scrollState.maxValue - 24,
+                automaticScroll,
+            )
+        }.collect { (isScrolling, atBottom, isAutomatic) ->
+            if (isScrolling && !isAutomatic) {
+                followBottom = atBottom
+            }
+        }
+    }
+    LaunchedEffect(logText) {
+        if (followBottom) {
+            automaticScroll = true
+            try {
+                withFrameNanos { }
+                scrollState.scrollTo(scrollState.maxValue)
+            } finally {
+                automaticScroll = false
+            }
+        }
+    }
+
+    Surface(
+        color = panelColor,
+        contentColor = logColor,
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
             .padding(16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Subject,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(36.dp),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.logs_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = logColor,
+                    )
+                    Text(
+                        text = stringResource(R.string.logs_raw_caption),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = logColor.copy(alpha = 0.58f),
+                    )
+                }
+                if (showReturnToBottom) {
+                    TextButton(
+                        onClick = {
+                            followBottom = true
+                            coroutineScope.launch {
+                                automaticScroll = true
+                                try {
+                                    scrollState.animateScrollTo(scrollState.maxValue)
+                                } finally {
+                                    automaticScroll = false
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF8EDBC8)),
+                    ) {
+                        Text(stringResource(R.string.back_to_bottom))
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(logColor.copy(alpha = 0.12f)),
+            )
+            SelectionContainer {
                 Text(
-                    text = stringResource(R.string.logs_empty_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.logs_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    text = logText,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .verticalScroll(scrollState)
+                        .padding(16.dp),
+                    color = logColor,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
                 )
             }
         }
@@ -358,12 +528,13 @@ private fun LogsPage(contentPadding: PaddingValues) {
 
 @Composable
 private fun SettingsPage(
+    initialConfig: ConnectionConfig,
     contentPadding: PaddingValues,
-    onSave: () -> Unit,
+    onSave: (String, String, String) -> ConnectionConfig?,
 ) {
-    var server by rememberSaveable { mutableStateOf("") }
-    var username by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var server by rememberSaveable { mutableStateOf(initialConfig.server) }
+    var username by rememberSaveable { mutableStateOf(initialConfig.username) }
+    var password by remember { mutableStateOf(initialConfig.password) }
     var passwordVisible by remember { mutableStateOf(false) }
 
     Column(
@@ -443,7 +614,13 @@ private fun SettingsPage(
         }
 
         Button(
-            onClick = onSave,
+            onClick = {
+                onSave(server, username, password)?.let { saved ->
+                    server = saved.server
+                    username = saved.username
+                    password = saved.password
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -476,3 +653,50 @@ private fun SettingsPage(
         }
     }
 }
+
+@Composable
+private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
+    val colors = MaterialTheme.colorScheme
+    return when (phase) {
+        TunnelPhase.STOPPED -> StatusPresentation(
+            labelRes = R.string.status_stopped,
+            containerColor = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+            indicatorBackground = colors.surfaceContainerHighest,
+            indicatorColor = colors.outline,
+        )
+        TunnelPhase.STARTING, TunnelPhase.STOPPING -> StatusPresentation(
+            labelRes = if (phase == TunnelPhase.STARTING) {
+                R.string.status_starting
+            } else {
+                R.string.status_stopping
+            },
+            containerColor = colors.tertiaryContainer,
+            contentColor = colors.onTertiaryContainer,
+            indicatorBackground = colors.tertiary.copy(alpha = 0.18f),
+            indicatorColor = colors.tertiary,
+        )
+        TunnelPhase.RUNNING -> StatusPresentation(
+            labelRes = R.string.status_running,
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+            indicatorBackground = colors.primary.copy(alpha = 0.18f),
+            indicatorColor = colors.primary,
+        )
+        TunnelPhase.FAILED -> StatusPresentation(
+            labelRes = R.string.status_failed,
+            containerColor = colors.errorContainer,
+            contentColor = colors.onErrorContainer,
+            indicatorBackground = colors.error.copy(alpha = 0.18f),
+            indicatorColor = colors.error,
+        )
+    }
+}
+
+private data class StatusPresentation(
+    val labelRes: Int,
+    val containerColor: Color,
+    val contentColor: Color,
+    val indicatorBackground: Color,
+    val indicatorColor: Color,
+)

@@ -12,10 +12,18 @@
 
     <string name="connection_status">连接状态</string>
     <string name="status_stopped">已停止</string>
-    <string name="status_placeholder_detail">VPN 数据面尚未接入，开关仅为界面占位。</string>
+    <string name="status_starting">启动中</string>
+    <string name="status_running">运行中</string>
+    <string name="status_stopping">停止中</string>
+    <string name="status_failed">已失败</string>
+
+    <string name="status_detail_stopped">隧道未运行</string>
+    <string name="status_detail_starting">正在启动本地会话</string>
+    <string name="status_detail_running">本地 Pipeline 进程已启动</string>
+    <string name="status_detail_stopping">正在停止</string>
+
     <string name="action_start">启动</string>
     <string name="action_stop">停止</string>
-    <string name="vpn_not_ready">VPN 尚未实现，占位开关不会建立隧道。</string>
 
     <string name="shortcuts_title">常用入口</string>
     <string name="shortcuts_subtitle">官方 App 与校园链接将放在这里。</string>
@@ -23,18 +31,40 @@
     <string name="shortcut_placeholder_hint">待配置</string>
 
     <string name="logs_empty_title">暂无日志</string>
-    <string name="logs_empty_body">会话日志将显示在此。服务接入后，仅保留有界内存缓冲。</string>
+    <string name="logs_empty_body">会话日志将显示在此。仅保留有界内存缓冲，不会写入磁盘。</string>
+    <string name="logs_raw_caption">会话输出</string>
+    <string name="back_to_bottom">回到底部</string>
 
     <string name="settings_credentials_title">登录信息</string>
-    <string name="settings_credentials_body">用于启动 Pipeline。密码将使用 Android Keystore 加密保存（尚未接入）。</string>
+    <string name="settings_credentials_body">用于启动 Pipeline。密码由 Android Keystore 加密保存；修改后在下次启动时生效。</string>
     <string name="server">VPN 服务器</string>
     <string name="username">用户名</string>
     <string name="password">密码</string>
     <string name="save">保存</string>
-    <string name="settings_not_ready">设置保存尚未接入。</string>
+    <string name="settings_saved">设置已保存</string>
+    <string name="credential_save_failed">无法安全保存密码</string>
     <string name="show_password">显示密码</string>
     <string name="hide_password">隐藏密码</string>
 
     <string name="about_title">关于</string>
-    <string name="about_body">非官方校园访问工具。AGPL-3.0-only。</string>
+    <string name="about_body">非官方校园访问工具。AGPL-3.0-only。VPN 数据面仍在接入中。</string>
+
+    <string name="vpn_permission_denied">未授予 VPN 权限</string>
+    <string name="start_request_expired">启动请求已失效，请重试</string>
+    <string name="start_busy">已有会话在处理中</string>
+    <string name="start_failed">启动失败</string>
+    <string name="data_plane_not_ready">数据面尚未打包（Pipeline / hev）。权限与服务骨架可用，真机隧道待下一步。</string>
+    <string name="configure_first">请先在设置中填写并保存登录信息</string>
+
+    <string name="notification_channel">VPN 运行状态</string>
+    <string name="notification_starting">正在启动</string>
+    <string name="notification_stopping">正在停止</string>
+    <string name="notification_failed">启动失败</string>
+    <string name="notification_running">隧道运行中</string>
+
+    <string name="log_session_begin">session %1$d begin</string>
+    <string name="log_session_end">session %1$d end</string>
+    <string name="log_config_loaded">config server=%1$s user=%2$s</string>
+    <string name="log_data_plane_missing">data plane binaries are not packaged yet</string>
+    <string name="log_stop_requested">stop requested</string>
 </resources>

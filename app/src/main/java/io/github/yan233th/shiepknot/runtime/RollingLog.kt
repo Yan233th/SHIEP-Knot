@@ -1,0 +1,50 @@
+package io.github.yan233th.shiepknot.runtime
+
+/**
+ * Bounded in-memory log. Oldest lines are dropped when [maxChars] is exceeded.
+ */
+class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
+    private val buffer = StringBuilder()
+
+    @Synchronized
+    fun clear() {
+        buffer.setLength(0)
+    }
+
+    @Synchronized
+    fun appendLine(line: String) {
+        if (line.isEmpty()) return
+        if (buffer.isNotEmpty()) {
+            buffer.append('\n')
+        }
+        buffer.append(line)
+        trimToLimit()
+    }
+
+    @Synchronized
+    fun appendRaw(chunk: String) {
+        if (chunk.isEmpty()) return
+        buffer.append(chunk)
+        trimToLimit()
+    }
+
+    @Synchronized
+    fun text(): String = buffer.toString()
+
+    private fun trimToLimit() {
+        if (buffer.length <= maxChars) return
+        val overflow = buffer.length - maxChars
+        var cut = overflow
+        while (cut < buffer.length && buffer[cut] != '\n') {
+            cut++
+        }
+        if (cut < buffer.length) {
+            cut++ // drop the newline so the remainder starts on a full line
+        }
+        buffer.delete(0, cut.coerceAtMost(buffer.length))
+    }
+
+    companion object {
+        const val DEFAULT_MAX_CHARS = 64 * 1024
+    }
+}
