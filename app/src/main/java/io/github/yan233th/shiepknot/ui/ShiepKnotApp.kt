@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,8 +41,6 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +48,7 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -235,33 +235,39 @@ private fun ConnectionCard(
     val active = snapshot.phase == TunnelPhase.STARTING ||
         snapshot.phase == TunnelPhase.RUNNING ||
         snapshot.phase == TunnelPhase.STOPPING
-    val shape = RoundedCornerShape(16.dp)
+    // Stroke-first panel: card is a framed surface, not a soft color blob.
+    val panelShape = RoundedCornerShape(12.dp)
+    val controlShape = RoundedCornerShape(8.dp)
+    val colors = MaterialTheme.colorScheme
 
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = presentation.containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f),
-        ),
+    Surface(
+        shape = panelShape,
+        color = colors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, presentation.borderColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Icon well: small rounded square, fill + stroke (APKCube-style chip/well).
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(presentation.indicatorBackground),
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(presentation.indicatorBackground)
+                        .then(
+                            Modifier.border(
+                                BorderStroke(1.dp, presentation.indicatorBorder),
+                                RoundedCornerShape(8.dp),
+                            ),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(8.dp)
                             .clip(CircleShape)
                             .background(presentation.indicatorColor),
                     )
@@ -271,56 +277,79 @@ private fun ConnectionCard(
                     Text(
                         text = stringResource(R.string.connection_status),
                         style = MaterialTheme.typography.labelMedium,
-                        color = presentation.contentColor.copy(alpha = 0.62f),
+                        color = colors.onSurfaceVariant,
                     )
                     Text(
                         text = stringResource(presentation.labelRes),
                         style = MaterialTheme.typography.titleLarge,
-                        color = presentation.contentColor,
+                        color = colors.onSurface,
                     )
                 }
-                Icon(
-                    imageVector = Icons.Outlined.VpnKey,
-                    contentDescription = null,
-                    tint = presentation.contentColor.copy(alpha = 0.45f),
-                    modifier = Modifier.size(20.dp),
-                )
+                // Quiet glyph in a stroked well, not a floating tinted icon.
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.surface)
+                        .border(BorderStroke(1.dp, colors.outlineVariant), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.VpnKey,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
             Text(
                 text = snapshot.detail.ifEmpty { stringResource(R.string.status_detail_stopped) },
                 style = MaterialTheme.typography.bodyMedium,
-                color = presentation.contentColor.copy(alpha = 0.72f),
+                color = colors.onSurfaceVariant,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
-            Button(
-                onClick = onVpnToggle,
-                enabled = snapshot.phase != TunnelPhase.STOPPING,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (active) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    contentColor = if (active) {
-                        MaterialTheme.colorScheme.onError
-                    } else {
-                        MaterialTheme.colorScheme.onPrimary
-                    },
-                ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp,
-                ),
-            ) {
-                Text(
-                    text = stringResource(if (active) R.string.action_stop else R.string.action_start),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+            if (active) {
+                // Secondary action: outlined, not a solid red slab.
+                OutlinedButton(
+                    onClick = onVpnToggle,
+                    enabled = snapshot.phase != TunnelPhase.STOPPING,
+                    shape = controlShape,
+                    border = BorderStroke(1.dp, colors.error),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colors.error,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_stop),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            } else {
+                // Primary action: solid brand, small radius, flat (no elevation).
+                Button(
+                    onClick = onVpnToggle,
+                    shape = controlShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_start),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }
@@ -332,6 +361,7 @@ private fun ShortcutsSection() {
         Text(
             text = stringResource(R.string.shortcuts_title),
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = stringResource(R.string.shortcuts_subtitle),
@@ -361,39 +391,49 @@ private fun ShortcutsSection() {
 
 @Composable
 private fun ShortcutPlaceholder(icon: ImageVector) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
-        ),
+        shape = shape,
+        color = colors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .height(92.dp),
+            .height(88.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.surface)
+                    .border(BorderStroke(1.dp, colors.outlineVariant), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = stringResource(R.string.shortcut_placeholder),
                     style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.shortcut_placeholder_hint),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                 )
             }
         }
@@ -415,8 +455,9 @@ private fun LogsPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -424,12 +465,24 @@ private fun LogsPage(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Subject,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(36.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                RoundedCornerShape(8.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Subject,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.logs_empty_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -502,11 +555,12 @@ private fun LogsPage(
     Surface(
         color = panelColor,
         contentColor = logColor,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, Color(0xFF2A3230)),
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -583,13 +637,14 @@ private fun SettingsPage(
             .fillMaxSize()
             .padding(contentPadding)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -602,7 +657,7 @@ private fun SettingsPage(
                 )
                 Text(
                     text = stringResource(R.string.settings_credentials_body),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
@@ -610,6 +665,7 @@ private fun SettingsPage(
                     onValueChange = { server = it },
                     label = { Text(stringResource(R.string.server)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -618,6 +674,7 @@ private fun SettingsPage(
                     onValueChange = { username = it },
                     label = { Text(stringResource(R.string.username)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -625,6 +682,7 @@ private fun SettingsPage(
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.password)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
                     visualTransformation = if (passwordVisible) {
                         VisualTransformation.None
                     } else {
@@ -662,9 +720,11 @@ private fun SettingsPage(
                     password = saved.password
                 }
             },
+            shape = RoundedCornerShape(8.dp),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(44.dp),
         ) {
             Text(
                 text = stringResource(R.string.save),
@@ -673,8 +733,9 @@ private fun SettingsPage(
         }
 
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -687,7 +748,7 @@ private fun SettingsPage(
                 )
                 Text(
                     text = stringResource(R.string.about_body),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -698,12 +759,13 @@ private fun SettingsPage(
 @Composable
 private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
     val colors = MaterialTheme.colorScheme
+    // Expression is mostly stroke + small well tint, not full-card recolor.
     return when (phase) {
         TunnelPhase.STOPPED -> StatusPresentation(
             labelRes = R.string.status_stopped,
-            containerColor = colors.surfaceContainerLow,
-            contentColor = colors.onSurface,
-            indicatorBackground = colors.surfaceContainerHighest,
+            borderColor = colors.outlineVariant,
+            indicatorBackground = colors.surface,
+            indicatorBorder = colors.outlineVariant,
             indicatorColor = colors.outline,
         )
         TunnelPhase.STARTING, TunnelPhase.STOPPING -> StatusPresentation(
@@ -712,23 +774,23 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
             } else {
                 R.string.status_stopping
             },
-            containerColor = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
-            indicatorBackground = colors.secondary.copy(alpha = 0.16f),
+            borderColor = colors.secondary.copy(alpha = 0.45f),
+            indicatorBackground = colors.secondary.copy(alpha = 0.10f),
+            indicatorBorder = colors.secondary.copy(alpha = 0.35f),
             indicatorColor = colors.secondary,
         )
         TunnelPhase.RUNNING -> StatusPresentation(
             labelRes = R.string.status_running,
-            containerColor = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-            indicatorBackground = colors.primary.copy(alpha = 0.16f),
+            borderColor = colors.primary.copy(alpha = 0.45f),
+            indicatorBackground = colors.primary.copy(alpha = 0.10f),
+            indicatorBorder = colors.primary.copy(alpha = 0.40f),
             indicatorColor = colors.primary,
         )
         TunnelPhase.FAILED -> StatusPresentation(
             labelRes = R.string.status_failed,
-            containerColor = colors.errorContainer,
-            contentColor = colors.onErrorContainer,
-            indicatorBackground = colors.error.copy(alpha = 0.16f),
+            borderColor = colors.error.copy(alpha = 0.45f),
+            indicatorBackground = colors.error.copy(alpha = 0.10f),
+            indicatorBorder = colors.error.copy(alpha = 0.40f),
             indicatorColor = colors.error,
         )
     }
@@ -736,8 +798,8 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
 
 private data class StatusPresentation(
     val labelRes: Int,
-    val containerColor: Color,
-    val contentColor: Color,
+    val borderColor: Color,
     val indicatorBackground: Color,
+    val indicatorBorder: Color,
     val indicatorColor: Color,
 )
