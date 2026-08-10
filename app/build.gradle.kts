@@ -47,6 +47,17 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // Keep Pipeline as a runnable ELF and hev as packaged by ndk-build.
+            keepDebugSymbols += setOf(
+                "**/libhev-socks5-tunnel.so",
+                "**/libshiep_pipeline.so",
+            )
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            jniLibs.directories.add(rootProject.file("native/out").absolutePath)
         }
     }
 

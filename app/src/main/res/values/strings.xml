@@ -47,14 +47,16 @@
     <string name="hide_password">隐藏密码</string>
 
     <string name="about_title">关于</string>
-    <string name="about_body">非官方校园访问工具。AGPL-3.0-only。VPN 数据面仍在接入中。</string>
+    <string name="about_body">非官方校园访问工具。AGPL-3.0-only。含 Pipeline 子进程与本地 TUN 数据面；请在真机验证。</string>
+
 
     <string name="vpn_permission_denied">未授予 VPN 权限</string>
     <string name="start_request_expired">启动请求已失效，请重试</string>
     <string name="start_busy">已有会话在处理中</string>
     <string name="start_failed">启动失败</string>
-    <string name="data_plane_not_ready">数据面尚未打包（Pipeline / hev）。权限与服务骨架可用，真机隧道待下一步。</string>
     <string name="configure_first">请先在设置中填写并保存登录信息</string>
+    <string name="tun_establish_failed">无法建立 Android VPN 接口</string>
+    <string name="pipeline_exited">Pipeline 进程已退出，退出码 %1$d</string>
 
     <string name="notification_channel">VPN 运行状态</string>
     <string name="notification_starting">正在启动</string>
@@ -65,6 +67,10 @@
     <string name="log_session_begin">session %1$d begin</string>
     <string name="log_session_end">session %1$d end</string>
     <string name="log_config_loaded">config server=%1$s user=%2$s</string>
-    <string name="log_data_plane_missing">data plane binaries are not packaged yet</string>
+    <string name="log_pipeline_port">pipeline socks port %1$d</string>
+    <string name="log_pipeline_started">pipeline process started</string>
+    <string name="log_split_proxy_port">split proxy port %1$d</string>
+    <string name="log_hev_started">hev-socks5-tunnel started</string>
     <string name="log_stop_requested">stop requested</string>
 </resources>
+

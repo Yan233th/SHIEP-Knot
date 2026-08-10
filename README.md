@@ -15,15 +15,17 @@ application source.
 
 ## Status
 
-UI shell, credential storage, and `TunnelService` lifecycle are in place.
-Start currently fails honestly until native Pipeline/hev binaries are packaged
-and the data-plane path is finished. Host unit tests cover validation, logs,
-hev config, and SOCKS split behavior.
+Native data plane is integrated on the host side:
+
+- `TunnelService` starts Pipeline → SOCKS split proxy → TUN → hev
+- Credentials use Keystore AES-GCM
+- Host unit tests cover validation, logs, hev config, and SOCKS split
+
+Runtime VPN behavior still requires a physical ARM64 Android 14+ device.
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
-# after native tools are ready:
 ./tools/build-native.sh
+./gradlew testDebugUnitTest assembleDebug
 ```
 
 ## Product shape (current)

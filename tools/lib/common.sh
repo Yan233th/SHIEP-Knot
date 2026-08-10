@@ -83,6 +83,11 @@ clone_pinned() {
     git -C "$dest" checkout --detach "$commit"
     [[ "$(git -C "$dest" rev-parse HEAD)" == "$commit" ]] || \
         die "failed to checkout pinned commit $commit in $dest"
+    # hev and similar trees require nested third-party modules.
+    if [[ -f "$dest/.gitmodules" ]]; then
+        log "updating git submodules for $(basename "$dest")"
+        git -C "$dest" submodule update --init --recursive --depth 1
+    fi
     [[ -z "$(git -C "$dest" status --short)" ]] || \
         die "pinned checkout is dirty: $dest"
 }
