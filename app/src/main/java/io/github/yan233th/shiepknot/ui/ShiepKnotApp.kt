@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -114,13 +115,18 @@ fun ShiepKnotApp(
     )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             LargeTopAppBar(
-                title = { Text(title) },
+                title = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
             )
         },
@@ -175,7 +181,10 @@ private fun AppNavigationBar(
     destination: MainDestination,
     onDestinationSelected: (MainDestination) -> Unit,
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 0.dp,
+    ) {
         NavigationBarItem(
             selected = destination == MainDestination.HOME,
             onClick = { onDestinationSelected(MainDestination.HOME) },
@@ -208,9 +217,9 @@ private fun HomePage(
             .fillMaxSize()
             .padding(contentPadding)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         ConnectionCard(snapshot = snapshot, onVpnToggle = onVpnToggle)
         ShortcutsSection()
@@ -226,27 +235,33 @@ private fun ConnectionCard(
     val active = snapshot.phase == TunnelPhase.STARTING ||
         snapshot.phase == TunnelPhase.RUNNING ||
         snapshot.phase == TunnelPhase.STOPPING
+    val shape = RoundedCornerShape(16.dp)
 
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = presentation.containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f),
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(presentation.indicatorBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(12.dp)
+                            .size(10.dp)
                             .clip(CircleShape)
                             .background(presentation.indicatorColor),
                     )
@@ -255,35 +270,36 @@ private fun ConnectionCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.connection_status),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = presentation.contentColor.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = presentation.contentColor.copy(alpha = 0.62f),
                     )
                     Text(
                         text = stringResource(presentation.labelRes),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         color = presentation.contentColor,
                     )
                 }
                 Icon(
                     imageVector = Icons.Outlined.VpnKey,
                     contentDescription = null,
-                    tint = presentation.contentColor.copy(alpha = 0.7f),
-                    modifier = Modifier.size(22.dp),
+                    tint = presentation.contentColor.copy(alpha = 0.45f),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Text(
                 text = snapshot.detail.ifEmpty { stringResource(R.string.status_detail_stopped) },
                 style = MaterialTheme.typography.bodyMedium,
-                color = presentation.contentColor.copy(alpha = 0.8f),
+                color = presentation.contentColor.copy(alpha = 0.72f),
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
             Button(
                 onClick = onVpnToggle,
                 enabled = snapshot.phase != TunnelPhase.STOPPING,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(48.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (active) {
                         MaterialTheme.colorScheme.error
@@ -295,6 +311,10 @@ private fun ConnectionCard(
                     } else {
                         MaterialTheme.colorScheme.onPrimary
                     },
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
                 ),
             ) {
                 Text(
@@ -308,18 +328,18 @@ private fun ConnectionCard(
 
 @Composable
 private fun ShortcutsSection() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = stringResource(R.string.shortcuts_title),
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
             text = stringResource(R.string.shortcuts_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) {
                     ShortcutPlaceholder(icon = Icons.Outlined.Apps)
                 }
@@ -327,7 +347,7 @@ private fun ShortcutsSection() {
                     ShortcutPlaceholder(icon = Icons.Outlined.Link)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) {
                     ShortcutPlaceholder(icon = Icons.Outlined.Link)
                 }
@@ -342,11 +362,15 @@ private fun ShortcutsSection() {
 @Composable
 private fun ShortcutPlaceholder(icon: ImageVector) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(96.dp),
+            .height(92.dp),
     ) {
         Column(
             modifier = Modifier
@@ -357,9 +381,9 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
             )
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = stringResource(R.string.shortcut_placeholder),
                     style = MaterialTheme.typography.titleSmall,
@@ -677,7 +701,7 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
     return when (phase) {
         TunnelPhase.STOPPED -> StatusPresentation(
             labelRes = R.string.status_stopped,
-            containerColor = colors.surfaceContainerHigh,
+            containerColor = colors.surfaceContainerLow,
             contentColor = colors.onSurface,
             indicatorBackground = colors.surfaceContainerHighest,
             indicatorColor = colors.outline,
@@ -688,23 +712,23 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
             } else {
                 R.string.status_stopping
             },
-            containerColor = colors.tertiaryContainer,
-            contentColor = colors.onTertiaryContainer,
-            indicatorBackground = colors.tertiary.copy(alpha = 0.18f),
-            indicatorColor = colors.tertiary,
+            containerColor = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
+            indicatorBackground = colors.secondary.copy(alpha = 0.16f),
+            indicatorColor = colors.secondary,
         )
         TunnelPhase.RUNNING -> StatusPresentation(
             labelRes = R.string.status_running,
             containerColor = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,
-            indicatorBackground = colors.primary.copy(alpha = 0.18f),
+            indicatorBackground = colors.primary.copy(alpha = 0.16f),
             indicatorColor = colors.primary,
         )
         TunnelPhase.FAILED -> StatusPresentation(
             labelRes = R.string.status_failed,
             containerColor = colors.errorContainer,
             contentColor = colors.onErrorContainer,
-            indicatorBackground = colors.error.copy(alpha = 0.18f),
+            indicatorBackground = colors.error.copy(alpha = 0.16f),
             indicatorColor = colors.error,
         )
     }
