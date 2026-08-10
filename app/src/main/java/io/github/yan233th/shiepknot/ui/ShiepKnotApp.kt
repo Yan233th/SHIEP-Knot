@@ -269,14 +269,14 @@ private fun ConnectionCard(
     val active = snapshot.phase == TunnelPhase.STARTING ||
         snapshot.phase == TunnelPhase.RUNNING ||
         snapshot.phase == TunnelPhase.STOPPING
-    // Stroke-first panel: card is a framed surface, not a soft color blob.
+    // Stroke-first panel on a dynamically tinted container (not pure white).
     val panelShape = RoundedCornerShape(12.dp)
     val controlShape = RoundedCornerShape(8.dp)
     val colors = MaterialTheme.colorScheme
 
     Surface(
         shape = panelShape,
-        color = colors.surfaceContainerLowest,
+        color = colors.surfaceContainer,
         border = BorderStroke(1.dp, presentation.borderColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -319,19 +319,22 @@ private fun ConnectionCard(
                         color = colors.onSurface,
                     )
                 }
-                // Quiet glyph in a stroked well, not a floating tinted icon.
+                // Quiet glyph in a stroked well; primaryContainer picks up dynamic hue.
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(colors.surface)
-                        .border(BorderStroke(1.dp, colors.outlineVariant), RoundedCornerShape(8.dp)),
+                        .background(colors.primaryContainer.copy(alpha = 0.55f))
+                        .border(
+                            BorderStroke(1.dp, colors.primary.copy(alpha = 0.28f)),
+                            RoundedCornerShape(8.dp),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.VpnKey,
                         contentDescription = null,
-                        tint = colors.onSurfaceVariant,
+                        tint = colors.primary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -429,7 +432,7 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
     val shape = RoundedCornerShape(10.dp)
     Surface(
         shape = shape,
-        color = colors.surfaceContainerLowest,
+        color = colors.surfaceContainer,
         border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
@@ -445,14 +448,17 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
                 modifier = Modifier
                     .size(28.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(colors.surface)
-                    .border(BorderStroke(1.dp, colors.outlineVariant), RoundedCornerShape(6.dp)),
+                    .background(colors.primaryContainer.copy(alpha = 0.55f))
+                    .border(
+                        BorderStroke(1.dp, colors.primary.copy(alpha = 0.22f)),
+                        RoundedCornerShape(6.dp),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = colors.onSurfaceVariant,
+                    tint = colors.primary,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -490,7 +496,7 @@ private fun LogsPage(
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -503,9 +509,12 @@ private fun LogsPage(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
                             .border(
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                ),
                                 RoundedCornerShape(8.dp),
                             ),
                         contentAlignment = Alignment.Center,
@@ -513,7 +522,7 @@ private fun LogsPage(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.Subject,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -677,7 +686,7 @@ private fun SettingsPage(
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -768,7 +777,7 @@ private fun SettingsPage(
 
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -798,8 +807,8 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
         TunnelPhase.STOPPED -> StatusPresentation(
             labelRes = R.string.status_stopped,
             borderColor = colors.outlineVariant,
-            indicatorBackground = colors.surface,
-            indicatorBorder = colors.outlineVariant,
+            indicatorBackground = colors.primaryContainer.copy(alpha = 0.45f),
+            indicatorBorder = colors.primary.copy(alpha = 0.22f),
             indicatorColor = colors.outline,
         )
         TunnelPhase.STARTING, TunnelPhase.STOPPING -> StatusPresentation(
@@ -809,21 +818,21 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
                 R.string.status_stopping
             },
             borderColor = colors.secondary.copy(alpha = 0.45f),
-            indicatorBackground = colors.secondary.copy(alpha = 0.10f),
-            indicatorBorder = colors.secondary.copy(alpha = 0.35f),
+            indicatorBackground = colors.secondaryContainer,
+            indicatorBorder = colors.secondary.copy(alpha = 0.40f),
             indicatorColor = colors.secondary,
         )
         TunnelPhase.RUNNING -> StatusPresentation(
             labelRes = R.string.status_running,
-            borderColor = colors.primary.copy(alpha = 0.45f),
-            indicatorBackground = colors.primary.copy(alpha = 0.10f),
-            indicatorBorder = colors.primary.copy(alpha = 0.40f),
+            borderColor = colors.primary.copy(alpha = 0.50f),
+            indicatorBackground = colors.primaryContainer,
+            indicatorBorder = colors.primary.copy(alpha = 0.45f),
             indicatorColor = colors.primary,
         )
         TunnelPhase.FAILED -> StatusPresentation(
             labelRes = R.string.status_failed,
             borderColor = colors.error.copy(alpha = 0.45f),
-            indicatorBackground = colors.error.copy(alpha = 0.10f),
+            indicatorBackground = colors.errorContainer,
             indicatorBorder = colors.error.copy(alpha = 0.40f),
             indicatorColor = colors.error,
         )
