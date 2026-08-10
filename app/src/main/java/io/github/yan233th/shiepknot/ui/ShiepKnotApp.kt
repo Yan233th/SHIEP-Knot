@@ -48,6 +48,7 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -181,28 +182,61 @@ private fun AppNavigationBar(
     destination: MainDestination,
     onDestinationSelected: (MainDestination) -> Unit,
 ) {
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 0.dp,
-    ) {
-        NavigationBarItem(
-            selected = destination == MainDestination.HOME,
-            onClick = { onDestinationSelected(MainDestination.HOME) },
-            icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_home)) },
+    val colors = MaterialTheme.colorScheme
+    // Separate the bar as its own framed strip: top hairline + solid paper surface
+    // against the cooler page background (not another gray wash of the same stack).
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.outlineVariant),
         )
-        NavigationBarItem(
-            selected = destination == MainDestination.LOGS,
-            onClick = { onDestinationSelected(MainDestination.LOGS) },
-            icon = { Icon(Icons.AutoMirrored.Outlined.Subject, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_logs)) },
-        )
-        NavigationBarItem(
-            selected = destination == MainDestination.SETTINGS,
-            onClick = { onDestinationSelected(MainDestination.SETTINGS) },
-            icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_settings)) },
-        )
+        NavigationBar(
+            containerColor = colors.surfaceContainerLowest,
+            contentColor = colors.onSurfaceVariant,
+            tonalElevation = 0.dp,
+        ) {
+            NavigationBarItem(
+                selected = destination == MainDestination.HOME,
+                onClick = { onDestinationSelected(MainDestination.HOME) },
+                icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_home)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.primary,
+                    selectedTextColor = colors.primary,
+                    indicatorColor = colors.primary.copy(alpha = 0.12f),
+                    unselectedIconColor = colors.onSurfaceVariant,
+                    unselectedTextColor = colors.onSurfaceVariant,
+                ),
+            )
+            NavigationBarItem(
+                selected = destination == MainDestination.LOGS,
+                onClick = { onDestinationSelected(MainDestination.LOGS) },
+                icon = { Icon(Icons.AutoMirrored.Outlined.Subject, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_logs)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.primary,
+                    selectedTextColor = colors.primary,
+                    indicatorColor = colors.primary.copy(alpha = 0.12f),
+                    unselectedIconColor = colors.onSurfaceVariant,
+                    unselectedTextColor = colors.onSurfaceVariant,
+                ),
+            )
+            NavigationBarItem(
+                selected = destination == MainDestination.SETTINGS,
+                onClick = { onDestinationSelected(MainDestination.SETTINGS) },
+                icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_settings)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.primary,
+                    selectedTextColor = colors.primary,
+                    indicatorColor = colors.primary.copy(alpha = 0.12f),
+                    unselectedIconColor = colors.onSurfaceVariant,
+                    unselectedTextColor = colors.onSurfaceVariant,
+                ),
+            )
+        }
     }
 }
 
