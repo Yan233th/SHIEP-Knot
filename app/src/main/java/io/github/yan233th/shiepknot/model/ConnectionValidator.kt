@@ -8,16 +8,16 @@ object ConnectionValidator {
         val normalizedPassword = password.trim()
 
         if (normalizedServer.isEmpty()) {
-            return Result.failure(IllegalArgumentException("请填写 VPN 服务器"))
+            return Result.failure(IllegalArgumentException("VPN server is required"))
         }
         if (normalizedServer.contains(Regex("\\s"))) {
-            return Result.failure(IllegalArgumentException("服务器地址不能包含空白字符"))
+            return Result.failure(IllegalArgumentException("Server must not contain whitespace"))
         }
         if (normalizedUsername.isEmpty()) {
-            return Result.failure(IllegalArgumentException("请填写用户名"))
+            return Result.failure(IllegalArgumentException("Username is required"))
         }
         if (normalizedPassword.isEmpty()) {
-            return Result.failure(IllegalArgumentException("请填写密码"))
+            return Result.failure(IllegalArgumentException("Password is required"))
         }
         return Result.success(
             ConnectionConfig(

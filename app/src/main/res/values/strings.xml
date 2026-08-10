@@ -2,67 +2,71 @@
 <resources>
     <string name="app_name">SHIEP Knot</string>
 
-    <string name="nav_home">首页</string>
-    <string name="nav_logs">日志</string>
-    <string name="nav_settings">设置</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_logs">Logs</string>
+    <string name="nav_settings">Settings</string>
 
-    <string name="home_title">首页</string>
-    <string name="logs_title">日志</string>
-    <string name="settings_title">设置</string>
+    <string name="home_title">Home</string>
+    <string name="logs_title">Logs</string>
+    <string name="settings_title">Settings</string>
 
-    <string name="connection_status">连接状态</string>
-    <string name="status_stopped">已停止</string>
-    <string name="status_starting">启动中</string>
-    <string name="status_running">运行中</string>
-    <string name="status_stopping">停止中</string>
-    <string name="status_failed">已失败</string>
+    <string name="connection_status">Connection</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_starting">Starting</string>
+    <string name="status_running">Running</string>
+    <string name="status_stopping">Stopping</string>
+    <string name="status_failed">Failed</string>
 
-    <string name="status_detail_stopped">隧道未运行</string>
-    <string name="status_detail_starting">正在启动本地会话</string>
-    <string name="status_detail_running">本地 Pipeline 进程已启动</string>
-    <string name="status_detail_stopping">正在停止</string>
+    <string name="status_detail_stopped">Tunnel is not running</string>
+    <string name="status_detail_starting">Starting local session</string>
+    <string name="status_detail_running">Local Pipeline process started</string>
+    <string name="status_detail_stopping">Stopping</string>
 
-    <string name="action_start">启动</string>
-    <string name="action_stop">停止</string>
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
 
-    <string name="shortcuts_title">常用入口</string>
-    <string name="shortcuts_subtitle">官方 App 与校园链接将放在这里。</string>
-    <string name="shortcut_placeholder">占位</string>
-    <string name="shortcut_placeholder_hint">待配置</string>
+    <string name="shortcuts_title">Shortcuts</string>
+    <string name="shortcuts_subtitle">Official apps and campus links will appear here.</string>
+    <string name="shortcut_placeholder">Placeholder</string>
+    <string name="shortcut_placeholder_hint">Not configured</string>
 
-    <string name="logs_empty_title">暂无日志</string>
-    <string name="logs_empty_body">会话日志将显示在此。仅保留有界内存缓冲，不会写入磁盘。</string>
-    <string name="logs_raw_caption">会话输出</string>
-    <string name="back_to_bottom">回到底部</string>
+    <string name="logs_empty_title">No logs yet</string>
+    <string name="logs_empty_body">Session output appears here. It stays in a bounded in-memory buffer and is not written to disk.</string>
+    <string name="logs_raw_caption">Session output</string>
+    <string name="back_to_bottom">Jump to bottom</string>
 
-    <string name="settings_credentials_title">登录信息</string>
-    <string name="settings_credentials_body">用于启动 Pipeline。密码由 Android Keystore 加密保存；修改后在下次启动时生效。</string>
-    <string name="server">VPN 服务器</string>
-    <string name="username">用户名</string>
-    <string name="password">密码</string>
-    <string name="save">保存</string>
-    <string name="settings_saved">设置已保存</string>
-    <string name="credential_save_failed">无法安全保存密码</string>
-    <string name="show_password">显示密码</string>
-    <string name="hide_password">隐藏密码</string>
+    <string name="settings_credentials_title">Credentials</string>
+    <string name="settings_credentials_body">Used to start Pipeline. The password is encrypted with Android Keystore. Changes apply on the next start.</string>
+    <string name="server">VPN server</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="save">Save</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="credential_save_failed">Could not store the password securely</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
 
-    <string name="about_title">关于</string>
-    <string name="about_body">非官方校园访问工具。AGPL-3.0-only。含 Pipeline 子进程与本地 TUN 数据面；请在真机验证。</string>
+    <string name="about_title">About</string>
+    <string name="about_body">Unofficial campus access utility. AGPL-3.0-only. Pipeline child process plus local TUN data plane.</string>
 
+    <string name="vpn_permission_denied">VPN permission denied</string>
+    <string name="start_request_expired">Start request expired; try again</string>
+    <string name="start_busy">A session is already in progress</string>
+    <string name="start_failed">Start failed</string>
+    <string name="configure_first">Save credentials in Settings first</string>
+    <string name="tun_establish_failed">Could not establish the Android VPN interface</string>
+    <string name="pipeline_exited">Pipeline exited with code %1$d</string>
 
-    <string name="vpn_permission_denied">未授予 VPN 权限</string>
-    <string name="start_request_expired">启动请求已失效，请重试</string>
-    <string name="start_busy">已有会话在处理中</string>
-    <string name="start_failed">启动失败</string>
-    <string name="configure_first">请先在设置中填写并保存登录信息</string>
-    <string name="tun_establish_failed">无法建立 Android VPN 接口</string>
-    <string name="pipeline_exited">Pipeline 进程已退出，退出码 %1$d</string>
+    <string name="error_server_required">VPN server is required</string>
+    <string name="error_server_whitespace">Server must not contain whitespace</string>
+    <string name="error_username_required">Username is required</string>
+    <string name="error_password_required">Password is required</string>
 
-    <string name="notification_channel">VPN 运行状态</string>
-    <string name="notification_starting">正在启动</string>
-    <string name="notification_stopping">正在停止</string>
-    <string name="notification_failed">启动失败</string>
-    <string name="notification_running">隧道运行中</string>
+    <string name="notification_channel">VPN status</string>
+    <string name="notification_starting">Starting</string>
+    <string name="notification_stopping">Stopping</string>
+    <string name="notification_failed">Start failed</string>
+    <string name="notification_running">Tunnel running</string>
 
     <string name="log_session_begin">session %1$d begin</string>
     <string name="log_session_end">session %1$d end</string>
@@ -73,4 +77,3 @@
     <string name="log_hev_started">hev-socks5-tunnel started</string>
     <string name="log_stop_requested">stop requested</string>
 </resources>
-
