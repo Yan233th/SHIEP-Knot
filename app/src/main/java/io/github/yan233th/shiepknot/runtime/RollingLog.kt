@@ -14,19 +14,22 @@ class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
     @Synchronized
     fun appendLine(line: String) {
         if (line.isEmpty()) return
-        if (buffer.isNotEmpty()) {
+        buffer.append(line)
+        if (!line.endsWith('\n')) {
             buffer.append('\n')
         }
-        buffer.append(line)
         trimToLimit()
     }
 
     @Synchronized
     fun appendRaw(chunk: String) {
         if (chunk.isEmpty()) return
+        // Pipeline chunks must be concatenated as-is (may split mid-line / mid-ANSI).
+        // Separation from app diagnostics relies on appendLine() ending with '\n'.
         buffer.append(chunk)
         trimToLimit()
     }
+
 
     @Synchronized
     fun text(): String = buffer.toString()

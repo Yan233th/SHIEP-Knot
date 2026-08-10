@@ -39,6 +39,10 @@ object PipelineProcess {
             .directory(context.filesDir)
         val environment = builder.environment()
         environment[ENV_PASSWORD] = config.password
+        // Pipeline uses anstream: force ANSI even when stdout/stderr is a pipe.
+        environment["CLICOLOR_FORCE"] = "1"
+        environment.remove("NO_COLOR")
         return builder.start()
     }
 }
+

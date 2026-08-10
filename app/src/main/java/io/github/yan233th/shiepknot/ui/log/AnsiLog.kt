@@ -1,0 +1,192 @@
+package io.github.yan233th.shiepknot.ui.log
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+
+/**
+ * Minimal SGR/ANSI renderer for Pipeline [anstream]/[anstyle] logs.
+ * Supports reset, bold, basic 16 colors, and 256-color foreground (`38;5;n`).
+ */
+object AnsiLog {
+    private val defaultForeground = Color(0xFFD7E2DE)
+
+    fun toAnnotatedString(
+        raw: String,
+        defaultColor: Color = defaultForeground,
+    ): AnnotatedString {
+        return buildAnnotatedString {
+            var i = 0
+            var foreground = defaultColor
+            var bold = false
+
+            fun style(): SpanStyle {
+                return SpanStyle(
+                    color = foreground,
+                    fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+
+            fun appendChunk(text: String) {
+                if (text.isEmpty()) return
+                withStyle(style()) {
+                    append(text)
+                }
+            }
+
+            while (i < raw.length) {
+                val esc = raw.indexOf('\u001B', i)
+                if (esc < 0) {
+                    appendChunk(raw.substring(i))
+                    break
+                }
+                if (esc > i) {
+                    appendChunk(raw.substring(i, esc))
+                }
+                if (esc + 1 >= raw.length || raw[esc + 1] != '[') {
+                    // Lone ESC or unknown sequence: skip the ESC byte.
+                    i = esc + 1
+                    continue
+                }
+                val end = raw.indexOfFirstFrom(esc + 2) { it in 'A'..'Z' || it in 'a'..'z' }
+                if (end < 0) {
+                    appendChunk(raw.substring(esc))
+                    break
+                }
+                val finalByte = raw[end]
+                val params = raw.substring(esc + 2, end)
+                i = end + 1
+                if (finalByte != 'm') {
+                    // Non-SGR CSI: drop the sequence.
+                    continue
+                }
+                applySgr(params, defaultColor) { fg, isBold, resetBold ->
+                    if (fg != null) foreground = fg
+                    if (resetBold) bold = false
+                    if (isBold) bold = true
+                }
+            }
+        }
+    }
+
+    fun strip(raw: String): String {
+        val out = StringBuilder(raw.length)
+        var i = 0
+        while (i < raw.length) {
+            val esc = raw.indexOf('\u001B', i)
+            if (esc < 0) {
+                out.append(raw, i, raw.length)
+                break
+            }
+            if (esc > i) {
+                out.append(raw, i, esc)
+            }
+            if (esc + 1 >= raw.length || raw[esc + 1] != '[') {
+                i = esc + 1
+                continue
+            }
+            val end = raw.indexOfFirstFrom(esc + 2) { it in 'A'..'Z' || it in 'a'..'z' }
+            if (end < 0) break
+            i = end + 1
+        }
+        return out.toString()
+    }
+
+    private inline fun applySgr(
+        params: String,
+        defaultColor: Color,
+        apply: (fg: Color?, bold: Boolean, resetBold: Boolean) -> Unit,
+    ) {
+        if (params.isEmpty()) {
+            apply(defaultColor, false, true)
+            return
+        }
+        val parts = params.split(';').mapNotNull { token ->
+            token.toIntOrNull()
+        }
+        var index = 0
+        while (index < parts.size) {
+            when (val code = parts[index]) {
+                0 -> apply(defaultColor, false, true)
+                1 -> apply(null, true, false)
+                22 -> apply(null, false, true)
+                39 -> apply(defaultColor, false, false)
+                in 30..37 -> apply(basicForeground(code - 30, bright = false), false, false)
+                in 90..97 -> apply(basicForeground(code - 90, bright = true), false, false)
+                38 -> {
+                    if (index + 2 < parts.size && parts[index + 1] == 5) {
+                        apply(ansi256(parts[index + 2]), false, false)
+                        index += 2
+                    } else if (index + 4 < parts.size && parts[index + 1] == 2) {
+                        apply(
+                            Color(
+                                red = parts[index + 2].coerceIn(0, 255) / 255f,
+                                green = parts[index + 3].coerceIn(0, 255) / 255f,
+                                blue = parts[index + 4].coerceIn(0, 255) / 255f,
+                            ),
+                            false,
+                            false,
+                        )
+                        index += 4
+                    }
+                }
+            }
+            index++
+        }
+    }
+
+    private fun basicForeground(index: Int, bright: Boolean): Color {
+        // xterm-ish 16-color foregrounds tuned for a dark log panel.
+        val table = if (bright) {
+            intArrayOf(
+                0xFF7F7F7F.toInt(),
+                0xFFFF6B6B.toInt(),
+                0xFF69F0AE.toInt(),
+                0xFFFFF176.toInt(),
+                0xFF82B1FF.toInt(),
+                0xFFE040FB.toInt(),
+                0xFF18FFFF.toInt(),
+                0xFFFFFFFF.toInt(),
+            )
+        } else {
+            intArrayOf(
+                0xFF1A1A1A.toInt(),
+                0xFFE57373.toInt(),
+                0xFF81C784.toInt(),
+                0xFFFFD54F.toInt(),
+                0xFF64B5F6.toInt(),
+                0xFFBA68C8.toInt(),
+                0xFF4DD0E1.toInt(),
+                0xFFE0E0E0.toInt(),
+            )
+        }
+        return Color(table[index.coerceIn(0, 7)])
+    }
+
+    private fun ansi256(code: Int): Color {
+        val n = code.coerceIn(0, 255)
+        if (n < 16) {
+            return if (n < 8) basicForeground(n, bright = false) else basicForeground(n - 8, bright = true)
+        }
+        if (n >= 232) {
+            val gray = (8 + (n - 232) * 10).coerceIn(0, 255)
+            return Color(gray, gray, gray)
+        }
+        val c = n - 16
+        val r = c / 36
+        val g = (c % 36) / 6
+        val b = c % 6
+        fun level(v: Int): Int = if (v == 0) 0 else 55 + v * 40
+        return Color(level(r), level(g), level(b))
+    }
+
+    private fun String.indexOfFirstFrom(start: Int, predicate: (Char) -> Boolean): Int {
+        for (i in start until length) {
+            if (predicate(this[i])) return i
+        }
+        return -1
+    }
+}

@@ -11,7 +11,23 @@ class RollingLogTest {
         val log = RollingLog(maxChars = 1024)
         log.appendLine("one")
         log.appendLine("two")
-        assertEquals("one\ntwo", log.text())
+        assertEquals("one\ntwo\n", log.text())
+    }
+
+    @Test
+    fun keepsPipelineChunkOnNewLineAfterAppLine() {
+        val log = RollingLog(maxChars = 1024)
+        log.appendLine("app line")
+        log.appendRaw("2026 pipeline")
+        assertEquals("app line\n2026 pipeline", log.text())
+    }
+
+    @Test
+    fun concatenatesSplitPipelineChunks() {
+        val log = RollingLog(maxChars = 1024)
+        log.appendRaw("2026/")
+        log.appendRaw("08/11")
+        assertEquals("2026/08/11", log.text())
     }
 
     @Test
@@ -26,3 +42,4 @@ class RollingLogTest {
         assertTrue(text.contains("cccccccccc"))
     }
 }
+

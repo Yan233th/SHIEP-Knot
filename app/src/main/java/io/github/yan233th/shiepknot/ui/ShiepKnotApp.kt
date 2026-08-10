@@ -71,10 +71,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,6 +86,7 @@ import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+import io.github.yan233th.shiepknot.ui.log.AnsiLog
 import kotlinx.coroutines.launch
 
 enum class MainDestination {
@@ -429,6 +433,22 @@ private fun LogsPage(
     val darkTheme = isSystemInDarkTheme()
     val panelColor = if (darkTheme) Color(0xFF151A18) else Color(0xFF17201D)
     val logColor = Color(0xFFD7E2DE)
+    // Experiment: denser mono metrics (tighter line box + slight tracking).
+    val logTextStyle = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = (-0.3).sp,
+        color = logColor,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both,
+        ),
+    )
+    val annotatedLog = remember(logText, logColor) {
+        AnsiLog.toAnnotatedString(logText, defaultColor = logColor)
+    }
 
     LaunchedEffect(scrollState) {
         snapshotFlow {
@@ -462,13 +482,13 @@ private fun LogsPage(
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
-            .padding(16.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 8.dp),
+                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -510,16 +530,13 @@ private fun LogsPage(
             )
             SelectionContainer {
                 Text(
-                    text = logText,
+                    text = annotatedLog,
                     modifier = Modifier
                         .fillMaxWidth()
                         .fillMaxHeight()
                         .verticalScroll(scrollState)
-                        .padding(16.dp),
-                    color = logColor,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = logTextStyle,
                 )
             }
         }
