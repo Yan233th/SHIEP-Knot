@@ -15,8 +15,16 @@ application source.
 
 ## Status
 
-Early scaffolding. Navigation shell and placeholders only; VPN data plane and
-native packaging are not wired yet.
+UI shell, credential storage, and `TunnelService` lifecycle are in place.
+Start currently fails honestly until native Pipeline/hev binaries are packaged
+and the data-plane path is finished. Host unit tests cover validation, logs,
+hev config, and SOCKS split behavior.
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+# after native tools are ready:
+./tools/build-native.sh
+```
 
 ## Product shape (current)
 
