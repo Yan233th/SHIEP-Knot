@@ -1,7 +1,11 @@
 package io.github.yan233th.shiepknot.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +29,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +43,15 @@ import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+
+/** Fixed traffic-light hues (not Material You) so status stays legible. */
+private object TrafficLight {
+    val green = Color(0xFF1F9D55)
+    val amber = Color(0xFFE2A008)
+    val red = Color(0xFFDE350B)
+    /** Stopped: red lamp dimmed — "not go", distinct from hard failure. */
+    val redDim = Color(0xFFDE350B).copy(alpha = 0.38f)
+}
 
 @Composable
 fun HomePage(
@@ -76,9 +89,14 @@ private fun ConnectionCard(
         snapshot.phase == TunnelPhase.RUNNING ||
         snapshot.phase == TunnelPhase.STOPPING
     val colors = MaterialTheme.colorScheme
+    val borderColor by animateColorAsState(
+        targetValue = presentation.borderColor,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "status-border",
+    )
 
     FramedPanel(
-        borderColor = presentation.borderColor,
+        borderColor = borderColor,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -86,18 +104,8 @@ private fun ConnectionCard(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconWell(
-                    fill = presentation.indicatorBackground,
-                    border = presentation.indicatorBorder,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(presentation.indicatorColor),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
+                StatusTrafficLamp(phase = snapshot.phase)
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.connection_status),
@@ -126,48 +134,81 @@ private fun ConnectionCard(
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (active) {
-                OutlinedButton(
-                    onClick = onVpnToggle,
-                    enabled = snapshot.phase != TunnelPhase.STOPPING,
-                    shape = ShiepControlShape,
-                    border = BorderStroke(ShiepDimens.stroke, colors.error),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(ShiepDimens.actionHeight),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = colors.error,
+            // Start and Stop never show together — both solid filled actions.
+            Button(
+                onClick = onVpnToggle,
+                enabled = snapshot.phase != TunnelPhase.STOPPING,
+                shape = ShiepControlShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(ShiepDimens.actionHeight),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (active) colors.error else colors.primary,
+                    contentColor = if (active) colors.onError else colors.onPrimary,
+                    disabledContainerColor = colors.error.copy(alpha = 0.45f),
+                    disabledContentColor = colors.onError.copy(alpha = 0.80f),
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    disabledElevation = 0.dp,
+                ),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (active) R.string.action_stop else R.string.action_start,
                     ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_stop),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            } else {
-                Button(
-                    onClick = onVpnToggle,
-                    shape = ShiepControlShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(ShiepDimens.actionHeight),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 0.dp,
-                        pressedElevation = 0.dp,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_start),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
     }
+}
+
+/**
+ * Traffic-light status lamp: green / amber / red (dim red when stopped).
+ * Circular housing so it reads as a lamp, not another square icon well.
+ */
+@Composable
+private fun StatusTrafficLamp(phase: TunnelPhase) {
+    val lamp = trafficLampColor(phase)
+    val color by animateColorAsState(
+        targetValue = lamp,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "status-lamp",
+    )
+    val glow by animateColorAsState(
+        targetValue = lamp.copy(alpha = if (phase == TunnelPhase.STOPPED) 0.10f else 0.18f),
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "status-lamp-glow",
+    )
+    val ring by animateColorAsState(
+        targetValue = lamp.copy(alpha = if (phase == TunnelPhase.STOPPED) 0.28f else 0.50f),
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "status-lamp-ring",
+    )
+    Box(
+        modifier = Modifier
+            .size(ShiepDimens.iconWellSize)
+            .clip(CircleShape)
+            .background(glow)
+            .border(BorderStroke(ShiepDimens.stroke, ring), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+    }
+}
+
+private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
+    TunnelPhase.RUNNING -> TrafficLight.green
+    TunnelPhase.STARTING, TunnelPhase.STOPPING -> TrafficLight.amber
+    TunnelPhase.FAILED -> TrafficLight.red
+    TunnelPhase.STOPPED -> TrafficLight.redDim
 }
 
 @Composable
@@ -185,18 +226,18 @@ private fun ShortcutsSection() {
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f)) {
                     ShortcutPlaceholder(icon = Icons.Outlined.Apps)
                 }
-                Box(Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f)) {
                     ShortcutPlaceholder(icon = Icons.Outlined.Link)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f)) {
                     ShortcutPlaceholder(icon = Icons.Outlined.Link)
                 }
-                Box(Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f)) {
                     ShortcutPlaceholder(icon = Icons.Outlined.Apps)
                 }
             }
@@ -251,13 +292,11 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
 @Composable
 private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
     val colors = MaterialTheme.colorScheme
+    val lamp = trafficLampColor(phase)
     return when (phase) {
         TunnelPhase.STOPPED -> StatusPresentation(
             labelRes = R.string.status_stopped,
             borderColor = colors.outlineVariant,
-            indicatorBackground = colors.primaryContainer.copy(alpha = 0.45f),
-            indicatorBorder = colors.primary.copy(alpha = 0.22f),
-            indicatorColor = colors.outline,
         )
         TunnelPhase.STARTING, TunnelPhase.STOPPING -> StatusPresentation(
             labelRes = if (phase == TunnelPhase.STARTING) {
@@ -265,24 +304,15 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
             } else {
                 R.string.status_stopping
             },
-            borderColor = colors.secondary.copy(alpha = 0.45f),
-            indicatorBackground = colors.secondaryContainer,
-            indicatorBorder = colors.secondary.copy(alpha = 0.40f),
-            indicatorColor = colors.secondary,
+            borderColor = lamp.copy(alpha = 0.55f),
         )
         TunnelPhase.RUNNING -> StatusPresentation(
             labelRes = R.string.status_running,
-            borderColor = colors.primary.copy(alpha = 0.50f),
-            indicatorBackground = colors.primaryContainer,
-            indicatorBorder = colors.primary.copy(alpha = 0.45f),
-            indicatorColor = colors.primary,
+            borderColor = lamp.copy(alpha = 0.50f),
         )
         TunnelPhase.FAILED -> StatusPresentation(
             labelRes = R.string.status_failed,
-            borderColor = colors.error.copy(alpha = 0.45f),
-            indicatorBackground = colors.errorContainer,
-            indicatorBorder = colors.error.copy(alpha = 0.40f),
-            indicatorColor = colors.error,
+            borderColor = lamp.copy(alpha = 0.55f),
         )
     }
 }
@@ -290,7 +320,4 @@ private fun statusPresentation(phase: TunnelPhase): StatusPresentation {
 private data class StatusPresentation(
     val labelRes: Int,
     val borderColor: Color,
-    val indicatorBackground: Color,
-    val indicatorBorder: Color,
-    val indicatorColor: Color,
 )

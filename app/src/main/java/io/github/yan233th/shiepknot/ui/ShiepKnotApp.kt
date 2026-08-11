@@ -1,8 +1,10 @@
 package io.github.yan233th.shiepknot.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -32,14 +34,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 
-/** Match page slide/fade so shell chrome does not snap ahead of content. */
-private const val DestinationAnimMs = 240
+/** Shared by page content and bottom-bar chrome (one transition, one clock). */
+private const val DestinationAnimMs = 280
+private val DestinationEasing = FastOutSlowInEasing
 
 enum class MainDestination {
     HOME,
@@ -68,25 +72,57 @@ fun ShiepKnotApp(
     onVpnToggle: () -> Unit,
     onSaveSettings: (String, String, String) -> ConnectionConfig?,
 ) {
-    val logsMode = destination == MainDestination.LOGS
+    val colors = MaterialTheme.colorScheme
     val terminalBg = LogPanelColors.background(isSystemInDarkTheme())
 
-    // Top app bar is page-local (Home/Settings), not shell-level. Toggling a
-    // shared Scaffold topBar on Logs was collapsing contentPadding and jumping
-    // the outgoing page upward mid-transition.
+    // One transition drives page content and nav chrome so they cannot drift.
+    val transition = updateTransition(targetState = destination, label = "main-destination")
+    val colorSpec = tween<Color>(DestinationAnimMs, easing = DestinationEasing)
+
+    val barColor by transition.animateColor(transitionSpec = { colorSpec }, label = "nav-bar") { dest ->
+        if (dest == MainDestination.LOGS) terminalBg else colors.surfaceContainerLowest
+    }
+    val hairline by transition.animateColor(transitionSpec = { colorSpec }, label = "nav-hairline") { dest ->
+        if (dest == MainDestination.LOGS) {
+            LogPanelColors.text.copy(alpha = 0.12f)
+        } else {
+            colors.outlineVariant
+        }
+    }
+    val selected by transition.animateColor(transitionSpec = { colorSpec }, label = "nav-selected") { dest ->
+        if (dest == MainDestination.LOGS) LogPanelColors.accent else colors.primary
+    }
+    val unselected by transition.animateColor(transitionSpec = { colorSpec }, label = "nav-unselected") { dest ->
+        if (dest == MainDestination.LOGS) {
+            LogPanelColors.text.copy(alpha = 0.55f)
+        } else {
+            colors.onSurfaceVariant
+        }
+    }
+    val indicator by transition.animateColor(transitionSpec = { colorSpec }, label = "nav-indicator") { dest ->
+        val base = if (dest == MainDestination.LOGS) LogPanelColors.accent else colors.primary
+        base.copy(alpha = if (dest == MainDestination.LOGS) 0.14f else 0.12f)
+    }
+    val contentColor by transition.animateColor(transitionSpec = { colorSpec }, label = "nav-content") { dest ->
+        if (dest == MainDestination.LOGS) LogPanelColors.text else colors.onSurfaceVariant
+    }
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.background,
         bottomBar = {
             AppNavigationBar(
                 destination = destination,
-                terminalMode = logsMode,
-                terminalBackground = terminalBg,
+                barColor = barColor,
+                hairline = hairline,
+                selected = selected,
+                unselected = unselected,
+                indicator = indicator,
+                contentColor = contentColor,
                 onDestinationSelected = onDestinationSelected,
             )
         },
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = destination,
+        transition.AnimatedContent(
             transitionSpec = {
                 val forward = targetState.ordinal > initialState.ordinal
                 val enterX: (Int) -> Int = { width ->
@@ -95,15 +131,14 @@ fun ShiepKnotApp(
                 val exitX: (Int) -> Int = { width ->
                     if (forward) -width / 10 else width / 10
                 }
+                val fade = tween<Float>(DestinationAnimMs, easing = DestinationEasing)
+                val slide = tween<IntOffset>(DestinationAnimMs, easing = DestinationEasing)
                 (
-                    fadeIn(tween(DestinationAnimMs)) +
-                        slideInHorizontally(tween(DestinationAnimMs), enterX)
+                    fadeIn(fade) + slideInHorizontally(slide, enterX)
                     ).togetherWith(
-                    fadeOut(tween(DestinationAnimMs * 2 / 3)) +
-                        slideOutHorizontally(tween(DestinationAnimMs), exitX),
+                    fadeOut(fade) + slideOutHorizontally(slide, exitX),
                 )
             },
-            label = "main-destination",
             modifier = Modifier.fillMaxSize(),
         ) { page ->
             when (page) {
@@ -129,51 +164,14 @@ fun ShiepKnotApp(
 @Composable
 private fun AppNavigationBar(
     destination: MainDestination,
-    terminalMode: Boolean,
-    terminalBackground: Color,
+    barColor: Color,
+    hairline: Color,
+    selected: Color,
+    unselected: Color,
+    indicator: Color,
+    contentColor: Color,
     onDestinationSelected: (MainDestination) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val anim = tween<Color>(DestinationAnimMs)
-    // Crossfade with the page transition instead of snapping on destination change.
-    val barColor by animateColorAsState(
-        targetValue = if (terminalMode) terminalBackground else colors.surfaceContainerLowest,
-        animationSpec = anim,
-        label = "nav-bar-color",
-    )
-    val hairline by animateColorAsState(
-        targetValue = if (terminalMode) {
-            LogPanelColors.text.copy(alpha = 0.12f)
-        } else {
-            colors.outlineVariant
-        },
-        animationSpec = anim,
-        label = "nav-hairline",
-    )
-    val selected by animateColorAsState(
-        targetValue = if (terminalMode) LogPanelColors.accent else colors.primary,
-        animationSpec = anim,
-        label = "nav-selected",
-    )
-    val unselected by animateColorAsState(
-        targetValue = if (terminalMode) {
-            LogPanelColors.text.copy(alpha = 0.55f)
-        } else {
-            colors.onSurfaceVariant
-        },
-        animationSpec = anim,
-        label = "nav-unselected",
-    )
-    val indicator by animateColorAsState(
-        targetValue = selected.copy(alpha = if (terminalMode) 0.14f else 0.12f),
-        animationSpec = anim,
-        label = "nav-indicator",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (terminalMode) LogPanelColors.text else colors.onSurfaceVariant,
-        animationSpec = anim,
-        label = "nav-content",
-    )
     val itemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = selected,
         selectedTextColor = selected,

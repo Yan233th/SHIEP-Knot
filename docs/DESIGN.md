@@ -56,10 +56,11 @@ cards), **not** their marketing layout or a fixed blue skin.
 | Fills stay quiet | Prefer `surfaceContainer*` over saturated full-card fills |
 | Small radii | Panels ~**12.dp**, controls/wells ~**6–8.dp** — not large soft pills everywhere |
 | Icon wells | Square well: light fill **+** stroke; icon inside — not a floating tinted glyph |
-| Primary action | Solid brand fill, flat (no elevation), compact height (~**44.dp**) |
-| Secondary action | **Outlined** (e.g. Stop), not a second solid slab when avoidable |
-| Status | Change **border** and **well** accents; do not repaint the whole card as a mood color |
+| Primary actions | Start and Stop are **both solid** fills (they never appear together). Start = brand primary; Stop = error |
+| Status lamp | **Traffic light** (fixed hues, not Material You): green = running, amber = starting/stopping, red = failed, dim red = stopped. Circular lamp housing — not a square icon well |
+| Status card | Lamp + subtle border tint; do not repaint the whole card as a mood color |
 | Bottom bar | Own layer: **top hairline** + solid paper strip vs page `background` |
+| Destination motion | One `updateTransition(destination)` drives **page** (`AnimatedContent`) and **nav chrome** colors — same duration and `FastOutSlowInEasing` |
 
 ### Anti-patterns
 
