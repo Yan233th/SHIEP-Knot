@@ -95,8 +95,8 @@ fun logMonoTextStyle(color: Color): TextStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontSize = 11.sp,
     lineHeight = 14.sp,
-    // Keep 0 tracking so mono columns stay aligned; negative spacing fought the mono look.
-    letterSpacing = 0.sp,
+    // Slight negative tracking; DroidSansMono advances feel wide at 11sp.
+    letterSpacing = (-0.5).sp,
     color = color,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
     lineHeightStyle = LineHeightStyle(
