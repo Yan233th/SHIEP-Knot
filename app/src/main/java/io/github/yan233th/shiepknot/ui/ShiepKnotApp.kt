@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,12 +30,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 
 enum class MainDestination {
     HOME,
@@ -64,6 +67,8 @@ fun ShiepKnotApp(
     onVpnToggle: () -> Unit,
     onSaveSettings: (String, String, String) -> ConnectionConfig?,
 ) {
+    val logsMode = destination == MainDestination.LOGS
+    val terminalBg = LogPanelColors.background(isSystemInDarkTheme())
     val title = stringResource(
         when (destination) {
             MainDestination.HOME -> R.string.home_title
@@ -73,24 +78,29 @@ fun ShiepKnotApp(
     )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        // Logs is a full-bleed terminal surface; other tabs keep app paper.
+        containerColor = if (logsMode) terminalBg else MaterialTheme.colorScheme.background,
         topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            )
+            if (!logsMode) {
+                LargeTopAppBar(
+                    title = {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                )
+            }
         },
         bottomBar = {
             AppNavigationBar(
                 destination = destination,
+                terminalMode = logsMode,
+                terminalBackground = terminalBg,
                 onDestinationSelected = onDestinationSelected,
             )
         },
@@ -137,27 +147,45 @@ fun ShiepKnotApp(
 @Composable
 private fun AppNavigationBar(
     destination: MainDestination,
+    terminalMode: Boolean,
+    terminalBackground: Color,
     onDestinationSelected: (MainDestination) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = colors.primary,
-        selectedTextColor = colors.primary,
-        indicatorColor = colors.primary.copy(alpha = 0.12f),
-        unselectedIconColor = colors.onSurfaceVariant,
-        unselectedTextColor = colors.onSurfaceVariant,
-    )
-    // Own framed strip: top hairline + solid paper surface vs page background.
+    // On Logs, sink the bar into the terminal strip so the page reads as one surface.
+    val barColor = if (terminalMode) terminalBackground else colors.surfaceContainerLowest
+    val hairline = if (terminalMode) {
+        LogPanelColors.text.copy(alpha = 0.12f)
+    } else {
+        colors.outlineVariant
+    }
+    val itemColors = if (terminalMode) {
+        NavigationBarItemDefaults.colors(
+            selectedIconColor = LogPanelColors.accent,
+            selectedTextColor = LogPanelColors.accent,
+            indicatorColor = LogPanelColors.accent.copy(alpha = 0.14f),
+            unselectedIconColor = LogPanelColors.text.copy(alpha = 0.55f),
+            unselectedTextColor = LogPanelColors.text.copy(alpha = 0.55f),
+        )
+    } else {
+        NavigationBarItemDefaults.colors(
+            selectedIconColor = colors.primary,
+            selectedTextColor = colors.primary,
+            indicatorColor = colors.primary.copy(alpha = 0.12f),
+            unselectedIconColor = colors.onSurfaceVariant,
+            unselectedTextColor = colors.onSurfaceVariant,
+        )
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(ShiepDimens.stroke)
-                .background(colors.outlineVariant),
+                .background(hairline),
         )
         NavigationBar(
-            containerColor = colors.surfaceContainerLowest,
-            contentColor = colors.onSurfaceVariant,
+            containerColor = barColor,
+            contentColor = if (terminalMode) LogPanelColors.text else colors.onSurfaceVariant,
             tonalElevation = 0.dp,
         ) {
             NavItems.forEach { item ->

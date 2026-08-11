@@ -6,21 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,64 +36,34 @@ import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import io.github.yan233th.shiepknot.ui.theme.logMonoTextStyle
 import kotlinx.coroutines.launch
 
+/**
+ * Full-bleed terminal-like session output. This destination is only logs —
+ * no page title chrome, no framed card; bottom nav is provided by the shell.
+ */
 @Composable
 fun LogsPage(
     logText: String,
     contentPadding: PaddingValues,
 ) {
-    if (logText.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            FramedPanel(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    IconWell {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Subject,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.logs_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(R.string.logs_empty_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-        return
-    }
+    val darkTheme = isSystemInDarkTheme()
+    val panelColor = LogPanelColors.background(darkTheme)
+    val logColor = LogPanelColors.text
+    val logTextStyle = logMonoTextStyle(logColor)
+    val empty = logText.isEmpty()
 
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     var followBottom by remember { mutableStateOf(true) }
     var automaticScroll by remember { mutableStateOf(false) }
     val showReturnToBottom by remember {
-        derivedStateOf { !followBottom && scrollState.maxValue > 0 }
+        derivedStateOf { !empty && !followBottom && scrollState.maxValue > 0 }
     }
-    val darkTheme = isSystemInDarkTheme()
-    val panelColor = LogPanelColors.background(darkTheme)
-    val logColor = LogPanelColors.text
-    val logTextStyle = logMonoTextStyle(logColor)
     val annotatedLog = remember(logText, logColor) {
-        AnsiLog.toAnnotatedString(logText, defaultColor = logColor)
+        if (logText.isEmpty()) {
+            null
+        } else {
+            AnsiLog.toAnnotatedString(logText, defaultColor = logColor)
+        }
     }
 
     LaunchedEffect(scrollState) {
@@ -118,7 +80,7 @@ fun LogsPage(
         }
     }
     LaunchedEffect(logText) {
-        if (followBottom) {
+        if (!empty && followBottom) {
             automaticScroll = true
             try {
                 withFrameNanos { }
@@ -129,71 +91,67 @@ fun LogsPage(
         }
     }
 
-    FramedPanel(
-        color = panelColor,
-        contentColor = logColor,
-        borderColor = LogPanelColors.border,
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(panelColor)
+            .padding(contentPadding),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
+        if (empty) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .fillMaxSize()
+                    .padding(horizontal = 28.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.logs_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = logColor,
-                    )
-                    Text(
-                        text = stringResource(R.string.logs_raw_caption),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = logColor.copy(alpha = 0.58f),
-                    )
-                }
-                if (showReturnToBottom) {
-                    TextButton(
-                        onClick = {
-                            followBottom = true
-                            coroutineScope.launch {
-                                automaticScroll = true
-                                try {
-                                    scrollState.animateScrollTo(scrollState.maxValue)
-                                } finally {
-                                    automaticScroll = false
-                                }
-                            }
-                        },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = LogPanelColors.accent,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.back_to_bottom))
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.logs_empty_title),
+                    style = logMonoTextStyle(logColor.copy(alpha = 0.72f)),
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.logs_empty_body),
+                    style = logMonoTextStyle(logColor.copy(alpha = 0.42f)),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ShiepDimens.stroke)
-                    .background(logColor.copy(alpha = 0.12f)),
-            )
-            SelectionContainer {
+        } else if (annotatedLog != null) {
+            SelectionContainer(modifier = Modifier.fillMaxSize()) {
                 Text(
                     text = annotatedLog,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight()
+                        .fillMaxSize()
                         .verticalScroll(scrollState)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     style = logTextStyle,
                 )
+            }
+        }
+
+        if (showReturnToBottom) {
+            TextButton(
+                onClick = {
+                    followBottom = true
+                    coroutineScope.launch {
+                        automaticScroll = true
+                        try {
+                            scrollState.animateScrollTo(scrollState.maxValue)
+                        } finally {
+                            automaticScroll = false
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 4.dp, bottom = 4.dp),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = LogPanelColors.accent,
+                ),
+            ) {
+                Text(stringResource(R.string.back_to_bottom))
             }
         }
     }
