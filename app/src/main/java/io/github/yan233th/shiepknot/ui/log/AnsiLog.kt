@@ -8,18 +8,19 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import io.github.yan233th.shiepknot.ui.theme.SystemMono
 
 /**
  * Minimal SGR/ANSI renderer for Pipeline [anstream]/[anstyle] logs.
  * Supports reset, bold, basic 16 colors, and 256-color foreground (`38;5;n`).
  *
- * Every span pins [FontFamily.Monospace]. Requesting SemiBold/Bold on the
- * generic system mono often makes Compose fall back to a proportional face
- * (no matching weight in the mono family) — logs then look non-mono on device.
- * ANSI bold is approximated with a brighter color instead of a heavier weight.
+ * Spans pin [SystemMono.fontFamily] (system mono **file** when the OEM
+ * `monospace` alias is proportional). ANSI bold is approximated with a
+ * brighter color instead of a heavier weight (weight fallback → sans).
  */
 object AnsiLog {
     private val defaultForeground = Color(0xFFD7E2DE)
+    private val logFontFamily: FontFamily = SystemMono.fontFamily
 
     fun toAnnotatedString(
         raw: String,
@@ -56,7 +57,7 @@ object AnsiLog {
             val color = if (bold) brighten(foreground) else foreground
             return SpanStyle(
                 color = color,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = logFontFamily,
                 fontWeight = FontWeight.Normal,
                 fontSynthesis = FontSynthesis.None,
             )

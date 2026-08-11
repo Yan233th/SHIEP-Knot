@@ -127,6 +127,11 @@ Do not use a custom font file unless there is a concrete product need.
 - Render SGR / 256-color in the Logs page (`AnsiLog`); strip for any plain-text use.
 - App diagnostic lines end with `\n` so they do not glue to Pipeline chunks.
 - User-facing empty-state copy is English; Pipeline content stays as emitted.
+- Log typeface: **do not embed** a font file by default. Prefer loading a system
+  mono **file** (`/system/fonts/DroidSansMono.ttf`, …) via [SystemMono] when the
+  platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to
+  proportional metrics while still shipping DroidSansMono). Fall back to the
+  alias only if no usable file is found. ANSI bold = color brighten, not weight.
 
 ---
 

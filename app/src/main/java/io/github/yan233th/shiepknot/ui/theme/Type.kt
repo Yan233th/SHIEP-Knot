@@ -87,10 +87,11 @@ val ShiepKnotTypography = Typography(
 
 /**
  * Pipeline log metrics: denser mono than body UI (see docs/DESIGN.md).
+ * Uses [SystemMono] (system font **file** when the platform monospace alias is broken).
  * Color is supplied by the log panel; pass [color] when building AnnotatedString styles.
  */
 fun logMonoTextStyle(color: Color): TextStyle = TextStyle(
-    fontFamily = FontFamily.Monospace,
+    fontFamily = SystemMono.fontFamily,
     fontWeight = FontWeight.Normal,
     fontSize = 11.sp,
     lineHeight = 14.sp,
