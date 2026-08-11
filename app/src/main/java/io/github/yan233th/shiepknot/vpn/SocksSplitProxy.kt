@@ -331,20 +331,8 @@ class SocksSplitProxy(
         udpSocket.send(outbound)
     }
 
-    private fun encodeSocksUdpHeader(source: InetSocketAddress): ByteArray {
-        val address = source.address.address
-        val atyp = if (source.address is Inet6Address) ATYP_IPV6 else ATYP_IPV4
-        val header = ByteArray(4 + address.size + 2)
-        header[0] = 0
-        header[1] = 0
-        header[2] = 0
-        header[3] = atyp
-        System.arraycopy(address, 0, header, 4, address.size)
-        val port = source.port
-        header[4 + address.size] = ((port ushr 8) and 0xff).toByte()
-        header[5 + address.size] = (port and 0xff).toByte()
-        return header
-    }
+    private fun encodeSocksUdpHeader(source: InetSocketAddress): ByteArray =
+        encodeSocksUdpHeader(source.address, source.port)
 
     private fun submitWorker(task: () -> Unit): Future<*>? = try {
         workers.submit(task)
@@ -461,5 +449,38 @@ class SocksSplitProxy(
                 }
             }
         }
+
+        /**
+         * SOCKS5 UDP header for a source address. Collapses IPv4-mapped IPv6
+         * to ATYP IPv4 so hev peers get a stable framing.
+         */
+        fun encodeSocksUdpHeader(address: InetAddress, port: Int): ByteArray {
+            val original = address.address
+            val bytes = if (original.size == 16 && original.isIpv4Mapped()) {
+                original.copyOfRange(12, 16)
+            } else {
+                original
+            }
+            val atyp = when (bytes.size) {
+                4 -> ATYP_IPV4
+                16 -> ATYP_IPV6
+                else -> ATYP_IPV4
+            }
+            val header = ByteArray(4 + bytes.size + 2)
+            header[0] = 0
+            header[1] = 0
+            header[2] = 0
+            header[3] = atyp
+            System.arraycopy(bytes, 0, header, 4, bytes.size)
+            header[4 + bytes.size] = ((port ushr 8) and 0xff).toByte()
+            header[5 + bytes.size] = (port and 0xff).toByte()
+            return header
+        }
+
+        private fun ByteArray.isIpv4Mapped(): Boolean =
+            size == 16 &&
+                take(10).all { it == 0.toByte() } &&
+                this[10] == 0xff.toByte() &&
+                this[11] == 0xff.toByte()
     }
 }

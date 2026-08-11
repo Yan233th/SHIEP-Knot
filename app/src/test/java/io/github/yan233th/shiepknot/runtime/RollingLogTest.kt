@@ -41,5 +41,20 @@ class RollingLogTest {
         assertFalse(text.contains("aaaaaaaaaa"))
         assertTrue(text.contains("cccccccccc"))
     }
+
+    @Test
+    fun keepsTailOfHugeRawChunk() {
+        val log = RollingLog(maxChars = 10)
+        log.appendRaw("abcdefghijklmnop")
+        assertEquals("ghijklmnop", log.text())
+    }
+
+    @Test
+    fun hardCutsWhenWindowHasNoNewline() {
+        val log = RollingLog(maxChars = 8)
+        log.appendRaw("abcdefghij")
+        assertEquals(8, log.text().length)
+        assertEquals("cdefghij", log.text())
+    }
 }
 

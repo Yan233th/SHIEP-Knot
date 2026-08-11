@@ -149,6 +149,16 @@ class SocksSplitProxyTest {
     }
 
     @Test
+    fun collapsesIpv4MappedAddressInUdpHeader() {
+        val mapped = InetAddress.getByName("::ffff:203.0.113.9")
+        val header = SocksSplitProxy.encodeSocksUdpHeader(mapped, 443)
+        assertEquals(SocksSplitProxy.ATYP_IPV4.toInt(), header[3].toInt() and 0xff)
+        assertEquals(4 + 4 + 2, header.size)
+        assertArrayEquals(byteArrayOf(203.toByte(), 0, 113, 9), header.copyOfRange(4, 8))
+        assertEquals(443, ((header[8].toInt() and 0xff) shl 8) or (header[9].toInt() and 0xff))
+    }
+
+    @Test
     fun closesExtraClientsWhenSessionCapIsFull() {
         SocksSplitProxy(pipelineSocksPort = 1).use { proxy ->
             val held = ArrayList<Socket>(SocksSplitProxy.MAX_SESSIONS)

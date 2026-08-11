@@ -11,7 +11,9 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.net.VpnService
 import android.os.Binder
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import io.github.yan233th.shiepknot.MainActivity
 import io.github.yan233th.shiepknot.R
@@ -47,6 +49,9 @@ class TunnelService : VpnService() {
     }
     private val log = RollingLog()
     private val sessionCounter = AtomicLong(0L)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val logDispatchLock = Any()
+    private var logDispatchScheduled = false
 
     @Volatile
     private var snapshot = TunnelSnapshot(
@@ -432,14 +437,45 @@ class TunnelService : VpnService() {
                         val read = reader.read(buffer)
                         if (read < 0) break
                         log.appendRaw(String(buffer, 0, read))
-                        val current = snapshot
-                        publishLocked(current.copy(logText = log.text()))
+                        // Coalesce UI log publishes (prototype RuntimeStore pattern).
+                        scheduleLogPublish()
                     }
+                    // Final flush so the last chunk is not stuck behind a cancelled schedule.
+                    publishLogNow()
                 }
             } catch (_: Exception) {
                 // Session teardown closes the stream.
             }
         }
+    }
+
+    private fun scheduleLogPublish() {
+        val shouldPost = synchronized(logDispatchLock) {
+            if (logDispatchScheduled) {
+                false
+            } else {
+                logDispatchScheduled = true
+                true
+            }
+        }
+        if (!shouldPost) return
+        val posted = mainHandler.post {
+            synchronized(logDispatchLock) {
+                logDispatchScheduled = false
+            }
+            publishLogNow()
+        }
+        if (!posted) {
+            synchronized(logDispatchLock) {
+                logDispatchScheduled = false
+            }
+            publishLogNow()
+        }
+    }
+
+    private fun publishLogNow() {
+        val current = snapshot
+        publishLocked(current.copy(logText = log.text()))
     }
 
     private fun watchPipelineExit(process: Process, sessionId: Long) {
