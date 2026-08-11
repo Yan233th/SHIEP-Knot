@@ -31,11 +31,17 @@ class SecurePasswordStore(context: Context) {
     fun load(): String {
         val ciphertextB64 = prefs.getString(KEY_CIPHERTEXT, null) ?: return ""
         val ivB64 = prefs.getString(KEY_IV, null) ?: return ""
-        val ciphertext = Base64.decode(ciphertextB64, Base64.NO_WRAP)
-        val iv = Base64.decode(ivB64, Base64.NO_WRAP)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
-        return cipher.doFinal(ciphertext).toString(Charsets.UTF_8)
+        return try {
+            val ciphertext = Base64.decode(ciphertextB64, Base64.NO_WRAP)
+            val iv = Base64.decode(ivB64, Base64.NO_WRAP)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+            cipher.doFinal(ciphertext).toString(Charsets.UTF_8)
+        } catch (_: Exception) {
+            // Key rotation / corrupt blob: drop and require re-entry (prototype behavior).
+            clear()
+            ""
+        }
     }
 
     fun clear() {

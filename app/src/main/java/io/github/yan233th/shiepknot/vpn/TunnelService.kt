@@ -482,7 +482,8 @@ class TunnelService : VpnService() {
         ioExecutor.execute {
             try {
                 val code = process.waitFor()
-                if (!isStopRequested(sessionId) && sessionActive) {
+                // Logging only; runSession's poll loop owns FAILED phase transitions.
+                if (!isStopRequested(sessionId)) {
                     appendLog(getString(R.string.pipeline_exited, code))
                 }
             } catch (_: Exception) {
