@@ -56,6 +56,16 @@ Rewrite UI, state ownership, and packaging under this identity.
 - Do not parse logs as connection truth.
 - Do not modify the separate SHIEP-Pipeline repository (sibling checkout if present).
 
+## Data plane (do not drop)
+
+- hev-socks5-tunnel must enable **mapdns** (`HevConfig`): TUN DNS = `198.18.0.2`,
+  fake-IP pool `100.64.0.0/10`. This restores hostnames on SOCKS CONNECT so
+  Pipeline domain whitelist works (same as the working prototype).
+- Do not point TUN DNS at the Wi‑Fi/cellular resolver for the full tunnel;
+  that resolves real IPs before hev and breaks domain-based routing.
+- UDP still terminates in the app SOCKS split (not Pipeline); only TCP CONNECT
+  reaches Pipeline.
+
 ## Engineering
 
 - Single `:app` module until a real compile boundary appears.

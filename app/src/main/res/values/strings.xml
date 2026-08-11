@@ -77,7 +77,6 @@
     <string name="log_pipeline_started">pipeline process started</string>
     <string name="log_split_proxy_port">split proxy port %1$d</string>
     <string name="log_hev_started">hev-socks5-tunnel started</string>
-    <string name="log_tun_dns">TUN DNS %1$s (from system network)</string>
-    <string name="log_tun_dns_none">TUN DNS none found on system network</string>
+    <string name="log_tun_dns">TUN DNS %1$s (hev mapdns)</string>
     <string name="log_stop_requested">stop requested</string>
 </resources>

@@ -28,7 +28,8 @@ object SystemMono {
     )
 
     data class Resolution(
-        val typeface: Typeface,
+        /** Null only on host JVM unit tests with no Typeface stubs. */
+        val typeface: Typeface?,
         val fontFamily: FontFamily,
         /** Human-readable source for diagnostics. */
         val source: String,
@@ -44,7 +45,7 @@ object SystemMono {
             val file = File(path)
             if (!file.isFile || !file.canRead()) continue
             val tf = runCatching { Typeface.createFromFile(file) }.getOrNull() ?: continue
-            val mono = isMonoMetrics(tf)
+            val mono = runCatching { isMonoMetrics(tf) }.getOrDefault(false)
             if (!mono) {
                 Log.w(TAG, "system font file not mono metrics: $path")
                 continue
@@ -58,8 +59,17 @@ object SystemMono {
             )
         }
 
-        val alias = Typeface.MONOSPACE
-        val mono = isMonoMetrics(alias)
+        val alias = Typeface.MONOSPACE ?: Typeface.DEFAULT
+        if (alias == null) {
+            // Host unit tests: Android Typeface stubs are null.
+            return Resolution(
+                typeface = null,
+                fontFamily = FontFamily.Monospace,
+                source = "host:FontFamily.Monospace",
+                monoLikely = false,
+            )
+        }
+        val mono = runCatching { isMonoMetrics(alias) }.getOrDefault(false)
         Log.w(
             TAG,
             "Logs mono fallback Typeface.MONOSPACE monoLikely=$mono " +

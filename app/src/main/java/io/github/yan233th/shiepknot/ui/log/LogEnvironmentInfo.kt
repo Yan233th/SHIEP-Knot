@@ -120,7 +120,8 @@ object LogEnvironmentInfo {
         }
     }
 
-    fun measure(tf: Typeface): Metrics {
+    fun measure(tf: Typeface?): Metrics {
+        if (tf == null) return Metrics(0f, 0f)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = tf
             textSize = 40f
