@@ -5,10 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,5 +85,28 @@ fun IconWell(
             .border(BorderStroke(ShiepDimens.stroke, border), shape),
         contentAlignment = Alignment.Center,
         content = content,
+    )
+}
+
+/**
+ * Page-local large title. Lives inside each tab (not the shell Scaffold) so
+ * switching to the full-bleed Logs tab does not collapse shared top padding.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DestinationHeader(title: String) {
+    LargeTopAppBar(
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        },
+        // Status-bar inset is applied by the page via Scaffold contentPadding.
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
     )
 }

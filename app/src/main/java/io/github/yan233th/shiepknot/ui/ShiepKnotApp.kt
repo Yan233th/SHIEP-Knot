@@ -18,16 +18,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,7 +54,6 @@ private val NavItems = listOf(
     NavItem(MainDestination.SETTINGS, Icons.Outlined.Settings, R.string.nav_settings),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiepKnotApp(
     destination: MainDestination,
@@ -69,33 +65,12 @@ fun ShiepKnotApp(
 ) {
     val logsMode = destination == MainDestination.LOGS
     val terminalBg = LogPanelColors.background(isSystemInDarkTheme())
-    val title = stringResource(
-        when (destination) {
-            MainDestination.HOME -> R.string.home_title
-            MainDestination.LOGS -> R.string.logs_title
-            MainDestination.SETTINGS -> R.string.settings_title
-        },
-    )
 
+    // Top app bar is page-local (Home/Settings), not shell-level. Toggling a
+    // shared Scaffold topBar on Logs was collapsing contentPadding and jumping
+    // the outgoing page upward mid-transition.
     Scaffold(
-        // Logs is a full-bleed terminal surface; other tabs keep app paper.
-        containerColor = if (logsMode) terminalBg else MaterialTheme.colorScheme.background,
-        topBar = {
-            if (!logsMode) {
-                LargeTopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                )
-            }
-        },
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             AppNavigationBar(
                 destination = destination,

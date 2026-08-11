@@ -49,14 +49,20 @@ fun HomePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(contentPadding),
     ) {
-        ConnectionCard(snapshot = snapshot, onVpnToggle = onVpnToggle)
-        ShortcutsSection()
+        DestinationHeader(title = stringResource(R.string.home_title))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            ConnectionCard(snapshot = snapshot, onVpnToggle = onVpnToggle)
+            ShortcutsSection()
+        }
     }
 }
 
