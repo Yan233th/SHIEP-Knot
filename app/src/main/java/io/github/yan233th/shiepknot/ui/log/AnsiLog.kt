@@ -4,12 +4,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 
 /**
  * Minimal SGR/ANSI renderer for Pipeline [anstream]/[anstyle] logs.
  * Supports reset, bold, basic 16 colors, and 256-color foreground (`38;5;n`).
+ *
+ * Every span pins [FontFamily.Monospace]. Requesting SemiBold/Bold on the
+ * generic system mono often makes Compose fall back to a proportional face
+ * (no matching weight in the mono family) — logs then look non-mono on device.
+ * ANSI bold is approximated with a brighter color instead of a heavier weight.
  */
 object AnsiLog {
     private val defaultForeground = Color(0xFFD7E2DE)
@@ -24,9 +31,13 @@ object AnsiLog {
             var bold = false
 
             fun style(): SpanStyle {
+                // Never leave fontFamily unset on spans; never ask for missing mono weights.
+                val color = if (bold) brighten(foreground) else foreground
                 return SpanStyle(
-                    color = foreground,
-                    fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
+                    color = color,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Normal,
+                    fontSynthesis = FontSynthesis.None,
                 )
             }
 
@@ -70,6 +81,16 @@ object AnsiLog {
                 }
             }
         }
+    }
+
+    /** Mild lift for SGR bold without leaving the mono family. */
+    private fun brighten(color: Color): Color {
+        return Color(
+            red = (color.red * 0.72f + 0.28f).coerceIn(0f, 1f),
+            green = (color.green * 0.72f + 0.28f).coerceIn(0f, 1f),
+            blue = (color.blue * 0.72f + 0.28f).coerceIn(0f, 1f),
+            alpha = color.alpha,
+        )
     }
 
     fun strip(raw: String): String {

@@ -91,9 +91,11 @@ val ShiepKnotTypography = Typography(
  */
 fun logMonoTextStyle(color: Color): TextStyle = TextStyle(
     fontFamily = FontFamily.Monospace,
+    fontWeight = FontWeight.Normal,
     fontSize = 11.sp,
     lineHeight = 14.sp,
-    letterSpacing = (-0.3).sp,
+    // Keep 0 tracking so mono columns stay aligned; negative spacing fought the mono look.
+    letterSpacing = 0.sp,
     color = color,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
     lineHeightStyle = LineHeightStyle(
