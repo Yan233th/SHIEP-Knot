@@ -174,10 +174,11 @@ class TunnelService : VpnService() {
         }
 
         startForegroundNow(getString(R.string.notification_starting))
+        // Keep prior log text: RollingLog already bounds size; session begin/end mark rounds.
         publish(
             phase = TunnelPhase.STARTING,
             detail = getString(R.string.status_detail_starting),
-            clearLog = true,
+            clearLog = false,
         )
         appendLog(getString(R.string.log_session_begin, activeSessionId))
         appendLog(getString(R.string.log_config_loaded, config.server, config.username))
