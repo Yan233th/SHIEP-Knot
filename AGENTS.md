@@ -65,6 +65,8 @@ Rewrite UI, state ownership, and packaging under this identity.
   that resolves real IPs before hev and breaks domain-based routing.
 - UDP still terminates in the app SOCKS split (not Pipeline); only TCP CONNECT
   reaches Pipeline.
+- `SocksSplitProxy` keeps **bounded** sessions/workers (prototype-style). Do not
+  switch back to an unbounded cached pool under full-tunnel load.
 
 ## Engineering
 
