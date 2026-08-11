@@ -64,6 +64,23 @@ Rewrite UI, state ownership, and packaging under this identity.
 - Git author: use the machine default; do not invent a noreply identity unless asked.
 - Prefer small, purposeful commits.
 
+## Device install (user decision)
+
+After **any non-trivial change** that affects the running app (UI, VPN, theme,
+logs, packaging), **automatically** build **release** and install to the
+connected adb device — do not wait for the user to ask.
+
+- APK: `:app:assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
+  (smaller than debug; preferred for upload).
+- Device: any entry from `adb devices` in `device` state. Prefer an already
+  connected wireless/TCP endpoint if one is listed; otherwise the first device.
+  (Some setups port-forward adb as `127.0.0.1:<port>` — use whatever `adb`
+  actually shows, do not hardcode a machine-specific host path.)
+- Flow: `install -r` → force-stop → start `MainActivity` → confirm process alive
+  (and check logcat for FATAL if install is for a crash-related fix).
+- Skip only for pure docs/git/meta edits with no APK impact, or when no device
+  is connected (then say so briefly).
+
 ## Handoff document
 
 Broader formal constraints may live in an external `SHIEP-Knot-HANDOFF.md`
