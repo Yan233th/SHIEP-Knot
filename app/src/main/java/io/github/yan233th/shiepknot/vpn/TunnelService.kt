@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Binder
 import android.os.IBinder
@@ -22,6 +24,7 @@ import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import java.io.File
 import java.io.InputStreamReader
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
@@ -347,13 +350,60 @@ class TunnelService : VpnService() {
             .addRoute("0.0.0.0", 0)
             .addAddress("fc00::1", 126)
             .addRoute("::", 0)
-            .addDnsServer("1.1.1.1")
-            .addDnsServer("2606:4700:4700::1111")
             .setBlocking(true)
+
+        // Use the underlying Wi‑Fi/cellular resolvers — never hardcode 1.1.1.1.
+        // Full-tunnel + Cloudflare DNS is a common mainland failure mode (long hangs).
+        val dnsServers = underlyingDnsServers()
+        if (dnsServers.isEmpty()) {
+            appendLog(getString(R.string.log_tun_dns_none))
+        } else {
+            for (dns in dnsServers) {
+                builder.addDnsServer(dns)
+            }
+            appendLog(
+                getString(
+                    R.string.log_tun_dns,
+                    dnsServers.joinToString(", ") { it.hostAddress ?: it.toString() },
+                ),
+            )
+        }
+
         // Keep this app (and thus Pipeline / UDP sockets) off the TUN path.
         builder.addDisallowedApplication(packageName)
         return builder.establish()
             ?: error(getString(R.string.tun_establish_failed))
+    }
+
+    /**
+     * DNS servers from the current non-VPN network (Wi‑Fi / cellular / ethernet).
+     * Called before TUN is established, so the active network is still the real one.
+     */
+    private fun underlyingDnsServers(): List<InetAddress> {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return emptyList()
+        val seen = linkedSetOf<InetAddress>()
+
+        fun collect(network: android.net.Network?) {
+            if (network == null) return
+            val caps = cm.getNetworkCapabilities(network) ?: return
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return
+            val lp = cm.getLinkProperties(network) ?: return
+            for (server in lp.dnsServers) {
+                if (server.isLoopbackAddress || server.isAnyLocalAddress) continue
+                seen.add(server)
+            }
+        }
+
+        for (network in cm.allNetworks) {
+            val caps = cm.getNetworkCapabilities(network) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
+            if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue
+            collect(network)
+        }
+        if (seen.isEmpty()) {
+            collect(cm.activeNetwork)
+        }
+        return seen.toList()
     }
 
     private fun reserveEphemeralPort(): Int {
