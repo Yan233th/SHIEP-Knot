@@ -1,0 +1,153 @@
+# SHIEP Knot — design language
+
+This document is the **source of truth** for UI structure and visual rules.
+Code that contradicts it should be treated as debt, not as a new style.
+
+Implementation lives mainly under:
+
+- `app/.../ui/theme/Theme.kt` — color schemes, dynamic color
+- `app/.../ui/theme/Type.kt` — type scale
+- `app/.../ui/ShiepKnotApp.kt` — shell chrome and pages
+- `app/.../ui/log/AnsiLog.kt` — Pipeline log coloring
+
+---
+
+## Goals
+
+1. **Quiet and native** — Material 3 components, no third-party UI kit.
+2. **Stroke-first structure** — elements are defined by frames and wells, not by
+   soft full-card recolors or heavy elevation.
+3. **Color is secondary** — Material You may tint surfaces and brand actions;
+   structure must still read when colors change.
+4. **English product copy** — single `values/strings.xml`; no multi-language packs
+   unless explicitly reopened.
+5. **Logs stay technical** — Pipeline output is for operators; keep density and
+   mono alignment over marketing polish.
+
+---
+
+## Information architecture
+
+Three peer destinations (bottom navigation):
+
+| Tab | Role |
+|-----|------|
+| **Home** | Tunnel start/stop, status, shortcut grid |
+| **Logs** | Session output (in-memory rolling buffer) |
+| **Settings** | Credentials and essentials |
+
+Do not bury logs only on Home. Do not put a separate “Campus” tab unless the
+product decision is reopened.
+
+---
+
+## Element expression (the important part)
+
+Borrow the *structural* habits of calm store-style UIs (e.g. framed chips and
+cards), **not** their marketing layout or a fixed blue skin.
+
+### Stroke-first rules
+
+| Rule | Practice |
+|------|----------|
+| Borders define objects | Panels, shortcut tiles, icon wells, and the bottom bar use a **1.dp** edge |
+| Fills stay quiet | Prefer `surfaceContainer*` over saturated full-card fills |
+| Small radii | Panels ~**12.dp**, controls/wells ~**6–8.dp** — not large soft pills everywhere |
+| Icon wells | Square well: light fill **+** stroke; icon inside — not a floating tinted glyph |
+| Primary action | Solid brand fill, flat (no elevation), compact height (~**44.dp**) |
+| Secondary action | **Outlined** (e.g. Stop), not a second solid slab when avoidable |
+| Status | Change **border** and **well** accents; do not repaint the whole card as a mood color |
+| Bottom bar | Own layer: **top hairline** + solid paper strip vs page `background` |
+
+### Anti-patterns
+
+- Relying on wallpaper tint alone to separate layers (no stroke, no contrast).
+- Huge 24.dp+ cards with zero border and soft shadow as the only hierarchy.
+- Treating “design refresh” as a **palette swap** without revisiting frames.
+- Dynamic color that dissolves borders into the background.
+
+---
+
+## Color
+
+### Dynamic color (default on)
+
+- `ShiepKnotTheme(useDynamicColor = true)` uses Material You on Android 12+
+  (`dynamicLightColorScheme` / `dynamicDarkColorScheme`).
+- Light/dark follows `isSystemInDarkTheme()`.
+- Cards and wells **should** use scheme tokens that take dynamic tint
+  (`surfaceContainer`, `primaryContainer`, `primary`, `outlineVariant`).
+- Bottom bar stays a **lighter paper strip** (`surfaceContainerLowest` + top
+  hairline) so chrome does not melt into the page.
+
+### Seed / fallback (when dynamic is off or unavailable)
+
+Original **teal** product seed (not store blue):
+
+| Role | Light | Dark |
+|------|-------|------|
+| Primary | `#0F6B5C` | `#8EDBC8` |
+| Background / surface | `#F4F6F4` | `#0F1412` |
+| On-surface | `#171D1B` | `#DEE4E0` |
+
+Seed exists so the app still has a coherent brand without wallpaper colors.
+It is not a second “APKCube blue” theme.
+
+### What color is for
+
+- **Brand / CTA / selection / Running accents** — `primary` family  
+- **Surfaces and hierarchy** — `background`, `surfaceContainer*`  
+- **Structure** — `outline` / `outlineVariant` strokes  
+- **Logs** — ANSI from Pipeline when forced; dark panel independent of brand mood  
+
+---
+
+## Typography
+
+- UI: system sans (`Type.kt` — slightly dense titles, quiet body).
+- Logs: **monospace**, denser metrics than body UI:
+
+  - about **11.sp** size, **14.sp** line height  
+  - slight negative tracking is acceptable  
+  - `includeFontPadding = false` for tighter boxes  
+
+Do not use a custom font file unless there is a concrete product need.
+
+---
+
+## Logs
+
+- Pipeline is a black-box process; UI does not parse log lines as connection truth.
+- Force ANSI from Pipeline with `CLICOLOR_FORCE=1` (see `PipelineProcess`).
+- Render SGR / 256-color in the Logs page (`AnsiLog`); strip for any plain-text use.
+- App diagnostic lines end with `\n` so they do not glue to Pipeline chunks.
+- User-facing log chrome is English; Pipeline content stays as emitted (usually English).
+
+---
+
+## Motion and chrome
+
+- Short page transitions (horizontal fade/slide) are fine; avoid decorative motion.
+- No default elevation on primary buttons or main cards.
+- Settings may use `FLAG_SECURE` while credentials are visible — screenshots of
+  that page will be black; that is intentional.
+
+---
+
+## Checklist for UI changes
+
+Before merging shell or theme changes, confirm:
+
+1. New surfaces still read as **framed objects** (stroke or equivalent).  
+2. Dynamic color still works; nothing hard-codes a one-off brand hex in widgets
+   except seed theme / log ANSI mapping.  
+3. Bottom bar remains visually separate from content.  
+4. Logs remain mono, dense, and selectable.  
+5. Copy stays English in `strings.xml`.  
+
+---
+
+## Related docs
+
+- Agent constraints: `AGENTS.md`
+- Repo overview: `README.md`

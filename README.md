@@ -15,13 +15,13 @@ application source.
 
 ## Status
 
-Native data plane is integrated on the host side:
+Native data plane is integrated:
 
 - `TunnelService` starts Pipeline → SOCKS split proxy → TUN → hev
 - Credentials use Keystore AES-GCM
-- Host unit tests cover validation, logs, hev config, and SOCKS split
+- Host unit tests cover validation, logs, hev config, SOCKS split, and ANSI log parsing
 
-Runtime VPN behavior still requires a physical ARM64 Android 14+ device.
+Runtime VPN has been exercised on physical ARM64 Android 14+ hardware.
 
 ```bash
 ./tools/build-native.sh
@@ -32,9 +32,15 @@ Runtime VPN behavior still requires a physical ARM64 Android 14+ device.
 
 Three peer destinations:
 
-1. **Home** — VPN start/stop, status, campus / official-app shortcuts (placeholders for now)
-2. **Logs** — session log surface (placeholder until the service owns a buffer)
-3. **Settings** — server, credentials, and essentials (placeholder fields)
+1. **Home** — VPN start/stop, status, shortcut grid (campus / official apps still placeholders)
+2. **Logs** — session output (in-memory buffer; ANSI colors when Pipeline emits them)
+3. **Settings** — server, credentials, essentials
+
+## Design language
+
+UI structure and visual rules are documented in **[docs/DESIGN.md](docs/DESIGN.md)**
+(stroke-first chrome, Material You dynamic color with teal seed fallback, English
+copy, log density). Prefer that file over inferring style from screenshots alone.
 
 ## Constraints (high level)
 

@@ -6,6 +6,14 @@ Lightweight, fully native, quiet and modern UI. Prefer correct, narrow scope
 over framework fashion. Prototype trade-offs that match this philosophy stay
 unless the user explicitly reopens them.
 
+## Design language
+
+**Canonical doc:** [docs/DESIGN.md](docs/DESIGN.md)
+
+When changing shell or theme code, follow that file: stroke-first element
+expression, Material You dynamic color with teal seed fallback, English UI
+copy, dense mono logs. Do not reduce design work to a palette swap.
+
 ## Identity
 
 | Item | Value |
