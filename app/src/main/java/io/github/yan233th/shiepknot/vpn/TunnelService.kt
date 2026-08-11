@@ -22,9 +22,11 @@ import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import java.io.File
 import java.io.InputStreamReader
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -113,14 +115,17 @@ class TunnelService : VpnService() {
     }
 
     override fun onDestroy() {
-        synchronized(lifecycleLock) {
+        val needsTeardown = synchronized(lifecycleLock) {
             destroyed = true
             if (sessionActive && !stopRequested) {
                 stopRequested = true
             }
+            sessionActive
         }
-        lifecycleExecutor.execute {
-            teardownResources()
+        if (needsTeardown) {
+            if (!submitLifecycle { teardownResources() }) {
+                teardownResources()
+            }
         }
         lifecycleExecutor.shutdown()
         ioExecutor.shutdownNow()
@@ -180,8 +185,19 @@ class TunnelService : VpnService() {
         appendLog(getString(R.string.log_session_begin, activeSessionId))
         appendLog(getString(R.string.log_config_loaded, config.server, config.username))
 
-        lifecycleExecutor.execute {
-            runSession(activeSessionId, config)
+        val sessionId = activeSessionId
+        if (!submitLifecycle { runSession(sessionId, config) }) {
+            synchronized(lifecycleLock) {
+                sessionActive = false
+                stopRequested = false
+            }
+            publish(
+                phase = TunnelPhase.FAILED,
+                detail = getString(R.string.start_failed),
+                clearLog = false,
+            )
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
     }
 
@@ -277,23 +293,39 @@ class TunnelService : VpnService() {
     }
 
     private fun requestStop() {
-        val sessionId = synchronized(lifecycleLock) {
-            if (!sessionActive) {
-                return
+        val outcome = synchronized(lifecycleLock) {
+            when {
+                destroyed -> "noop"
+                !sessionActive -> "idle"
+                stopRequested -> "already"
+                else -> {
+                    stopRequested = true
+                    "signal"
+                }
             }
-            stopRequested = true
-            activeSessionId
         }
-        publish(
-            phase = TunnelPhase.STOPPING,
-            detail = getString(R.string.status_detail_stopping),
-            clearLog = false,
-        )
-        appendLog(getString(R.string.log_stop_requested))
-        updateNotification(getString(R.string.notification_stopping))
-        // runSession loop notices stopRequested and tears down on its lifecycle thread.
-        // Also poke Pipeline so wait loops unblock.
-        pipelineProcess?.destroy()
+        when (outcome) {
+            "idle" -> {
+                publish(
+                    phase = TunnelPhase.STOPPED,
+                    detail = getString(R.string.status_detail_stopped),
+                    clearLog = false,
+                )
+                stopSelf()
+            }
+            "signal" -> {
+                publish(
+                    phase = TunnelPhase.STOPPING,
+                    detail = getString(R.string.status_detail_stopping),
+                    clearLog = false,
+                )
+                appendLog(getString(R.string.log_stop_requested))
+                updateNotification(getString(R.string.notification_stopping))
+                // runSession notices stopRequested; poke Pipeline so wait loops unblock.
+                pipelineProcess?.destroy()
+            }
+            else -> Unit
+        }
     }
 
     private fun teardownSession(sessionId: Long) {
@@ -302,40 +334,49 @@ class TunnelService : VpnService() {
                 return
             }
             sessionActive = false
-            stopRequested = false
+            // Keep stopRequested until resources are gone so late callbacks stay quiet.
         }
         teardownResources()
+        synchronized(lifecycleLock) {
+            if (activeSessionId == sessionId || sessionId == 0L) {
+                stopRequested = false
+            }
+        }
         appendLog(getString(R.string.log_session_end, sessionId))
+        StartRequestHolder.clear()
     }
 
     private fun teardownResources() {
         // Fixed stop order: hev → split proxy / TUN → Pipeline.
-        if (hevRunning) {
+        val shouldStopHev = hevRunning
+        hevRunning = false
+        if (shouldStopHev) {
             runCatching { TProxyStopService() }
-            hevRunning = false
         }
-        socksSplitProxy?.let { proxy ->
-            runCatching { proxy.close() }
-        }
+
+        val split = socksSplitProxy
         socksSplitProxy = null
-        if (nativeTunFd >= 0) {
-            runCatching { ParcelFileDescriptor.adoptFd(nativeTunFd).close() }
-            nativeTunFd = -1
+        runCatching { split?.close() }
+
+        val tunFd = nativeTunFd
+        nativeTunFd = -1
+        if (tunFd >= 0) {
+            runCatching { ParcelFileDescriptor.adoptFd(tunFd).close() }
         }
-        hevConfigFile?.delete()
+
+        val configFile = hevConfigFile
         hevConfigFile = null
+        runCatching { configFile?.delete() }
 
         val process = pipelineProcess
         pipelineProcess = null
         if (process != null) {
-            process.destroy()
-            val exited = try {
-                process.waitFor(3, TimeUnit.SECONDS)
-            } catch (_: Exception) {
-                false
-            }
-            if (!exited) {
-                process.destroyForcibly()
+            runCatching {
+                process.destroy()
+                if (!process.waitFor(3, TimeUnit.SECONDS)) {
+                    process.destroyForcibly()
+                    process.waitFor(1, TimeUnit.SECONDS)
+                }
             }
         }
     }
@@ -345,8 +386,15 @@ class TunnelService : VpnService() {
         // mapdns assigns fake IPs and restores hostnames on SOCKS CONNECT so
         // Pipeline domain whitelist rules can match (same as the working prototype).
         appendLog(getString(R.string.log_tun_dns, HevConfig.DNS_ADDRESS))
+        val configureIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         return Builder()
             .setSession(getString(R.string.app_name))
+            .setConfigureIntent(configureIntent)
             .setMtu(HevConfig.MTU)
             .addAddress(HevConfig.TUN_ADDRESS, 30)
             .addAddress(HevConfig.TUN_IPV6_ADDRESS, 126)
@@ -361,9 +409,18 @@ class TunnelService : VpnService() {
     }
 
     private fun reserveEphemeralPort(): Int {
-        ServerSocket(0).use { socket ->
+        ServerSocket().use { socket ->
+            socket.reuseAddress = false
+            socket.bind(InetSocketAddress("127.0.0.1", 0))
             return socket.localPort
         }
+    }
+
+    private fun submitLifecycle(task: () -> Unit): Boolean = try {
+        lifecycleExecutor.execute(task)
+        true
+    } catch (_: RejectedExecutionException) {
+        false
     }
 
     private fun readPipelineOutput(process: Process) {
