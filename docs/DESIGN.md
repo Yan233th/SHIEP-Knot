@@ -132,11 +132,10 @@ Do not use a custom font file unless there is a concrete product need.
   platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to
   proportional metrics while still shipping DroidSansMono). Fall back to the
   alias only if no usable file is found. ANSI bold = color brighten, not weight.
-- Logs shows a collapsible **Log environment** panel (`LogInfoPanel`), default
-  **expanded**: app paths/SDK/installer, process/heap, device fingerprint/RAM/display,
-  typeface metrics (active + alias + DEFAULT/SANS), SystemMono candidates with sizes,
-  SystemFonts mono list, session phase/detail, live buffer fill, glyph checks.
-  Summary is multi-line when collapsed. Not Pipeline stdout.
+- Logs **Log environment** panel: ~3-line summary collapsed; ~18 lines expanded
+  (app/sdk/abi/hev, device/display, typeface+alias+compose, session/buffer,
+  compact font candidates, glyphs). Middle ground — not a one-liner, not a full
+  support dump.
 
 ---
 

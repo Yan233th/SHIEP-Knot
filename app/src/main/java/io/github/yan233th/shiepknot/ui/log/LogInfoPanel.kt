@@ -3,11 +3,9 @@ package io.github.yan233th.shiepknot.ui.log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,21 +21,17 @@ import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import io.github.yan233th.shiepknot.ui.theme.logMonoTextStyle
 
 /**
- * Collapsible environment dump for Logs (app / device / typeface / session).
- * Terminal-toned; denser mono block when expanded.
+ * Collapsible Log environment: ~3-line summary, ~18-line detail when expanded.
  */
 @Composable
 fun LogInfoPanel(
     info: LogEnvironmentInfo.Snapshot,
     modifier: Modifier = Modifier,
 ) {
-    // Default expanded — this panel is meant to carry real diagnostics.
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    val text = LogPanelColors.text
-    val muted = text.copy(alpha = 0.78f)
-    val body = text.copy(alpha = 0.88f)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val muted = LogPanelColors.text.copy(alpha = 0.75f)
+    val body = LogPanelColors.text.copy(alpha = 0.9f)
     val shape = RoundedCornerShape(8.dp)
-    val hScroll = rememberScrollState()
 
     Column(
         modifier = modifier
@@ -58,14 +52,10 @@ fun LogInfoPanel(
             modifier = Modifier.padding(top = 4.dp),
         )
         AnimatedVisibility(visible = expanded) {
-            // Horizontal scroll for long paths / fingerprints.
             Text(
                 text = info.detailText(),
                 style = logMonoTextStyle(body),
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .horizontalScroll(hScroll),
-                softWrap = false,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
