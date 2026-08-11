@@ -6,8 +6,10 @@ Code that contradicts it should be treated as debt, not as a new style.
 Implementation lives mainly under:
 
 - `app/.../ui/theme/Theme.kt` — color schemes, dynamic color
-- `app/.../ui/theme/Type.kt` — type scale
-- `app/.../ui/ShiepKnotApp.kt` — shell chrome and pages
+- `app/.../ui/theme/Type.kt` — type scale, log mono metrics, log panel colors
+- `app/.../ui/Chrome.kt` — stroke-first dimens, `FramedPanel`, `IconWell`
+- `app/.../ui/ShiepKnotApp.kt` — shell (top bar, bottom bar, destination host)
+- `app/.../ui/HomePage.kt` / `LogsPage.kt` / `SettingsPage.kt` — pages
 - `app/.../ui/log/AnsiLog.kt` — Pipeline log coloring
 
 ---

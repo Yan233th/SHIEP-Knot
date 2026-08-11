@@ -1,9 +1,12 @@
 package io.github.yan233th.shiepknot.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
 /**
@@ -81,3 +84,32 @@ val ShiepKnotTypography = Typography(
         letterSpacing = 0.3.sp,
     ),
 )
+
+/**
+ * Pipeline log metrics: denser mono than body UI (see docs/DESIGN.md).
+ * Color is supplied by the log panel; pass [color] when building AnnotatedString styles.
+ */
+fun logMonoTextStyle(color: Color): TextStyle = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    letterSpacing = (-0.3).sp,
+    color = color,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.Both,
+    ),
+)
+
+/**
+ * Fixed terminal strip colors — intentionally independent of Material You brand tint.
+ */
+object LogPanelColors {
+    val text = Color(0xFFD7E2DE)
+    val border = Color(0xFF2A3230)
+    val accent = Color(0xFF8EDBC8)
+
+    fun background(darkTheme: Boolean): Color =
+        if (darkTheme) Color(0xFF151A18) else Color(0xFF17201D)
+}
