@@ -60,7 +60,6 @@ object LogEnvironmentInfo {
         val candidateSummary: List<String>,
         val bufferMax: Int,
         val bufferUsed: Int,
-        val lineEstimate: Int,
         val sessionId: Long,
         val phase: TunnelPhase,
         val detail: String,
@@ -109,7 +108,7 @@ object LogEnvironmentInfo {
             if (detail.isNotBlank()) {
                 line("detail   ${detail.take(120)}${if (detail.length > 120) "…" else ""}")
             }
-            line("buffer   $bufferUsed / $bufferMax chars ($bufPct%) · ~$lineEstimate lines · RAM only")
+            line("buffer   $bufferUsed / $bufferMax chars ($bufPct%) · RAM only")
             line("fonts    ${candidateSummary.joinToString(" · ")}")
             line("glyphs   iiiiiiiiii")
             append("         WWWWWWWWWW")
@@ -261,11 +260,11 @@ fun rememberLogEnvironmentInfo(
         Triple(mi.size.width, mW.size.width, mi.size.width == mW.size.width)
     }
 
+    // bufferUsed is String.length only (O(1)). Do not scan for newlines on each log tick.
     val used = logText.length
-    val lines = if (logText.isEmpty()) 0 else 1 + logText.count { it == '\n' }
 
     val snapshot = remember(
-        partial, compose, used, lines, sessionId, tunnelPhase, tunnelDetail,
+        partial, compose, used, sessionId, tunnelPhase, tunnelDetail,
     ) {
         val (iw, ww, ok) = compose
         LogEnvironmentInfo.Snapshot(
@@ -292,7 +291,6 @@ fun rememberLogEnvironmentInfo(
             candidateSummary = partial.candidateSummary,
             bufferMax = partial.bufferMax,
             bufferUsed = used,
-            lineEstimate = lines,
             sessionId = sessionId,
             phase = tunnelPhase,
             detail = tunnelDetail,
