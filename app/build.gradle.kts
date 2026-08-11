@@ -24,10 +24,13 @@ android {
         debug {
             vcsInfo.include = true
         }
+        // Installable release for device pushes (smaller than debug). Until a
+        // real upload keystore exists, sign with the local debug key.
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             vcsInfo.include = true
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
