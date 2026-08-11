@@ -33,6 +33,8 @@
     <string name="logs_empty_title">No logs yet</string>
     <string name="logs_empty_body">Session output appears here. It stays in a bounded in-memory buffer and is not written to disk.</string>
     <string name="logs_raw_caption">Session output</string>
+    <string name="logs_info_show">Log environment ▸</string>
+    <string name="logs_info_hide">Log environment ▾</string>
     <string name="back_to_bottom">Jump to bottom</string>
 
     <string name="settings_credentials_title">Credentials</string>

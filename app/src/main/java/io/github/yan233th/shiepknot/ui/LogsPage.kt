@@ -34,8 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.ui.log.AnsiLog
-import io.github.yan233th.shiepknot.ui.log.FontDiagnostics
-import io.github.yan233th.shiepknot.ui.log.rememberLogFontProbe
+import io.github.yan233th.shiepknot.ui.log.LogInfoPanel
+import io.github.yan233th.shiepknot.ui.log.rememberLogEnvironmentInfo
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import io.github.yan233th.shiepknot.ui.theme.logMonoTextStyle
 import kotlinx.coroutines.Dispatchers
@@ -59,20 +59,7 @@ fun LogsPage(
     val logColor = LogPanelColors.text
     val logTextStyle = logMonoTextStyle(logColor)
     val empty = logText.isEmpty()
-
-    // One-shot platform + Compose font probe → logcat tag ShiepFont + on-screen strip.
-    val platformFontReport = remember { FontDiagnostics.platformReport().also { FontDiagnostics.logPlatform() } }
-    val composeFontReport = rememberLogFontProbe(logTextStyle)
-    val fontProbeText = remember(platformFontReport, composeFontReport) {
-        buildString {
-            appendLine("── font probe (remove later) ──")
-            appendLine(platformFontReport)
-            appendLine(composeFontReport)
-            appendLine("glyph check: iiiiiiiiii")
-            appendLine("glyph check: WWWWWWWWWW")
-            append("── end font probe ──")
-        }
-    }
+    val envInfo = rememberLogEnvironmentInfo(logTextStyle)
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -141,18 +128,14 @@ fun LogsPage(
                     verticalArrangement = Arrangement.Top,
                     horizontalAlignment = Alignment.Start,
                 ) {
-                    Text(
-                        text = fontProbeText,
-                        style = logMonoTextStyle(logColor.copy(alpha = 0.85f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    LogInfoPanel(info = envInfo)
                     Text(
                         text = stringResource(R.string.logs_empty_title),
                         style = logMonoTextStyle(logColor.copy(alpha = 0.72f)),
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 24.dp),
+                            .padding(top = 28.dp),
                     )
                     Text(
                         text = stringResource(R.string.logs_empty_body),
@@ -175,13 +158,10 @@ fun LogsPage(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     ) {
-                        item(key = "font-probe") {
-                            Text(
-                                text = fontProbeText,
-                                style = logTextStyle.copy(color = logColor.copy(alpha = 0.75f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp),
+                        item(key = "log-env-info") {
+                            LogInfoPanel(
+                                info = envInfo,
+                                modifier = Modifier.padding(bottom = 10.dp),
                             )
                         }
                         itemsIndexed(
