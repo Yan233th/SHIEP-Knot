@@ -13,48 +13,73 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.net.SocketTimeoutException
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.Semaphore
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Local SOCKS5 boundary in front of Pipeline.
  *
  * CONNECT is forwarded to Pipeline's SOCKS5. UDP ASSOCIATE is terminated here
  * with direct IPv4/IPv6 datagram I/O. FRAG != 0 is discarded.
+ *
+ * Session and worker caps follow the hardened prototype: unbounded accept under
+ * full-tunnel load would otherwise grow threads without bound.
  */
 class SocksSplitProxy(
     private val pipelineSocksPort: Int,
     private val maxPacketBytes: Int = DEFAULT_MAX_PACKET_BYTES,
+    private val udpIdleTimeoutMillis: Int = DEFAULT_UDP_IDLE_TIMEOUT_MILLIS,
 ) : Closeable {
     private val closed = AtomicBoolean(false)
+    private val sessions = Semaphore(MAX_SESSIONS)
+    private val resources = ConcurrentHashMap.newKeySet<Closeable>()
+    private val threadNumber = AtomicInteger()
+    private val workers = ThreadPoolExecutor(
+        0,
+        MAX_WORKERS,
+        30L,
+        TimeUnit.SECONDS,
+        SynchronousQueue(),
+        { task ->
+            Thread(
+                null,
+                task,
+                "shiepknot-socks-${threadNumber.incrementAndGet()}",
+                WORKER_STACK_SIZE,
+            ).apply { isDaemon = true }
+        },
+    )
     private val serverSocket = ServerSocket().apply {
-        reuseAddress = true
-        bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
+        reuseAddress = false
+        bind(InetSocketAddress(LOOPBACK, 0))
     }
-    private val acceptExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "shiepknot-socks-accept").apply { isDaemon = true }
-    }
-    private val workerExecutor: ExecutorService = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "shiepknot-socks-worker").apply { isDaemon = true }
+    private val acceptThread = Thread(::acceptLoop, "shiepknot-socks-accept").apply {
+        isDaemon = true
+        start()
     }
 
-    val port: Int
-        get() = serverSocket.localPort
+    val port: Int = serverSocket.localPort
 
     init {
         require(pipelineSocksPort in 1..65535) { "invalid pipeline port" }
-        acceptExecutor.execute { acceptLoop() }
+        require(udpIdleTimeoutMillis > 0) { "invalid udp idle timeout" }
+        require(maxPacketBytes > 0) { "invalid max packet size" }
     }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         runCatching { serverSocket.close() }
-        acceptExecutor.shutdownNow()
-        workerExecutor.shutdownNow()
-        acceptExecutor.awaitTermination(2, TimeUnit.SECONDS)
-        workerExecutor.awaitTermination(2, TimeUnit.SECONDS)
+        resources.forEach { runCatching { it.close() } }
+        resources.clear()
+        workers.shutdownNow()
+        acceptThread.interrupt()
     }
 
     private fun acceptLoop() {
@@ -66,49 +91,60 @@ class SocksSplitProxy(
             } catch (_: IOException) {
                 if (closed.get()) break else continue
             }
-            workerExecutor.execute {
-                try {
-                    handleClient(client)
-                } catch (_: Exception) {
-                    runCatching { client.close() }
+            client.tcpNoDelay = true
+            if (!sessions.tryAcquire()) {
+                runCatching { client.close() }
+                continue
+            }
+            try {
+                track(client)
+            } catch (_: SocketException) {
+                sessions.release()
+                runCatching { client.close() }
+                break
+            }
+            try {
+                workers.execute {
+                    try {
+                        handleClient(client)
+                    } catch (_: Exception) {
+                        // Isolate malformed or interrupted local SOCKS sessions.
+                    } finally {
+                        untrack(client)
+                        runCatching { client.close() }
+                        sessions.release()
+                    }
                 }
+            } catch (_: RejectedExecutionException) {
+                untrack(client)
+                runCatching { client.close() }
+                sessions.release()
             }
         }
     }
 
     private fun handleClient(client: Socket) {
-        client.tcpNoDelay = true
-        client.soTimeout = 30_000
+        client.soTimeout = HANDSHAKE_TIMEOUT_MILLIS
         val input = client.getInputStream()
         val output = client.getOutputStream()
 
         val header = readFully(input, 2)
-        if (header[0] != SOCKS_VERSION) {
-            client.close()
-            return
-        }
+        if (header[0] != SOCKS_VERSION) return
         val methods = readFully(input, header[1].toInt() and 0xff)
         if (!methods.contains(METHOD_NO_AUTH)) {
             output.write(byteArrayOf(SOCKS_VERSION, METHOD_NO_ACCEPTABLE))
             output.flush()
-            client.close()
             return
         }
         output.write(byteArrayOf(SOCKS_VERSION, METHOD_NO_AUTH))
         output.flush()
 
         val request = readFully(input, 4)
-        if (request[0] != SOCKS_VERSION || request[2] != 0.toByte()) {
-            client.close()
-            return
-        }
+        if (request[0] != SOCKS_VERSION || request[2] != 0.toByte()) return
         when (request[1]) {
             CMD_CONNECT -> handleConnect(client, input, output, request[3])
             CMD_UDP_ASSOCIATE -> handleUdpAssociate(client, input, output, request[3])
-            else -> {
-                writeReply(output, REP_COMMAND_NOT_SUPPORTED, ATYP_IPV4, ZERO_IPV4, 0)
-                client.close()
-            }
+            else -> writeReply(output, REP_COMMAND_NOT_SUPPORTED, ATYP_IPV4, ZERO_IPV4, 0)
         }
     }
 
@@ -120,10 +156,10 @@ class SocksSplitProxy(
     ) {
         val target = readAddress(input, atyp)
         val port = readPort(input)
-        val upstream = Socket()
+        val upstream = track(Socket())
         try {
             upstream.tcpNoDelay = true
-            upstream.connect(InetSocketAddress("127.0.0.1", pipelineSocksPort), 10_000)
+            upstream.connect(InetSocketAddress(LOOPBACK, pipelineSocksPort), UPSTREAM_CONNECT_TIMEOUT_MILLIS)
             val upIn = upstream.getInputStream()
             val upOut = upstream.getOutputStream()
 
@@ -132,8 +168,6 @@ class SocksSplitProxy(
             val greet = readFully(upIn, 2)
             if (greet[0] != SOCKS_VERSION || greet[1] != METHOD_NO_AUTH) {
                 writeReply(output, REP_GENERAL_FAILURE, ATYP_IPV4, ZERO_IPV4, 0)
-                upstream.close()
-                client.close()
                 return
             }
 
@@ -150,28 +184,24 @@ class SocksSplitProxy(
             writeAddress(output, replyAtyp, bound)
             writePort(output, boundPort)
             output.flush()
-            if (replyHeader[1] != REP_SUCCEEDED) {
-                upstream.close()
-                client.close()
-                return
-            }
+            if (replyHeader[1] != REP_SUCCEEDED) return
 
             client.soTimeout = 0
             upstream.soTimeout = 0
-            val first = workerExecutor.submit { pump(input, upOut) }
+            val reverse = submitWorker { pump(upIn, output) } ?: return
             try {
-                pump(upIn, output)
+                pump(input, upOut)
             } finally {
                 runCatching { client.shutdownOutput() }
                 runCatching { upstream.shutdownOutput() }
-                first.cancel(true)
-                runCatching { client.close() }
-                runCatching { upstream.close() }
+                reverse.cancel(true)
+                runCatching { reverse.get(1, TimeUnit.SECONDS) }
             }
         } catch (_: Exception) {
             runCatching { writeReply(output, REP_GENERAL_FAILURE, ATYP_IPV4, ZERO_IPV4, 0) }
+        } finally {
+            untrack(upstream)
             runCatching { upstream.close() }
-            runCatching { client.close() }
         }
     }
 
@@ -184,75 +214,75 @@ class SocksSplitProxy(
         readAddress(input, atyp)
         readPort(input)
 
-        val udpSocket = DatagramSocket(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
-        udpSocket.soTimeout = 1_000
-        val bind = udpSocket.localSocketAddress as InetSocketAddress
-        val replyAtyp = if (bind.address is Inet6Address) ATYP_IPV6 else ATYP_IPV4
-        writeReply(output, REP_SUCCEEDED, replyAtyp, bind.address.address, bind.port)
-
-        val associationOpen = AtomicBoolean(true)
-        var clientPeer: InetSocketAddress? = null
-
-        val udpWorker = workerExecutor.submit {
-            val buffer = ByteArray(maxPacketBytes)
-            while (associationOpen.get() && !closed.get()) {
-                val packet = DatagramPacket(buffer, buffer.size)
-                try {
-                    udpSocket.receive(packet)
-                } catch (_: SocketTimeoutException) {
-                    continue
-                } catch (_: SocketException) {
-                    break
-                }
-
-                val from = InetSocketAddress(packet.address, packet.port)
-                val peer = clientPeer
-                if (peer == null) {
-                    if (!from.address.isLoopbackAddress) continue
-                    clientPeer = from
-                    handleClientUdpDatagram(
-                        udpSocket = udpSocket,
-                        data = packet.data,
-                        offset = packet.offset,
-                        length = packet.length,
-                    )
-                } else if (from == peer) {
-                    handleClientUdpDatagram(
-                        udpSocket = udpSocket,
-                        data = packet.data,
-                        offset = packet.offset,
-                        length = packet.length,
-                    )
-                } else {
-                    // Reply from remote target: wrap as SOCKS UDP back to peer.
-                    val header = encodeSocksUdpHeader(from)
-                    val payloadLength = packet.length
-                    if (header.size + payloadLength > maxPacketBytes) continue
-                    val framed = ByteArray(header.size + payloadLength)
-                    System.arraycopy(header, 0, framed, 0, header.size)
-                    System.arraycopy(packet.data, packet.offset, framed, header.size, payloadLength)
-                    val reply = DatagramPacket(framed, framed.size, peer.address, peer.port)
-                    runCatching { udpSocket.send(reply) }
-                }
-            }
-        }
-
+        val udpSocket = track(DatagramSocket(null))
         try {
-            val sink = ByteArray(256)
-            client.soTimeout = 1_000
-            while (associationOpen.get() && !closed.get()) {
-                val read = try {
-                    client.getInputStream().read(sink)
-                } catch (_: SocketTimeoutException) {
-                    continue
+            udpSocket.reuseAddress = false
+            udpSocket.bind(InetSocketAddress(LOOPBACK, 0))
+            // Idle timeout ends the association (prototype behavior), not a tight poll loop.
+            udpSocket.soTimeout = udpIdleTimeoutMillis
+            val bind = udpSocket.localSocketAddress as InetSocketAddress
+            val replyAtyp = if (bind.address is Inet6Address) ATYP_IPV6 else ATYP_IPV4
+            writeReply(output, REP_SUCCEEDED, replyAtyp, bind.address.address, bind.port)
+
+            val watcher = submitWorker {
+                runCatching {
+                    while (client.getInputStream().read() >= 0) {
+                        // Control connection keeps the UDP association alive.
+                    }
                 }
-                if (read < 0) break
-            }
-        } finally {
-            associationOpen.set(false)
-            runCatching { udpSocket.close() }
-            udpWorker.cancel(true)
+                runCatching { udpSocket.close() }
+            } ?: return
+
+            relayUdp(udpSocket)
             runCatching { client.close() }
+            runCatching { watcher.get(1, TimeUnit.SECONDS) }
+        } finally {
+            untrack(udpSocket)
+            runCatching { udpSocket.close() }
+        }
+    }
+
+    private fun relayUdp(relay: DatagramSocket) {
+        val buffer = ByteArray(maxPacketBytes.coerceAtMost(MAX_UDP_PACKET_SIZE))
+        var clientPeer: InetSocketAddress? = null
+        while (!closed.get()) {
+            val packet = DatagramPacket(buffer, buffer.size)
+            try {
+                relay.receive(packet)
+            } catch (_: SocketTimeoutException) {
+                break
+            } catch (_: SocketException) {
+                break
+            }
+
+            val from = InetSocketAddress(packet.address, packet.port)
+            val peer = clientPeer
+            if (peer == null) {
+                if (!from.address.isLoopbackAddress) continue
+                clientPeer = from
+                handleClientUdpDatagram(
+                    udpSocket = relay,
+                    data = packet.data,
+                    offset = packet.offset,
+                    length = packet.length,
+                )
+            } else if (from == peer) {
+                handleClientUdpDatagram(
+                    udpSocket = relay,
+                    data = packet.data,
+                    offset = packet.offset,
+                    length = packet.length,
+                )
+            } else {
+                val header = encodeSocksUdpHeader(from)
+                val payloadLength = packet.length
+                if (header.size + payloadLength > maxPacketBytes) continue
+                val framed = ByteArray(header.size + payloadLength)
+                System.arraycopy(header, 0, framed, 0, header.size)
+                System.arraycopy(packet.data, packet.offset, framed, header.size, payloadLength)
+                val reply = DatagramPacket(framed, framed.size, peer.address, peer.port)
+                runCatching { relay.send(reply) }
+            }
         }
     }
 
@@ -316,8 +346,40 @@ class SocksSplitProxy(
         return header
     }
 
+    private fun submitWorker(task: () -> Unit): Future<*>? = try {
+        workers.submit(task)
+    } catch (_: RejectedExecutionException) {
+        null
+    }
+
+    private fun <T : Closeable> track(resource: T): T {
+        if (closed.get()) {
+            runCatching { resource.close() }
+            throw SocketException("SOCKS5 split proxy is closed")
+        }
+        resources.add(resource)
+        if (closed.get() && resources.remove(resource)) {
+            runCatching { resource.close() }
+            throw SocketException("SOCKS5 split proxy is closed")
+        }
+        return resource
+    }
+
+    private fun untrack(resource: Closeable) {
+        resources.remove(resource)
+    }
+
     companion object {
         const val DEFAULT_MAX_PACKET_BYTES = 64 * 1024
+        const val DEFAULT_UDP_IDLE_TIMEOUT_MILLIS = 60_000
+        const val MAX_SESSIONS = 96
+        const val MAX_WORKERS = MAX_SESSIONS * 2
+        private const val WORKER_STACK_SIZE = 256L * 1024L
+        private const val HANDSHAKE_TIMEOUT_MILLIS = 10_000
+        private const val UPSTREAM_CONNECT_TIMEOUT_MILLIS = 5_000
+        private const val MAX_UDP_PACKET_SIZE = 65_535
+        private val LOOPBACK: InetAddress = InetAddress.getByName("127.0.0.1")
+
         const val SOCKS_VERSION: Byte = 0x05
         const val METHOD_NO_AUTH: Byte = 0x00
         const val METHOD_NO_ACCEPTABLE: Byte = 0xFF.toByte()
@@ -383,7 +445,7 @@ class SocksSplitProxy(
         }
 
         fun pump(input: InputStream, output: OutputStream) {
-            val buffer = ByteArray(32 * 1024)
+            val buffer = ByteArray(16 * 1024)
             while (true) {
                 val read = try {
                     input.read(buffer)

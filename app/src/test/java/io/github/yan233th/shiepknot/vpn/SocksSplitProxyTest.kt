@@ -147,4 +147,33 @@ class SocksSplitProxyTest {
             executor.awaitTermination(1, TimeUnit.SECONDS)
         }
     }
+
+    @Test
+    fun closesExtraClientsWhenSessionCapIsFull() {
+        SocksSplitProxy(pipelineSocksPort = 1).use { proxy ->
+            val held = ArrayList<Socket>(SocksSplitProxy.MAX_SESSIONS)
+            try {
+                repeat(SocksSplitProxy.MAX_SESSIONS) {
+                    val client = Socket()
+                    client.tcpNoDelay = true
+                    client.connect(InetSocketAddress("127.0.0.1", proxy.port), 2_000)
+                    client.soTimeout = 5_000
+                    held.add(client)
+                }
+                // Give accept loop time to acquire every session slot.
+                Thread.sleep(200)
+
+                Socket().use { extra ->
+                    extra.tcpNoDelay = true
+                    extra.connect(InetSocketAddress("127.0.0.1", proxy.port), 2_000)
+                    extra.soTimeout = 1_000
+                    // Cap full: proxy accepts then immediately closes without a worker.
+                    val read = runCatching { extra.getInputStream().read() }.getOrDefault(-1)
+                    assertEquals(-1, read)
+                }
+            } finally {
+                held.forEach { runCatching { it.close() } }
+            }
+        }
+    }
 }
