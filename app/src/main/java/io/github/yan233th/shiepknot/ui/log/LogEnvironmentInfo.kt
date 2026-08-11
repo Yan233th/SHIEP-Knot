@@ -16,14 +16,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import io.github.yan233th.shiepknot.runtime.RollingLog
-import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.ui.theme.SystemMono
 import java.io.File
 import java.util.Locale
 
 /**
- * Logs environment probe — mid-size diagnostics (not a one-liner, not 80 lines).
+ * Static Logs environment probe — app / device / typeface only.
+ * No session, buffer, or other values that change while the tunnel runs.
  */
 object LogEnvironmentInfo {
     const val TAG = "ShiepFont"
@@ -56,35 +55,20 @@ object LogEnvironmentInfo {
         val composeOk: Boolean,
         val composeIW: Int,
         val composeWW: Int,
-        /** Compact candidate lines: "DroidSansMono ACTIVE mono" / "CutiveMono ok" / "Roboto missing" */
+        /** Compact candidate lines: "DroidSansMono ACTIVE" / "CutiveMono ok" */
         val candidateSummary: List<String>,
-        val bufferMax: Int,
-        val bufferUsed: Int,
-        val sessionId: Long,
-        val phase: TunnelPhase,
-        val detail: String,
     ) {
-        private val bufPct: Int
-            get() = if (bufferMax > 0) ((bufferUsed * 100L) / bufferMax).toInt() else 0
-
-        /** ~3 lines when collapsed. */
+        /** ~2–3 lines when collapsed. */
         fun summaryText(): String = buildString {
             appendLine("$deviceLabel · API $sdk · v$versionName")
             appendLine(
                 "typeface $monoLabel · ${if (monoMetrics.monoLikely) "mono" else "BAD"} · " +
                     "alias ${if (aliasMetrics.monoLikely) "ok" else "BROKEN"}",
             )
-            append(
-                "${phase.name.lowercase(Locale.US)} · " +
-                    "buf $bufferUsed/$bufferMax ($bufPct%) · " +
-                    if (composeOk) "compose mono" else "compose BAD",
-            )
+            append(if (composeOk) "compose mono" else "compose BAD")
         }
 
-        /**
-         * Expanded body: aim ~18–22 lines of high-signal fields.
-         * (Previous dump was ~80+; collapsed was ~1.5 — this is the middle.)
-         */
+        /** Expanded body: static environment only. */
         fun detailText(): String = buildString {
             fun line(s: String) {
                 appendLine(s)
@@ -104,11 +88,6 @@ object LogEnvironmentInfo {
                 "compose  10×i=${composeIW}px 10×W=${composeWW}px " +
                     if (composeOk) "mono" else "PROPORTIONAL",
             )
-            line("phase    ${phase.name.lowercase(Locale.US)}  session=${if (sessionId == 0L) "—" else sessionId}")
-            if (detail.isNotBlank()) {
-                line("detail   ${detail.take(120)}${if (detail.length > 120) "…" else ""}")
-            }
-            line("buffer   $bufferUsed / $bufferMax chars ($bufPct%) · RAM only")
             line("fonts    ${candidateSummary.joinToString(" · ")}")
             line("glyphs   iiiiiiiiii")
             append("         WWWWWWWWWW")
@@ -158,7 +137,7 @@ object LogEnvironmentInfo {
             val file = File(path)
             val name = file.name.removeSuffix(".ttf").removeSuffix(".otf")
             when {
-                !file.isFile -> null // skip missing to keep the list short
+                !file.isFile -> null
                 else -> {
                     val tf = runCatching { Typeface.createFromFile(file) }.getOrNull()
                     when {
@@ -171,7 +150,6 @@ object LogEnvironmentInfo {
             }
         }.distinct()
 
-        // Always mention missing first-choice if absent
         val droid = File("/system/fonts/DroidSansMono.ttf")
         val extraMissing = if (!droid.isFile) listOf("DroidSansMono missing") else emptyList()
 
@@ -203,7 +181,6 @@ object LogEnvironmentInfo {
             monoMetrics = measure(chosen.typeface),
             aliasMetrics = measure(Typeface.MONOSPACE),
             candidateSummary = (candidates + extraMissing).ifEmpty { listOf("(no mono files)") },
-            bufferMax = RollingLog.DEFAULT_MAX_CHARS,
         )
     }
 
@@ -226,17 +203,12 @@ object LogEnvironmentInfo {
         val monoMetrics: Metrics,
         val aliasMetrics: Metrics,
         val candidateSummary: List<String>,
-        val bufferMax: Int,
     )
 }
 
 @Composable
 fun rememberLogEnvironmentInfo(
     logTextStyle: TextStyle,
-    logText: String,
-    sessionId: Long,
-    tunnelPhase: TunnelPhase,
-    tunnelDetail: String,
 ): LogEnvironmentInfo.Snapshot {
     val context = LocalContext.current
     val resolver = LocalFontFamilyResolver.current
@@ -260,12 +232,7 @@ fun rememberLogEnvironmentInfo(
         Triple(mi.size.width, mW.size.width, mi.size.width == mW.size.width)
     }
 
-    // bufferUsed is String.length only (O(1)). Do not scan for newlines on each log tick.
-    val used = logText.length
-
-    val snapshot = remember(
-        partial, compose, used, sessionId, tunnelPhase, tunnelDetail,
-    ) {
+    val snapshot = remember(partial, compose) {
         val (iw, ww, ok) = compose
         LogEnvironmentInfo.Snapshot(
             versionName = partial.versionName,
@@ -289,11 +256,6 @@ fun rememberLogEnvironmentInfo(
             composeIW = iw,
             composeWW = ww,
             candidateSummary = partial.candidateSummary,
-            bufferMax = partial.bufferMax,
-            bufferUsed = used,
-            sessionId = sessionId,
-            phase = tunnelPhase,
-            detail = tunnelDetail,
         )
     }
 
