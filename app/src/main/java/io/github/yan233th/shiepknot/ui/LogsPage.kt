@@ -123,30 +123,35 @@ fun LogsPage(
     ) {
         when {
             empty -> {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.Start,
                 ) {
-                    LogInfoPanel(info = envInfo)
-                    Text(
-                        text = stringResource(R.string.logs_empty_title),
-                        style = logMonoTextStyle(logColor.copy(alpha = 0.72f)),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 28.dp),
+                    LogInfoPanel(
+                        info = envInfo,
+                        modifier = Modifier.align(Alignment.TopStart),
                     )
-                    Text(
-                        text = stringResource(R.string.logs_empty_body),
-                        style = logMonoTextStyle(logColor.copy(alpha = 0.42f)),
-                        textAlign = TextAlign.Center,
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp),
-                    )
+                            .align(Alignment.Center)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.logs_empty_title),
+                            style = logMonoTextStyle(logColor.copy(alpha = 0.72f)),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(R.string.logs_empty_body),
+                            style = logMonoTextStyle(logColor.copy(alpha = 0.42f)),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
             lines == null -> {
