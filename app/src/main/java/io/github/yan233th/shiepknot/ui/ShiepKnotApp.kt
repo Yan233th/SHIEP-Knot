@@ -113,7 +113,7 @@ fun ShiepKnotApp(
                     onVpnToggle = onVpnToggle,
                 )
                 MainDestination.LOGS -> LogsPage(
-                    logText = snapshot.logText,
+                    snapshot = snapshot,
                     contentPadding = innerPadding,
                 )
                 MainDestination.SETTINGS -> SettingsPage(

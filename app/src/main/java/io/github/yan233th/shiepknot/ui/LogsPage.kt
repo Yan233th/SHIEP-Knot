@@ -33,6 +33,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.log.AnsiLog
 import io.github.yan233th.shiepknot.ui.log.LogInfoPanel
 import io.github.yan233th.shiepknot.ui.log.rememberLogEnvironmentInfo
@@ -51,15 +52,21 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun LogsPage(
-    logText: String,
+    snapshot: TunnelSnapshot,
     contentPadding: PaddingValues,
 ) {
+    val logText = snapshot.logText
     val darkTheme = isSystemInDarkTheme()
     val panelColor = LogPanelColors.background(darkTheme)
     val logColor = LogPanelColors.text
     val logTextStyle = logMonoTextStyle(logColor)
     val empty = logText.isEmpty()
-    val envInfo = rememberLogEnvironmentInfo(logTextStyle)
+    val envInfo = rememberLogEnvironmentInfo(
+        logTextStyle = logTextStyle,
+        logText = logText,
+        sessionId = snapshot.sessionId,
+        tunnelPhase = snapshot.phase,
+    )
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()

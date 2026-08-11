@@ -1,10 +1,15 @@
 package io.github.yan233th.shiepknot.ui.log
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -12,73 +17,131 @@ import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.yan233th.shiepknot.runtime.RollingLog
+import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.ui.theme.SystemMono
 import java.io.File
+import java.util.Locale
 
 /**
- * Formal Logs environment probe: typeface resolution, metrics, buffer policy.
- * Not session Pipeline output — diagnostic metadata for the Logs destination.
+ * Formal Logs environment probe: app, device, typeface, buffer, session meta.
+ * Not Pipeline session output — diagnostic metadata for the Logs destination.
  */
 object LogEnvironmentInfo {
     const val TAG = "ShiepFont"
 
+    data class Metrics(
+        val i: Float,
+        val w: Float,
+    ) {
+        val monoLikely: Boolean get() = kotlin.math.abs(i - w) < 0.5f
+        fun label(): String =
+            "i=${"%.1f".format(i)} W=${"%.1f".format(w)} " +
+                if (monoLikely) "monospace" else "proportional"
+    }
+
+    data class Candidate(
+        val path: String,
+        val name: String,
+        val status: String,
+    )
+
     data class Snapshot(
+        val packageName: String,
+        val versionName: String,
+        val versionCode: Long,
+        val debuggable: Boolean,
+        val abis: List<String>,
         val manufacturer: String,
         val model: String,
+        val device: String,
         val sdk: Int,
-        /** Full SystemMono source (`file:…` or `alias:…`). */
+        val release: String,
+        val densityDpi: Int,
+        val density: Float,
+        val locale: String,
         val monoSource: String,
-        /** Short label for UI (file basename or `MONOSPACE`). */
         val monoLabel: String,
-        val monoMetricsOk: Boolean,
-        /** Platform [Typeface.MONOSPACE] metrics (often wrong on some OEMs). */
-        val aliasMetricsOk: Boolean,
-        /** Compose text measure of log style (10×i vs 10×W). */
+        val monoMetrics: Metrics,
+        val aliasMetrics: Metrics,
         val composeMetricsOk: Boolean,
         val composeIWidth: Int,
         val composeWWidth: Int,
-        /** Candidate system mono files that exist, are readable, and pass mono metrics. */
-        val availableMonoFiles: List<String>,
+        val candidates: List<Candidate>,
         val bufferMaxChars: Int,
+        val bufferUsedChars: Int,
+        val sessionId: Long,
+        val tunnelPhase: TunnelPhase,
+        val logLineEstimate: Int,
     ) {
         val deviceLabel: String
             get() = listOf(manufacturer, model).filter { it.isNotBlank() }.joinToString(" ")
                 .ifBlank { "unknown device" }
 
-        val aliasBroken: Boolean get() = !aliasMetricsOk
+        val monoMetricsOk: Boolean get() = monoMetrics.monoLikely
+        val aliasBroken: Boolean get() = !aliasMetrics.monoLikely
 
-        /** One-line summary for collapsed chrome. */
         fun summaryLine(): String {
             val mono = if (monoMetricsOk) "mono ok" else "mono bad"
             val alias = if (aliasBroken) "alias broken" else "alias ok"
-            return "typeface $monoLabel · $mono · $alias · API $sdk · $deviceLabel"
+            val bufPct = if (bufferMaxChars > 0) {
+                (bufferUsedChars * 100L / bufferMaxChars).toInt()
+            } else {
+                0
+            }
+            return "typeface $monoLabel · $mono · $alias · buf $bufPct% · API $sdk · $deviceLabel"
         }
 
-        /** Multi-line detail for expanded panel (English, key=value-ish). */
         fun detailText(): String = buildString {
-            appendLine("device     $deviceLabel")
-            appendLine("api        $sdk")
-            appendLine("typeface   $monoLabel")
-            appendLine("source     $monoSource")
-            appendLine("metrics    ${if (monoMetricsOk) "monospace" else "proportional"}")
+            appendLine("── app ──")
+            appendLine("package    $packageName")
+            appendLine("version    $versionName ($versionCode)")
+            appendLine("build      ${if (debuggable) "debuggable" else "release"}")
             appendLine(
-                "alias      Typeface.MONOSPACE " +
-                    if (aliasMetricsOk) "monospace" else "proportional (ignored)",
+                "abi        " +
+                    if (abis.isEmpty()) "(unknown)" else abis.joinToString(),
+            )
+            appendLine()
+            appendLine("── device ──")
+            appendLine("name       $deviceLabel")
+            appendLine("device     $device")
+            appendLine("api        $sdk (Android $release)")
+            appendLine("density    ${densityDpi}dpi · ${"%.2f".format(density)}x")
+            appendLine("locale     $locale")
+            appendLine()
+            appendLine("── typeface ──")
+            appendLine("active     $monoLabel")
+            appendLine("source     $monoSource")
+            appendLine("metrics    ${monoMetrics.label()}")
+            appendLine(
+                "alias      Typeface.MONOSPACE ${aliasMetrics.label()}" +
+                    if (aliasBroken) " · ignored" else "",
             )
             appendLine(
                 "compose    10×i=${composeIWidth}px 10×W=${composeWWidth}px " +
                     if (composeMetricsOk) "monospace" else "proportional",
             )
+            appendLine()
+            appendLine("── session ──")
+            appendLine("phase      ${tunnelPhase.name.lowercase(Locale.US)}")
+            appendLine("session    ${if (sessionId == 0L) "—" else sessionId}")
             appendLine(
-                "buffer     ${bufferMaxChars / 1024} KiB RAM · not on disk",
+                "buffer     $bufferUsedChars / $bufferMaxChars chars " +
+                    "(${bufferMaxChars / 1024} KiB cap · RAM · not on disk)",
             )
-            appendLine(
-                "candidates " +
-                    if (availableMonoFiles.isEmpty()) "(none)"
-                    else availableMonoFiles.joinToString(),
-            )
-            appendLine("glyphs     iiiiiiiiii")
-            append("           WWWWWWWWWW")
+            appendLine("lines      ~$logLineEstimate (approx)")
+            appendLine()
+            appendLine("── candidates ──")
+            if (candidates.isEmpty()) {
+                appendLine("(none configured)")
+            } else {
+                for (c in candidates) {
+                    appendLine("${c.name.padEnd(22)} ${c.status}")
+                }
+            }
+            appendLine()
+            appendLine("── glyphs ──")
+            appendLine("iiiiiiiiii")
+            append("WWWWWWWWWW")
         }
 
         fun logToLogcat() {
@@ -87,27 +150,81 @@ object LogEnvironmentInfo {
         }
     }
 
-    fun platformPartial(): PlatformPartial {
-        val aliasOk = SystemMono.isMonoMetrics(Typeface.MONOSPACE)
+    fun measureTypeface(tf: Typeface, textSize: Float = 40f): Metrics {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = tf
+            this.textSize = textSize
+        }
+        return Metrics(paint.measureText("i"), paint.measureText("W"))
+    }
+
+    fun platformPartial(context: Context): PlatformPartial {
+        val pm = context.packageManager
+        val pkg = context.packageName
+        val pInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= 33) {
+                pm.getPackageInfo(pkg, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(pkg, 0)
+            }
+        }.getOrNull()
+
+        val versionCode = when {
+            pInfo == null -> 0L
+            Build.VERSION.SDK_INT >= 28 -> pInfo.longVersionCode
+            else -> {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode.toLong()
+            }
+        }
+        val debuggable =
+            (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+        val aliasMetrics = measureTypeface(Typeface.MONOSPACE)
         val chosen = SystemMono.resolution
-        val available = SystemMono.candidatePaths.mapNotNull { path ->
+        val monoMetrics = measureTypeface(chosen.typeface)
+        val activePath = chosen.source.removePrefix("file:")
+
+        val candidates = SystemMono.candidatePaths.map { path ->
             val file = File(path)
-            if (!file.isFile || !file.canRead()) return@mapNotNull null
-            val tf = runCatching { Typeface.createFromFile(file) }.getOrNull()
-                ?: return@mapNotNull null
-            if (!SystemMono.isMonoMetrics(tf)) return@mapNotNull null
-            file.name
-        }.distinct()
+            val name = file.name
+            val status = when {
+                !file.isFile -> "missing"
+                !file.canRead() -> "unreadable"
+                else -> {
+                    val tf = runCatching { Typeface.createFromFile(file) }.getOrNull()
+                    when {
+                        tf == null -> "open failed"
+                        !SystemMono.isMonoMetrics(tf) -> "proportional"
+                        path == activePath -> "ok mono · active"
+                        else -> "ok mono"
+                    }
+                }
+            }
+            Candidate(path = path, name = name, status = status)
+        }
+
+        val dm = context.resources.displayMetrics
 
         return PlatformPartial(
+            packageName = pkg,
+            versionName = pInfo?.versionName ?: "?",
+            versionCode = versionCode,
+            debuggable = debuggable,
+            abis = Build.SUPPORTED_ABIS?.toList().orEmpty(),
             manufacturer = Build.MANUFACTURER.orEmpty(),
             model = Build.MODEL.orEmpty(),
+            device = Build.DEVICE.orEmpty(),
             sdk = Build.VERSION.SDK_INT,
+            release = Build.VERSION.RELEASE.orEmpty(),
+            densityDpi = dm.densityDpi,
+            density = dm.density,
             monoSource = chosen.source,
             monoLabel = sourceLabel(chosen.source),
-            monoMetricsOk = chosen.monoLikely,
-            aliasMetricsOk = aliasOk,
-            availableMonoFiles = available,
+            monoMetrics = monoMetrics,
+            aliasMetrics = aliasMetrics,
+            candidates = candidates,
             bufferMaxChars = RollingLog.DEFAULT_MAX_CHARS,
         )
     }
@@ -119,34 +236,48 @@ object LogEnvironmentInfo {
     }
 
     data class PlatformPartial(
+        val packageName: String,
+        val versionName: String,
+        val versionCode: Long,
+        val debuggable: Boolean,
+        val abis: List<String>,
         val manufacturer: String,
         val model: String,
+        val device: String,
         val sdk: Int,
+        val release: String,
+        val densityDpi: Int,
+        val density: Float,
         val monoSource: String,
         val monoLabel: String,
-        val monoMetricsOk: Boolean,
-        val aliasMetricsOk: Boolean,
-        val availableMonoFiles: List<String>,
+        val monoMetrics: Metrics,
+        val aliasMetrics: Metrics,
+        val candidates: List<Candidate>,
         val bufferMaxChars: Int,
     )
 }
 
 /**
- * Completes [LogEnvironmentInfo.Snapshot] with Compose measure results.
+ * Completes [LogEnvironmentInfo.Snapshot] with Compose measure + live buffer/session.
  */
 @Composable
-fun rememberLogEnvironmentInfo(logTextStyle: TextStyle): LogEnvironmentInfo.Snapshot {
+fun rememberLogEnvironmentInfo(
+    logTextStyle: TextStyle,
+    logText: String,
+    sessionId: Long,
+    tunnelPhase: TunnelPhase,
+): LogEnvironmentInfo.Snapshot {
+    val context = LocalContext.current
     val resolver = LocalFontFamilyResolver.current
     val measurer = rememberTextMeasurer()
     val logFamily = SystemMono.fontFamily
-    val partial = remember { LogEnvironmentInfo.platformPartial() }
+    val partial = remember(context.applicationContext) {
+        LogEnvironmentInfo.platformPartial(context.applicationContext)
+    }
 
-    return remember(logTextStyle, resolver, measurer, logFamily, partial) {
+    val composePart = remember(logTextStyle, resolver, measurer, logFamily) {
         val mi10 = measurer.measure(text = "iiiiiiiiii", style = logTextStyle)
         val mW10 = measurer.measure(text = "WWWWWWWWWW", style = logTextStyle)
-        val composeOk = mi10.size.width == mW10.size.width
-
-        // Touch resolver so OEM bugs surface in logcat if resolve throws.
         runCatching {
             resolver.resolve(
                 fontFamily = logFamily,
@@ -155,20 +286,61 @@ fun rememberLogEnvironmentInfo(logTextStyle: TextStyle): LogEnvironmentInfo.Snap
                 fontSynthesis = FontSynthesis.None,
             ).value
         }
+        Triple(mi10.size.width, mW10.size.width, mi10.size.width == mW10.size.width)
+    }
 
+    val bufferUsed = logText.length
+    val lineEstimate = if (logText.isEmpty()) {
+        0
+    } else {
+        1 + logText.count { it == '\n' }
+    }
+    val locale = remember { Locale.getDefault().toLanguageTag() }
+
+    val snapshot = remember(
+        partial,
+        composePart,
+        bufferUsed,
+        lineEstimate,
+        sessionId,
+        tunnelPhase,
+        locale,
+    ) {
+        val (iW, wW, composeOk) = composePart
         LogEnvironmentInfo.Snapshot(
+            packageName = partial.packageName,
+            versionName = partial.versionName,
+            versionCode = partial.versionCode,
+            debuggable = partial.debuggable,
+            abis = partial.abis,
             manufacturer = partial.manufacturer,
             model = partial.model,
+            device = partial.device,
             sdk = partial.sdk,
+            release = partial.release,
+            densityDpi = partial.densityDpi,
+            density = partial.density,
+            locale = locale,
             monoSource = partial.monoSource,
             monoLabel = partial.monoLabel,
-            monoMetricsOk = partial.monoMetricsOk,
-            aliasMetricsOk = partial.aliasMetricsOk,
+            monoMetrics = partial.monoMetrics,
+            aliasMetrics = partial.aliasMetrics,
             composeMetricsOk = composeOk,
-            composeIWidth = mi10.size.width,
-            composeWWidth = mW10.size.width,
-            availableMonoFiles = partial.availableMonoFiles,
+            composeIWidth = iW,
+            composeWWidth = wW,
+            candidates = partial.candidates,
             bufferMaxChars = partial.bufferMaxChars,
-        ).also { it.logToLogcat() }
+            bufferUsedChars = bufferUsed,
+            sessionId = sessionId,
+            tunnelPhase = tunnelPhase,
+            logLineEstimate = lineEstimate,
+        )
     }
+
+    // Identity fields only — avoid spamming logcat on every buffer append.
+    LaunchedEffect(partial.monoSource, partial.sdk, composePart) {
+        snapshot.logToLogcat()
+    }
+
+    return snapshot
 }

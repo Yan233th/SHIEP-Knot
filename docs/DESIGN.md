@@ -132,10 +132,10 @@ Do not use a custom font file unless there is a concrete product need.
   platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to
   proportional metrics while still shipping DroidSansMono). Fall back to the
   alias only if no usable file is found. ANSI bold = color brighten, not weight.
-- Logs shows a collapsible **Log environment** panel (`LogInfoPanel`): typeface
-  source, mono metrics, whether the platform alias is broken, Compose measure,
-  buffer size, and available system mono candidates. Default collapsed to one
-  summary line; not session Pipeline output.
+- Logs shows a collapsible **Log environment** panel (`LogInfoPanel`): app/version,
+  device, typeface source + metrics, platform alias health, Compose measure,
+  session phase/id, live buffer use, candidate font files, glyph check. Default
+  collapsed to one summary line; not session Pipeline output.
 
 ---
 
