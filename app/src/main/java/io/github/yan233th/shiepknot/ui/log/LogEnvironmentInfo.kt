@@ -188,7 +188,12 @@ object LogEnvironmentInfo {
 
         val candidates = SystemMono.candidatePaths.map { path ->
             val file = File(path)
-            val name = file.name
+            // Disambiguate same basenames under /system vs /product.
+            val name = path
+                .removePrefix("/system/fonts/")
+                .removePrefix("/system/product/fonts/")
+                .removePrefix("/product/fonts/")
+                .let { short -> if (short == path) file.name else short }
             val status = when {
                 !file.isFile -> "missing"
                 !file.canRead() -> "unreadable"
