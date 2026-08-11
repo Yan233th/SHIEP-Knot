@@ -3,9 +3,11 @@ package io.github.yan233th.shiepknot.ui.log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,19 +23,21 @@ import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import io.github.yan233th.shiepknot.ui.theme.logMonoTextStyle
 
 /**
- * Collapsible environment info for the Logs destination (typeface, buffer, device).
- * Terminal-toned; not Material card chrome.
+ * Collapsible environment dump for Logs (app / device / typeface / session).
+ * Terminal-toned; denser mono block when expanded.
  */
 @Composable
 fun LogInfoPanel(
     info: LogEnvironmentInfo.Snapshot,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    // Default expanded — this panel is meant to carry real diagnostics.
+    var expanded by rememberSaveable { mutableStateOf(true) }
     val text = LogPanelColors.text
-    val muted = text.copy(alpha = 0.72f)
-    val dim = text.copy(alpha = 0.48f)
+    val muted = text.copy(alpha = 0.78f)
+    val body = text.copy(alpha = 0.88f)
     val shape = RoundedCornerShape(8.dp)
+    val hScroll = rememberScrollState()
 
     Column(
         modifier = modifier
@@ -46,18 +50,22 @@ fun LogInfoPanel(
             text = stringResource(
                 if (expanded) R.string.logs_info_hide else R.string.logs_info_show,
             ),
-            style = logMonoTextStyle(LogPanelColors.accent.copy(alpha = 0.9f)),
+            style = logMonoTextStyle(LogPanelColors.accent.copy(alpha = 0.95f)),
         )
         Text(
-            text = info.summaryLine(),
+            text = info.summaryText(),
             style = logMonoTextStyle(muted),
             modifier = Modifier.padding(top = 4.dp),
         )
         AnimatedVisibility(visible = expanded) {
+            // Horizontal scroll for long paths / fingerprints.
             Text(
                 text = info.detailText(),
-                style = logMonoTextStyle(dim),
-                modifier = Modifier.padding(top = 8.dp),
+                style = logMonoTextStyle(body),
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .horizontalScroll(hScroll),
+                softWrap = false,
             )
         }
     }

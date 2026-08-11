@@ -66,6 +66,7 @@ fun LogsPage(
         logText = logText,
         sessionId = snapshot.sessionId,
         tunnelPhase = snapshot.phase,
+        tunnelDetail = snapshot.detail,
     )
 
     val listState = rememberLazyListState()
