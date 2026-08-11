@@ -27,4 +27,12 @@ class AnsiLogTest {
         assertEquals(raw, AnsiLog.toAnnotatedString(raw).text)
         assertFalse(raw.contains('\u001B'))
     }
+
+    @Test
+    fun annotatedLinesSplitAndCarryColor() {
+        val raw = "\u001B[32mone\u001B[0m\ntwo\n"
+        val lines = AnsiLog.toAnnotatedLines(raw)
+        assertEquals(listOf("one", "two"), lines.map { it.text })
+        assertEquals("one\ntwo", AnsiLog.toAnnotatedString(raw).text)
+    }
 }

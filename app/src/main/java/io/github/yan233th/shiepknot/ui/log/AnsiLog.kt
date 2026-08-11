@@ -25,62 +25,106 @@ object AnsiLog {
         raw: String,
         defaultColor: Color = defaultForeground,
     ): AnnotatedString {
+        val lines = toAnnotatedLines(raw, defaultColor)
+        if (lines.isEmpty()) return AnnotatedString("")
+        if (lines.size == 1) return lines[0]
         return buildAnnotatedString {
-            var i = 0
-            var foreground = defaultColor
-            var bold = false
-
-            fun style(): SpanStyle {
-                // Never leave fontFamily unset on spans; never ask for missing mono weights.
-                val color = if (bold) brighten(foreground) else foreground
-                return SpanStyle(
-                    color = color,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Normal,
-                    fontSynthesis = FontSynthesis.None,
-                )
-            }
-
-            fun appendChunk(text: String) {
-                if (text.isEmpty()) return
-                withStyle(style()) {
-                    append(text)
-                }
-            }
-
-            while (i < raw.length) {
-                val esc = raw.indexOf('\u001B', i)
-                if (esc < 0) {
-                    appendChunk(raw.substring(i))
-                    break
-                }
-                if (esc > i) {
-                    appendChunk(raw.substring(i, esc))
-                }
-                if (esc + 1 >= raw.length || raw[esc + 1] != '[') {
-                    // Lone ESC or unknown sequence: skip the ESC byte.
-                    i = esc + 1
-                    continue
-                }
-                val end = raw.indexOfFirstFrom(esc + 2) { it in 'A'..'Z' || it in 'a'..'z' }
-                if (end < 0) {
-                    appendChunk(raw.substring(esc))
-                    break
-                }
-                val finalByte = raw[end]
-                val params = raw.substring(esc + 2, end)
-                i = end + 1
-                if (finalByte != 'm') {
-                    // Non-SGR CSI: drop the sequence.
-                    continue
-                }
-                applySgr(params, defaultColor) { fg, isBold, resetBold ->
-                    if (fg != null) foreground = fg
-                    if (resetBold) bold = false
-                    if (isBold) bold = true
-                }
+            lines.forEachIndexed { index, line ->
+                append(line)
+                if (index < lines.lastIndex) append('\n')
             }
         }
+    }
+
+    /**
+     * One [AnnotatedString] per visual line (SGR state carries across lines).
+     * Prefer this for [androidx.compose.foundation.lazy.LazyColumn] so the Logs
+     * tab does not measure a multi-megabyte single Text on every open.
+     */
+    fun toAnnotatedLines(
+        raw: String,
+        defaultColor: Color = defaultForeground,
+    ): List<AnnotatedString> {
+        if (raw.isEmpty()) return emptyList()
+
+        val lines = ArrayList<AnnotatedString>(64)
+        var foreground = defaultColor
+        var bold = false
+        var lineBuilder = AnnotatedString.Builder()
+
+        fun style(): SpanStyle {
+            val color = if (bold) brighten(foreground) else foreground
+            return SpanStyle(
+                color = color,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Normal,
+                fontSynthesis = FontSynthesis.None,
+            )
+        }
+
+        fun appendChunk(text: String) {
+            if (text.isEmpty()) return
+            var start = 0
+            while (start < text.length) {
+                val nl = text.indexOf('\n', start)
+                if (nl < 0) {
+                    val piece = text.substring(start)
+                    lineBuilder.withStyle(style()) { append(piece) }
+                    break
+                }
+                if (nl > start) {
+                    val piece = text.substring(start, nl)
+                    lineBuilder.withStyle(style()) { append(piece) }
+                }
+                lines.add(lineBuilder.toAnnotatedString())
+                lineBuilder = AnnotatedString.Builder()
+                start = nl + 1
+            }
+        }
+
+        var i = 0
+        while (i < raw.length) {
+            val esc = raw.indexOf('\u001B', i)
+            if (esc < 0) {
+                appendChunk(raw.substring(i))
+                break
+            }
+            if (esc > i) {
+                appendChunk(raw.substring(i, esc))
+            }
+            if (esc + 1 >= raw.length || raw[esc + 1] != '[') {
+                i = esc + 1
+                continue
+            }
+            val end = raw.indexOfFirstFrom(esc + 2) { it in 'A'..'Z' || it in 'a'..'z' }
+            if (end < 0) {
+                appendChunk(raw.substring(esc))
+                break
+            }
+            val finalByte = raw[end]
+            val params = raw.substring(esc + 2, end)
+            i = end + 1
+            if (finalByte != 'm') {
+                continue
+            }
+            applySgr(params, defaultColor) { fg, isBold, resetBold ->
+                if (fg != null) foreground = fg
+                if (resetBold) bold = false
+                if (isBold) bold = true
+            }
+        }
+
+        // Trailing partial line (common while Pipeline is still writing).
+        val last = lineBuilder.toAnnotatedString()
+        if (last.text.isNotEmpty() || lines.isEmpty() || raw.endsWith('\n')) {
+            // If raw ends with \n, appendChunk already flushed an empty line after it only when
+            // there was content before \n. A final empty line after trailing \n is optional;
+            // keep a single empty row when buffer is only "\n"s handled above.
+            if (last.text.isNotEmpty() || lines.isEmpty()) {
+                lines.add(last)
+            }
+        }
+        return lines
     }
 
     /** Mild lift for SGR bold without leaving the mono family. */
@@ -160,7 +204,6 @@ object AnsiLog {
     }
 
     private fun basicForeground(index: Int, bright: Boolean): Color {
-        // xterm-ish 16-color foregrounds tuned for a dark log panel.
         val table = if (bright) {
             intArrayOf(
                 0xFF7F7F7F.toInt(),
