@@ -75,6 +75,8 @@ Rewrite UI, state ownership, and packaging under this identity.
 - `allowBackup=false`; secrets never in Git, logs, or APK assets.
 - Git author: use the machine default; do not invent a noreply identity unless asked.
 - Prefer small, purposeful commits.
+- Prefer triggers/callbacks/`waitFor` over polling (e.g. Pipeline lifetime is
+  `process.waitFor()`, not `isAlive` + sleep).
 
 ## Device install (user decision)
 
