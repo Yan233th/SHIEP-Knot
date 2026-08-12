@@ -7,27 +7,27 @@
     <group
         android:pivotX="64"
         android:pivotY="64"
-        android:scaleX="0.75"
-        android:scaleY="0.75">
+        android:scaleX="0.67"
+        android:scaleY="0.67">
         <group>
             <clip-path android:pathData="M0,0H128V67H0ZM0,81H128V128H0Z" />
             <path
                 android:fillColor="#00000000"
-                android:pathData="M46,20L46,108"
+                android:pathData="M45.5,20L45.5,108"
                 android:strokeColor="#FFFFFFFF"
                 android:strokeLineCap="round"
-                android:strokeWidth="12.5" />
+                android:strokeWidth="13.5" />
         </group>
 
         <group>
-            <clip-path android:pathData="M0,0H128V39H0ZM0,57H128V128H0ZM0,39H38V57H0ZM54,39H128V57H54Z" />
+            <clip-path android:pathData="M0,0H128V39H0ZM0,57H128V128H0ZM0,39H37.5V57H0ZM53.5,39H128V57H53.5Z" />
             <path
                 android:fillColor="#00000000"
-                android:pathData="M96.64,20.8C83.68,36.16 70.72,51.52 58.72,63.04C51.04,70.72 43.36,76.96 37.12,78.4C31.84,79.36 30.4,76.48 30.4,72.16C30.4,63.04 35.2,52.48 42.88,48.64C49.12,45.76 55.36,49.12 62.08,55.36C73.12,65.92 84.64,82.24 97.6,107.2"
+                android:pathData="M96.64,20.8C83.68,36.16 70.72,51.52 58.72,63.04C51.64,71.26 43.35,78 36.61,79.55C30.91,80.59 29.35,77.48 29.35,72.81C29.35,62.96 34.54,51.56 42.83,47.41C49.57,44.3 56.31,47.93 62.08,55.36C73.12,65.92 84.64,82.24 97.6,107.2"
                 android:strokeColor="#FFFFFFFF"
                 android:strokeLineCap="round"
                 android:strokeLineJoin="round"
-                android:strokeWidth="12" />
+                android:strokeWidth="13.5" />
         </group>
     </group>
 </vector>
