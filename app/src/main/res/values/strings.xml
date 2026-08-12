@@ -28,9 +28,9 @@
     <string name="shortcuts_title">Shortcuts</string>
     <string name="shortcuts_subtitle">Campus app and common web entries. Tunnel may be required for some hosts.</string>
     <string name="shortcut_e_shiep">E上电</string>
-    <string name="shortcut_ehall">ehall</string>
-    <string name="shortcut_jw">jw</string>
-    <string name="shortcut_campus_host">10.50.2.206</string>
+    <string name="shortcut_ehall">一网通办</string>
+    <string name="shortcut_jw">教学管理信息系统</string>
+    <string name="shortcut_campus_host">电费充值</string>
     <string name="shortcut_hint_app">Open app</string>
     <string name="shortcut_hint_web">Open website</string>
     <string name="shortcut_app_missing">E上电 is not installed</string>
