@@ -1,0 +1,116 @@
+name: Release APK
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build unsigned APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
+      SHIEP_KNOT_CACHE_DIR: ${{ github.workspace }}/.cache/shiepknot
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@f2beeb24e141e01a676f977032f5a29d81c9e27e # v5.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Bootstrap Android SDK
+        run: ./tools/bootstrap-android-sdk.sh
+
+      - name: Build and test
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          SHIEP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" == v* ]]
+          SHIEP_VERSION_NAME="${RELEASE_TAG#v}"
+          [[ "$SHIEP_VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]
+          export SHIEP_VERSION_NAME SHIEP_VERSION_CODE
+          ./tools/build-release.sh
+
+      - name: Transfer unsigned APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: aligned-unsigned-apk
+          path: dist/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign-and-upload:
+    name: Sign and upload APK
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    env:
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
+      SHIEP_KNOT_CACHE_DIR: ${{ github.workspace }}/.cache/shiepknot
+    steps:
+      - name: Check out trusted signing code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # Signing code and the public certificate come from the same trusted
+          # commit as this workflow, never from the release payload.
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@f2beeb24e141e01a676f977032f5a29d81c9e27e # v5.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Bootstrap APK signing tools
+        run: ./tools/bootstrap-android-sdk.sh signing
+
+      - name: Receive unsigned APK
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: aligned-unsigned-apk
+          path: unsigned
+
+      - name: Sign and verify
+        env:
+          ANDROID_SIGNING_PRIVATE_KEY: ${{ secrets.ANDROID_SIGNING_PRIVATE_KEY }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          unsigned_apks=(unsigned/*-unsigned.apk)
+          [[ "${#unsigned_apks[@]}" -eq 1 ]]
+          ./tools/sign-release.sh "${unsigned_apks[0]}" dist
+
+      - name: Attest released APK
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: dist/*.apk
+
+      - name: Upload assets to published Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" dist/*.apk dist/*.sha256

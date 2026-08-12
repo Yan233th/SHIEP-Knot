@@ -46,12 +46,19 @@ UI rules: [docs/DESIGN.md](docs/DESIGN.md). English chrome copy. No WebView for 
 
 After non-trivial app changes, build release and install without waiting to be asked:
 
-- APK: `app/build/outputs/apk/release/app-release.apk` (repo-relative).
+- APK: `./gradlew :app:assembleRelease -PSHIEP_SIGN_WITH_DEBUG=true`
+  → `app/build/outputs/apk/release/app-release.apk` (local debug identity).
 - Device: any `adb devices` entry in `device` state (prefer an already-connected
   wireless/TCP transport if listed).
 - Flow: `install -r` → force-stop → start MainActivity → confirm process alive.
 
 Skip for pure docs/git/meta, or when no device is connected.
+
+## Release
+
+- `release: published` builds unsigned first, then signs in a separate job.
+- Official identity: encrypted PKCS #8 PEM private key plus the committed X.509
+  certificate in `signing/`; do not introduce JKS or expose secrets to builds.
 
 ## Prototype
 

@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val shiepVersionCode = providers.gradleProperty("SHIEP_VERSION_CODE").orNull?.toInt() ?: 1
+val shiepVersionName = providers.gradleProperty("SHIEP_VERSION_NAME").orNull ?: "0.1.0-dev"
+// Local device installs may opt into the standard debug identity. Distribution
+// builds stay unsigned here and are signed separately with apksigner.
+val signReleaseWithDebug =
+    providers.gradleProperty("SHIEP_SIGN_WITH_DEBUG").orNull == "true"
+
 android {
     namespace = "io.github.yan233th.shiepknot"
     compileSdk = 36
@@ -12,8 +19,8 @@ android {
         applicationId = "io.github.yan233th.shiepknot"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-dev"
+        versionCode = shiepVersionCode
+        versionName = shiepVersionName
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -24,13 +31,13 @@ android {
         debug {
             vcsInfo.include = true
         }
-        // Installable release for device pushes (smaller than debug). Until a
-        // real upload keystore exists, sign with the local debug key.
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             vcsInfo.include = true
-            signingConfig = signingConfigs.getByName("debug")
+            if (signReleaseWithDebug) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

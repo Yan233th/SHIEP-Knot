@@ -28,7 +28,10 @@ native/staging/
 *.keystore
 *.p12
 *.pk8
-*signing-key*.pem
+*.p8
+*.key
+*.pem
+!signing/shiep-knot-release-cert.pem
 !*.cer
 !*.crt
 

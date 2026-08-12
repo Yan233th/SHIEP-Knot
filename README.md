@@ -49,12 +49,24 @@ Host needs a normal Android SDK/NDK layout. Native pins are in
 
 ```bash
 ./tools/build-native.sh
-./gradlew assembleRelease
+./gradlew :app:assembleRelease -PSHIEP_SIGN_WITH_DEBUG=true
 # APK: app/build/outputs/apk/release/app-release.apk
 ```
 
 Optional: `all_proxy` / `https_proxy` for the host tools if downloads need a proxy.
 Unit tests: `./gradlew testDebugUnitTest`.
+
+## Release
+
+Publishing a GitHub Release runs `.github/workflows/release.yml`: one job builds
+and tests without signing access, then a short second job signs the APK, verifies
+its certificate and native payload, creates a provenance attestation, and
+attaches the APK plus its SHA-256 file to that Release.
+
+The public signing identity and verification instructions are in
+[`signing/`](signing/). A protected GitHub `release` environment holds only the
+encrypted private key and its passphrase; no Java keystore or extra Base64
+wrapper is used.
 
 ## Notes
 
