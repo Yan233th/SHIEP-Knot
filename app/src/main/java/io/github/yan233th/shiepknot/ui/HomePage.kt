@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,8 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
@@ -213,6 +213,8 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 
 @Composable
 private fun ShortcutsSection() {
+    val context = LocalContext.current
+    val items = CampusShortcuts.all
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = stringResource(R.string.shortcuts_title),
@@ -225,20 +227,19 @@ private fun ShortcutsSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(modifier = Modifier.weight(1f)) {
-                    ShortcutPlaceholder(icon = Icons.Outlined.Apps)
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    ShortcutPlaceholder(icon = Icons.Outlined.Link)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(modifier = Modifier.weight(1f)) {
-                    ShortcutPlaceholder(icon = Icons.Outlined.Link)
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    ShortcutPlaceholder(icon = Icons.Outlined.Apps)
+            items.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { shortcut ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            ShortcutCard(
+                                shortcut = shortcut,
+                                onClick = { CampusShortcuts.open(context, shortcut) },
+                            )
+                        }
+                    }
+                    if (row.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -246,12 +247,16 @@ private fun ShortcutsSection() {
 }
 
 @Composable
-private fun ShortcutPlaceholder(icon: ImageVector) {
+private fun ShortcutCard(
+    shortcut: CampusShortcut,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     FramedPanel(
         modifier = Modifier
             .fillMaxWidth()
-            .height(88.dp),
+            .height(88.dp)
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Column(
             modifier = Modifier
@@ -265,7 +270,7 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
                 border = colors.primary.copy(alpha = 0.22f),
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = shortcut.icon,
                     contentDescription = null,
                     tint = colors.primary,
                     modifier = Modifier.size(16.dp),
@@ -273,14 +278,14 @@ private fun ShortcutPlaceholder(icon: ImageVector) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = stringResource(R.string.shortcut_placeholder),
+                    text = stringResource(shortcut.titleRes),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.shortcut_placeholder_hint),
+                    text = stringResource(shortcut.hintRes),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                 )

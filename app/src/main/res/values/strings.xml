@@ -26,9 +26,15 @@
     <string name="action_stop">Stop</string>
 
     <string name="shortcuts_title">Shortcuts</string>
-    <string name="shortcuts_subtitle">Official apps and campus links will appear here.</string>
-    <string name="shortcut_placeholder">Placeholder</string>
-    <string name="shortcut_placeholder_hint">Not configured</string>
+    <string name="shortcuts_subtitle">Campus app and common web entries. Tunnel may be required for some hosts.</string>
+    <string name="shortcut_e_shiep">E-SHIEP</string>
+    <string name="shortcut_ehall">eHall</string>
+    <string name="shortcut_jw">JW</string>
+    <string name="shortcut_campus_host">10.50.2.206</string>
+    <string name="shortcut_hint_app">Open app</string>
+    <string name="shortcut_hint_web">Open website</string>
+    <string name="shortcut_app_missing">E-SHIEP is not installed</string>
+    <string name="shortcut_open_failed">Could not open link</string>
 
     <string name="logs_empty_title">No logs yet</string>
     <string name="logs_empty_body">Session output appears here. It stays in a bounded in-memory buffer and is not written to disk.</string>
