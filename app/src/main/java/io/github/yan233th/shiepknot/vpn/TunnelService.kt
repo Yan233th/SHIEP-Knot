@@ -219,7 +219,6 @@ class TunnelService : VpnService() {
 
             appendLog(getString(R.string.log_pipeline_started))
             readPipelineOutput(process)
-            watchPipelineExit(process, sessionId)
 
             val split = SocksSplitProxy(pipelinePort)
             socksSplitProxy = split
@@ -245,31 +244,25 @@ class TunnelService : VpnService() {
             )
             updateNotification(getString(R.string.notification_running))
 
-            while (!isStopRequested(sessionId)) {
-                val alive = try {
-                    process.isAlive
-                } catch (_: Exception) {
-                    false
-                }
-                if (!alive) {
-                    val code = try {
-                        process.exitValue()
-                    } catch (_: Exception) {
-                        -1
-                    }
-                    val message = getString(R.string.pipeline_exited, code)
-                    appendLog(message)
-                    publish(
-                        phase = TunnelPhase.FAILED,
-                        detail = message,
-                        clearLog = false,
-                    )
-                    updateNotification(getString(R.string.notification_failed))
-                    // User did not press Stop — same class of cue as shortcut Toasts.
-                    toastUnexpectedExit(message)
-                    break
-                }
-                Thread.sleep(250)
+            // Block until Pipeline exits. User Stop calls destroy() and unblocks this.
+            // No isAlive polling — waitFor is the process lifetime edge.
+            val exitCode = try {
+                process.waitFor()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                if (isStopRequested(sessionId)) return
+                -1
+            }
+            if (!isStopRequested(sessionId)) {
+                val message = getString(R.string.pipeline_exited, exitCode)
+                appendLog(message)
+                publish(
+                    phase = TunnelPhase.FAILED,
+                    detail = message,
+                    clearLog = false,
+                )
+                updateNotification(getString(R.string.notification_failed))
+                toastUnexpectedExit(message)
             }
         } catch (error: Exception) {
             if (!isStopRequested(sessionId)) {
@@ -332,7 +325,7 @@ class TunnelService : VpnService() {
                 )
                 appendLog(getString(R.string.log_stop_requested))
                 updateNotification(getString(R.string.notification_stopping))
-                // runSession notices stopRequested; poke Pipeline so wait loops unblock.
+                // Unblock runSession's process.waitFor().
                 pipelineProcess?.destroy()
             }
             else -> Unit
@@ -488,20 +481,6 @@ class TunnelService : VpnService() {
     private fun toastUnexpectedExit(message: String) {
         mainHandler.post {
             Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun watchPipelineExit(process: Process, sessionId: Long) {
-        ioExecutor.execute {
-            try {
-                val code = process.waitFor()
-                // Logging only; runSession's poll loop owns FAILED phase transitions.
-                if (!isStopRequested(sessionId)) {
-                    appendLog(getString(R.string.pipeline_exited, code))
-                }
-            } catch (_: Exception) {
-                // ignored
-            }
         }
     }
 
