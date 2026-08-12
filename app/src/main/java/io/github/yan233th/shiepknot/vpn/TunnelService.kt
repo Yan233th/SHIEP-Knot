@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.widget.Toast
 import io.github.yan233th.shiepknot.MainActivity
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
@@ -256,26 +257,31 @@ class TunnelService : VpnService() {
                     } catch (_: Exception) {
                         -1
                     }
-                    appendLog(getString(R.string.pipeline_exited, code))
+                    val message = getString(R.string.pipeline_exited, code)
+                    appendLog(message)
                     publish(
                         phase = TunnelPhase.FAILED,
-                        detail = getString(R.string.pipeline_exited, code),
+                        detail = message,
                         clearLog = false,
                     )
                     updateNotification(getString(R.string.notification_failed))
+                    // User did not press Stop — same class of cue as shortcut Toasts.
+                    toastUnexpectedExit(message)
                     break
                 }
                 Thread.sleep(250)
             }
         } catch (error: Exception) {
             if (!isStopRequested(sessionId)) {
-                appendLog(error.message ?: error.javaClass.simpleName)
+                val message = error.message ?: getString(R.string.start_failed)
+                appendLog(message)
                 publish(
                     phase = TunnelPhase.FAILED,
-                    detail = error.message ?: getString(R.string.start_failed),
+                    detail = message,
                     clearLog = false,
                 )
                 updateNotification(getString(R.string.notification_failed))
+                toastUnexpectedExit(message)
             }
         } finally {
             teardownSession(sessionId)
@@ -476,6 +482,13 @@ class TunnelService : VpnService() {
     private fun publishLogNow() {
         val current = snapshot
         publishLocked(current.copy(logText = log.text()))
+    }
+
+    /** Toast for non-manual session death (Pipeline crash / unexpected error). */
+    private fun toastUnexpectedExit(message: String) {
+        mainHandler.post {
+            Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun watchPipelineExit(process: Process, sessionId: Long) {
