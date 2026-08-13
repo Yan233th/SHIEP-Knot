@@ -64,9 +64,9 @@ its certificate and native payload, creates a provenance attestation, and
 attaches the APK plus its SHA-256 file to that Release.
 
 The public signing identity and verification instructions are in
-[`signing/`](signing/). A protected GitHub `release` environment holds only the
-encrypted private key and its passphrase; no Java keystore or extra Base64
-wrapper is used.
+[`signing/`](signing/). GitHub Actions holds one unencrypted PKCS #8
+representation as a repository secret; all persistent local copies remain
+password-protected. No Java keystore or extra Base64 wrapper is used.
 
 ## Notes
 

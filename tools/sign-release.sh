@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sign one aligned release APK with the official encrypted PKCS #8 key.
+# Sign one aligned release APK with the official PKCS #8 key.
 
 set -euo pipefail
 
@@ -14,13 +14,13 @@ readonly BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/$ANDROID_BUILD_TOOLS_VERSION
 readonly CERTIFICATE="$REPO_ROOT/signing/shiep-knot-release-cert.pem"
 
 : "${ANDROID_SIGNING_PRIVATE_KEY:?set ANDROID_SIGNING_PRIVATE_KEY}"
-: "${ANDROID_SIGNING_KEY_PASSWORD:?set ANDROID_SIGNING_KEY_PASSWORD}"
+private_key="$ANDROID_SIGNING_PRIVATE_KEY"
+unset ANDROID_SIGNING_PRIVATE_KEY
 
 [[ -f "$INPUT_APK" ]] || die "unsigned APK not found: $INPUT_APK"
 [[ -f "$CERTIFICATE" ]] || die "signing certificate not found: $CERTIFICATE"
 [[ -x "$BUILD_TOOLS/apksigner" && -x "$BUILD_TOOLS/zipalign" ]] || \
     die "build-tools $ANDROID_BUILD_TOOLS_VERSION missing; run tools/bootstrap-android-sdk.sh signing"
-require_command base64
 require_command openssl
 require_command sha256sum
 require_command unzip
@@ -30,28 +30,30 @@ input_name="${INPUT_APK##*/}"
     die "input name must end with -unsigned.apk"
 readonly OUTPUT_APK="$OUTPUT_DIR/${input_name%-unsigned.apk}.apk"
 
+umask 077
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf -- "$temporary_dir"' EXIT
-umask 077
-printf '%s\n' "$ANDROID_SIGNING_PRIVATE_KEY" > "$temporary_dir/private-key.pem"
-printf '%s' "$ANDROID_SIGNING_KEY_PASSWORD" > "$temporary_dir/private-key-password.txt"
-unset ANDROID_SIGNING_PRIVATE_KEY ANDROID_SIGNING_KEY_PASSWORD
 
-[[ "$(head -n 1 "$temporary_dir/private-key.pem")" == "-----BEGIN ENCRYPTED PRIVATE KEY-----" ]] || \
-    die "signing key is not an encrypted PKCS #8 PEM"
-[[ "$(tail -n 1 "$temporary_dir/private-key.pem")" == "-----END ENCRYPTED PRIVATE KEY-----" ]] || \
+[[ "$private_key" == "-----BEGIN PRIVATE KEY-----"$'\n'* ]] || \
+    die "signing key is not an unencrypted PKCS #8 PEM"
+key_without_trailing_newlines="${private_key%$'\n'}"
+[[ "$key_without_trailing_newlines" == *$'\n'"-----END PRIVATE KEY-----" ]] || \
     die "signing key has an invalid PEM footer"
+unset key_without_trailing_newlines
 
-# apksigner accepts encrypted PKCS #8 as DER. PEM is that same DER object with
-# a standard Base64 armor, so this conversion does not decrypt the private key.
-sed '/^-----/d' "$temporary_dir/private-key.pem" | \
-    base64 --decode > "$temporary_dir/private-key.pk8"
+# apksigner accepts an unencrypted PKCS #8 key in DER form. Keep only that
+# short-lived DER file on disk; the PEM flows directly from the environment.
+printf '%s\n' "$private_key" | openssl pkcs8 \
+    -topk8 \
+    -nocrypt \
+    -outform DER \
+    -out "$temporary_dir/private-key.pk8"
+unset private_key
 
 private_public_sha="$(
     openssl pkey \
         -inform DER \
         -in "$temporary_dir/private-key.pk8" \
-        -passin "file:$temporary_dir/private-key-password.txt" \
         -pubout -outform DER 2>/dev/null | sha256sum | awk '{print $1}'
 )"
 certificate_public_sha="$(
@@ -64,7 +66,6 @@ certificate_public_sha="$(
 mkdir -p "$OUTPUT_DIR"
 "$BUILD_TOOLS/apksigner" sign \
     --key "$temporary_dir/private-key.pk8" \
-    --key-pass "file:$temporary_dir/private-key-password.txt" \
     --cert "$CERTIFICATE" \
     --v1-signing-enabled false \
     --v4-signing-enabled false \

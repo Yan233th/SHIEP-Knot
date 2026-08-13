@@ -61,7 +61,6 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment: release
     permissions:
       attestations: write
       contents: write
@@ -96,7 +95,6 @@ jobs:
       - name: Sign and verify
         env:
           ANDROID_SIGNING_PRIVATE_KEY: ${{ secrets.ANDROID_SIGNING_PRIVATE_KEY }}
-          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           shopt -s nullglob

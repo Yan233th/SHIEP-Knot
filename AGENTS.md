@@ -57,8 +57,10 @@ Skip for pure docs/git/meta, or when no device is connected.
 ## Release
 
 - `release: published` builds unsigned first, then signs in a separate job.
-- Official identity: encrypted PKCS #8 PEM private key plus the committed X.509
-  certificate in `signing/`; do not introduce JKS or expose secrets to builds.
+- Official identity: encrypted offline PKCS #8 master key, one unencrypted
+  PKCS #8 repository secret for the isolated signing job, and the committed
+  X.509 certificate in `signing/`; do not introduce JKS or expose the key to
+  builds.
 
 ## Prototype
 
