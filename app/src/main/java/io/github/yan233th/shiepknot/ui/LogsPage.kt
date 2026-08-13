@@ -61,7 +61,7 @@ fun LogsPage(
     val logColor = LogPanelColors.text
     val logTextStyle = logMonoTextStyle(logColor)
     val empty = logText.isEmpty()
-    val envInfo = rememberLogEnvironmentInfo(logTextStyle = logTextStyle)
+    val envInfo = rememberLogEnvironmentInfo()
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()

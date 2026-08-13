@@ -138,7 +138,7 @@ Do not use a custom font file unless there is a concrete product need.
 - Logs **Log environment** panel shows concise version, device, network, DNS,
   and typeface information,
   sampled once when the panel is first composed (not on each log line).
-  It omits session state and low-value diagnostic detail.
+  It is static and omits session state and low-value diagnostic detail.
 
 ---
 
