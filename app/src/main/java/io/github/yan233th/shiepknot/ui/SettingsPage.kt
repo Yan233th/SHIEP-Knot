@@ -60,111 +60,96 @@ fun SettingsPage(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-        FramedPanel(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_credentials_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_credentials_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    value = server,
-                    onValueChange = { server = it },
-                    label = { Text(stringResource(R.string.server)) },
-                    singleLine = true,
-                    shape = ShiepControlShape,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.username)) },
-                    singleLine = true,
-                    shape = ShiepControlShape,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.password)) },
-                    singleLine = true,
-                    shape = ShiepControlShape,
-                    visualTransformation = if (passwordVisible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                            Icon(
-                                imageVector = if (passwordVisible) {
-                                    Icons.Outlined.VisibilityOff
-                                } else {
-                                    Icons.Outlined.Visibility
-                                },
-                                contentDescription = stringResource(
-                                    if (passwordVisible) {
-                                        R.string.hide_password
+            FramedPanel(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_credentials_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_credentials_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = server,
+                        onValueChange = { server = it },
+                        label = { Text(stringResource(R.string.server)) },
+                        singleLine = true,
+                        shape = ShiepControlShape,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text(stringResource(R.string.username)) },
+                        singleLine = true,
+                        shape = ShiepControlShape,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.password)) },
+                        singleLine = true,
+                        shape = ShiepControlShape,
+                        visualTransformation = if (passwordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Icon(
+                                    imageVector = if (passwordVisible) {
+                                        Icons.Outlined.VisibilityOff
                                     } else {
-                                        R.string.show_password
+                                        Icons.Outlined.Visibility
                                     },
-                                ),
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        Button(
-            onClick = {
-                onSave(server, username, password)?.let { saved ->
-                    server = saved.server
-                    username = saved.username
-                    password = saved.password
+                                    contentDescription = stringResource(
+                                        if (passwordVisible) {
+                                            R.string.hide_password
+                                        } else {
+                                            R.string.show_password
+                                        },
+                                    ),
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-            },
-            shape = ShiepControlShape,
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(ShiepDimens.actionHeight),
-        ) {
-            Text(
-                text = stringResource(R.string.save),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+            }
 
-        FramedPanel(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            Button(
+                onClick = {
+                    onSave(server, username, password)?.let { saved ->
+                        server = saved.server
+                        username = saved.username
+                        password = saved.password
+                    }
+                },
+                shape = ShiepControlShape,
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(ShiepDimens.actionHeight),
             ) {
                 Text(
-                    text = stringResource(R.string.about_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = stringResource(R.string.about_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = stringResource(R.string.save),
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
-        }
+
+            AboutPanel(modifier = Modifier.fillMaxWidth())
         }
     }
 }

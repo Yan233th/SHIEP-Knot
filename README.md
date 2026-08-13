@@ -76,5 +76,5 @@ password-protected. No Java keystore or extra Base64 wrapper is used.
 
 ## License
 
-AGPL-3.0-only. See [LICENSE](LICENSE). Third-party pins and notices live under
-`native/versions.env` and `third_party/` as components are bundled.
+AGPL-3.0-only. See [LICENSE](LICENSE). Third-party source revisions are pinned in
+`native/versions.env`.

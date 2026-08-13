@@ -148,6 +148,9 @@ Do not use a custom font file unless there is a concrete product need.
 - No default elevation on primary buttons or main cards.
 - Settings may use `FLAG_SECURE` while credentials are visible — screenshots of
   that page will be black; that is intentional.
+- Settings About shows the installed version, source repository, project license,
+  core runtime components, and the unofficial/no-warranty notices. External links
+  open in the system browser; About does not introduce a WebView.
 
 ---
 
