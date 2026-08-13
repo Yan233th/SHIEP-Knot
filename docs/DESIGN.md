@@ -123,6 +123,8 @@ Do not use a custom font file unless there is a concrete product need.
 - Logs is a **dedicated full-bleed terminal destination** (no large top app bar, no
   framed card chrome). Switching to the tab should feel like entering the console;
   only the bottom nav remains as chrome (toned to the terminal surface).
+- Logs always uses light status/navigation-bar icons because its full-bleed surface
+  is dark even when the rest of the app follows the system light theme.
 - Pipeline is a black-box process; UI does not parse log lines as connection truth.
 - Force ANSI from Pipeline with `CLICOLOR_FORCE=1` (see `PipelineProcess`).
 - Render SGR / 256-color in the Logs page (`AnsiLog`); strip for any plain-text use.
