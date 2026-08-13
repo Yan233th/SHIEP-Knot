@@ -128,6 +128,8 @@ Do not use a custom font file unless there is a concrete product need.
 - Pipeline is a black-box process; UI does not parse log lines as connection truth.
 - Force ANSI from Pipeline with `CLICOLOR_FORCE=1` (see `PipelineProcess`).
 - Render SGR / 256-color in the Logs page (`AnsiLog`); strip for any plain-text use.
+- Keep each emitted log line intact: no soft wrapping. The log body uses one shared
+  horizontal viewport while vertical line virtualization remains in place.
 - App diagnostic lines end with `\n` so they do not glue to Pipeline chunks.
 - User-facing empty-state copy is English; Pipeline content stays as emitted.
 - Log typeface: **do not embed** a font file by default. Prefer loading a system

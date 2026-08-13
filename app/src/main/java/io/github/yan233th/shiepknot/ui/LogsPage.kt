@@ -1,6 +1,9 @@
 package io.github.yan233th.shiepknot.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -20,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -28,9 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
@@ -65,8 +76,11 @@ fun LogsPage(
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val textMeasurer = rememberTextMeasurer()
     var followBottom by remember { mutableStateOf(true) }
     var automaticScroll by remember { mutableStateOf(false) }
+    var logViewportWidthPx by remember { mutableIntStateOf(0) }
+    var horizontalOffsetPx by remember { mutableFloatStateOf(0f) }
 
     // Parse off the UI thread; first frames only paint the terminal background.
     val lines by produceState<List<AnnotatedString>?>(initialValue = null, logText, logColor) {
@@ -88,6 +102,31 @@ fun LogsPage(
                 !followBottom &&
                 (listState.canScrollForward || listState.firstVisibleItemIndex < data.lastIndex)
         }
+    }
+
+    val logContentWidthPx = remember(lines, logTextStyle, textMeasurer) {
+        val columns = lines?.maxOfOrNull { it.text.length } ?: 0
+        if (columns == 0) {
+            0
+        } else {
+            textMeasurer.measure(
+                text = "M".repeat(columns + 1),
+                style = logTextStyle,
+                softWrap = false,
+                maxLines = 1,
+            ).size.width
+        }
+    }
+    val maxHorizontalOffsetPx =
+        (logContentWidthPx - logViewportWidthPx).coerceAtLeast(0).toFloat()
+    val horizontalScrollState = rememberScrollableState { delta ->
+        val previous = horizontalOffsetPx
+        horizontalOffsetPx = (previous - delta).coerceIn(0f, maxHorizontalOffsetPx)
+        previous - horizontalOffsetPx
+    }
+
+    LaunchedEffect(maxHorizontalOffsetPx) {
+        horizontalOffsetPx = horizontalOffsetPx.coerceIn(0f, maxHorizontalOffsetPx)
     }
 
     LaunchedEffect(listState) {
@@ -162,7 +201,12 @@ fun LogsPage(
                 SelectionContainer(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scrollable(
+                                state = horizontalScrollState,
+                                orientation = Orientation.Horizontal,
+                            ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     ) {
                         item(key = "log-env-info") {
@@ -176,11 +220,28 @@ fun LogsPage(
                             // Stable-enough keys for append-only rolling buffer.
                             key = { index, line -> "$index:${line.text.hashCode()}" },
                         ) { _, line ->
-                            Text(
-                                text = line,
-                                style = logTextStyle,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clipToBounds()
+                                    .onSizeChanged { logViewportWidthPx = it.width },
+                            ) {
+                                Text(
+                                    text = line,
+                                    style = logTextStyle,
+                                    softWrap = false,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            translationX = -horizontalOffsetPx
+                                        }
+                                        .wrapContentWidth(
+                                            align = Alignment.Start,
+                                            unbounded = true,
+                                        ),
+                                )
+                            }
                         }
                     }
                 }
