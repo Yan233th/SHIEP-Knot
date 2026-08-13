@@ -135,10 +135,10 @@ Do not use a custom font file unless there is a concrete product need.
   platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to
   proportional metrics while still shipping DroidSansMono). Fall back to the
   alias only if no usable file is found. ANSI bold = color brighten, not weight.
-- Logs **Log environment** panel: app/device/network/power/typeface probe,
+- Logs **Log environment** panel shows concise version, device, network, DNS,
+  and typeface information,
   sampled once when the panel is first composed (not on each log line).
-  Includes wifi vs cellular, metered, DNS ifaces when available.
-  No session id, buffer fill, or tunnel phase.
+  It omits session state and low-value diagnostic detail.
 
 ---
 

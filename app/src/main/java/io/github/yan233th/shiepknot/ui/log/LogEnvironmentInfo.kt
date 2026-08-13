@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.yan233th.shiepknot.ui.theme.SystemMono
 import java.io.File
+import java.net.Inet4Address
+import java.net.Inet6Address
 import java.util.Locale
 import java.util.TimeZone
 
@@ -74,44 +76,14 @@ object LogEnvironmentInfo {
     ) {
         /** ~3 lines when collapsed. */
         fun summaryText(): String = buildString {
-            appendLine("$deviceLabel · API $sdk · v$versionName")
-            appendLine("net $networkLabel · $powerLabel")
-            append(
-                "typeface $monoLabel · ${if (monoMetrics.monoLikely) "mono" else "BAD"} · " +
-                    "alias ${if (aliasMetrics.monoLikely) "ok" else "BROKEN"}",
-            )
+            appendLine("Version  $versionName ($versionCode)")
+            appendLine("Device   $deviceLabel · Android $release (API $sdk)")
+            append("Network  $networkLabel")
         }
 
         fun detailText(): String = buildString {
-            fun line(s: String) {
-                appendLine(s)
-            }
-
-            line("app      $packageName")
-            line("version  $versionName ($versionCode)  ${if (debuggable) "debug" else "release"}")
-            line("sdk      min=$minSdk target=$targetSdk device=$sdk (Android $release)")
-            if (securityPatch.isNotBlank()) {
-                line("patch    $securityPatch")
-            }
-            line("abi      $abis")
-            line("hev.so   ${if (hevPresent) "present" else "MISSING"}")
-            line("device   $deviceLabel")
-            line("build    $manufacturer / $product")
-            line("display  $display")
-            line("locale   $locale  tz=$timezone")
-            line("network  $networkLabel")
-            line("         $networkDetail")
-            line("power    $powerLabel")
-            line("typeface $monoLabel")
-            line("source   $monoSource")
-            line("metrics  active ${monoMetrics.short()} · alias ${aliasMetrics.short()}")
-            line(
-                "compose  10×i=${composeIW}px 10×W=${composeWW}px " +
-                    if (composeOk) "mono" else "PROPORTIONAL",
-            )
-            line("fonts    ${candidateSummary.joinToString(" · ")}")
-            line("glyphs   iiiiiiiiii")
-            append("         WWWWWWWWWW")
+            appendLine("DNS      $networkDetail")
+            append("Typeface $monoLabel")
         }
 
         fun logToLogcat() {
@@ -229,59 +201,52 @@ object LogEnvironmentInfo {
         }
 
         val transports = buildList {
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add("wifi")
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add("cellular")
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) add("ethernet")
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add("vpn")
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) add("bluetooth")
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_USB)) add("usb")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) add("Wi-Fi")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) add("Cellular")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) add("Ethernet")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) add("VPN")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) add("Bluetooth")
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_USB)) add("USB")
             if (Build.VERSION.SDK_INT >= 31 &&
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE)
             ) {
-                add("satellite")
+                add("Satellite")
             }
         }
-        val transportLabel = if (transports.isEmpty()) "other" else transports.joinToString("+")
-
-        val flags = buildList {
-            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) add("internet")
-            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) add("validated")
-            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
-                add("captive")
-            }
-            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
-                add("unmetered")
-            } else {
-                add("metered")
-            }
-            if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
-                // NOT_VPN missing means this network is (or sits on) VPN
-                add("via-vpn")
-            }
-        }
+        val transportLabel = if (transports.isEmpty()) "Other" else transports.joinToString("+")
 
         val lp = runCatching { cm.getLinkProperties(network) }.getOrNull()
-        val ifaces = lp?.interfaceName?.takeIf { it.isNotBlank() }
+        val addresses = lp?.linkAddresses.orEmpty()
+        val hasIpv4 = addresses.any { it.address is Inet4Address }
+        val hasIpv6 = addresses.any { it.address is Inet6Address }
         val dns = lp?.dnsServers
-            ?.mapNotNull { it.hostAddress }
-            ?.take(4)
-            ?.joinToString(",")
             .orEmpty()
+            .mapNotNull { it.hostAddress }
+            .distinct()
+            .joinToString(" · ")
+            .ifBlank { "none" }
 
-        val short = buildString {
-            append(transportLabel)
-            if (flags.contains("metered")) append(" · metered")
-            else if (flags.contains("unmetered")) append(" · unmetered")
-            if (flags.contains("via-vpn") || transports.contains("vpn")) append(" · vpn")
+        val short = buildList {
+            add(transportLabel)
+            when {
+                hasIpv4 && hasIpv6 -> add("IPv4+IPv6")
+                hasIpv4 -> add("IPv4")
+                hasIpv6 -> add("IPv6")
+            }
+            add(
+                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+                    "Unmetered"
+                } else {
+                    "Metered"
+                },
+            )
+            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                add("Validated")
+            }
         }
+            .joinToString(" · ")
 
-        val detail = buildString {
-            append(flags.joinToString(" "))
-            if (!ifaces.isNullOrBlank()) append("  if=$ifaces")
-            if (dns.isNotBlank()) append("  dns=$dns")
-        }
-
-        return short to detail
+        return short to dns
     }
 
     private fun describePower(context: Context): String {
