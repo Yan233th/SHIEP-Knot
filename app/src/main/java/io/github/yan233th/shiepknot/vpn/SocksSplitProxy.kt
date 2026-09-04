@@ -362,6 +362,7 @@ class SocksSplitProxy(
         const val DEFAULT_UDP_IDLE_TIMEOUT_MILLIS = 60_000
         const val MAX_SESSIONS = 96
         const val MAX_WORKERS = MAX_SESSIONS * 2
+        const val TCP_BUFFER_SIZE = 16 * 1024
         private const val WORKER_STACK_SIZE = 256L * 1024L
         private const val HANDSHAKE_TIMEOUT_MILLIS = 10_000
         private const val UPSTREAM_CONNECT_TIMEOUT_MILLIS = 5_000
@@ -433,20 +434,12 @@ class SocksSplitProxy(
         }
 
         fun pump(input: InputStream, output: OutputStream) {
-            val buffer = ByteArray(16 * 1024)
-            while (true) {
-                val read = try {
-                    input.read(buffer)
-                } catch (_: IOException) {
-                    break
-                }
-                if (read < 0) break
-                try {
-                    output.write(buffer, 0, read)
-                    output.flush()
-                } catch (_: IOException) {
-                    break
-                }
+            // Do not flush per read: that turns every chunk into a syscall on the
+            // localhost hop to Pipeline. Handshake paths flush explicitly.
+            try {
+                input.copyTo(output, TCP_BUFFER_SIZE)
+            } catch (_: IOException) {
+                // Peer closed or session torn down.
             }
         }
 

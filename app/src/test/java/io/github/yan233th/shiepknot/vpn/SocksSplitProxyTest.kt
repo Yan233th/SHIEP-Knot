@@ -83,6 +83,65 @@ class SocksSplitProxyTest {
     }
 
     @Test
+    fun connectPumpRelaysPayloadLargerThanTcpBufferWithoutPerChunkFlush() {
+        val payload = ByteArray(SocksSplitProxy.TCP_BUFFER_SIZE * 2 + 97) { index ->
+            (index % 251).toByte()
+        }
+        val pipeline = ServerSocket(0)
+        val executor = Executors.newSingleThreadExecutor()
+        executor.execute {
+            val upstream = pipeline.accept()
+            val input = DataInputStream(upstream.getInputStream())
+            val output = DataOutputStream(upstream.getOutputStream())
+            assertEquals(5, input.readUnsignedByte())
+            assertEquals(1, input.readUnsignedByte())
+            assertEquals(0, input.readUnsignedByte())
+            output.write(byteArrayOf(0x05, 0x00))
+            output.flush()
+            assertEquals(5, input.readUnsignedByte())
+            assertEquals(1, input.readUnsignedByte())
+            assertEquals(0, input.readUnsignedByte())
+            assertEquals(1, input.readUnsignedByte())
+            input.skipBytes(6)
+            output.write(byteArrayOf(0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0))
+            output.flush()
+            val received = ByteArray(payload.size)
+            input.readFully(received)
+            output.write(received)
+            output.flush()
+            upstream.close()
+        }
+
+        SocksSplitProxy(pipeline.localPort).use { proxy ->
+            Socket("127.0.0.1", proxy.port).use { client ->
+                client.tcpNoDelay = true
+                val input = DataInputStream(client.getInputStream())
+                val output = DataOutputStream(client.getOutputStream())
+                output.write(byteArrayOf(0x05, 0x01, 0x00))
+                output.flush()
+                assertEquals(5, input.readUnsignedByte())
+                assertEquals(0, input.readUnsignedByte())
+                output.write(byteArrayOf(0x05, 0x01, 0x00, 0x01, 1, 2, 3, 4, 0, 80.toByte()))
+                output.flush()
+                assertEquals(5, input.readUnsignedByte())
+                assertEquals(0, input.readUnsignedByte())
+                assertEquals(0, input.readUnsignedByte())
+                assertEquals(1, input.readUnsignedByte())
+                input.skipBytes(6)
+
+                output.write(payload)
+                output.flush()
+                val echoed = ByteArray(payload.size)
+                input.readFully(echoed)
+                assertArrayEquals(payload, echoed)
+            }
+        }
+
+        pipeline.close()
+        executor.shutdownNow()
+    }
+
+    @Test
     fun udpAssociateDirectRoundTrip() {
         // Echo UDP server on loopback.
         DatagramSocket(0, InetAddress.getByName("127.0.0.1")).use { echo ->
