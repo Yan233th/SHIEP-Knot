@@ -45,6 +45,11 @@ fun SettingsPage(
     var username by rememberSaveable { mutableStateOf(initialConfig.username) }
     var password by remember { mutableStateOf(initialConfig.password) }
     var passwordVisible by remember { mutableStateOf(false) }
+    var stored by remember { mutableStateOf(initialConfig) }
+    val dirty =
+        server != stored.server ||
+            username != stored.username ||
+            password != stored.password
 
     Column(
         modifier = Modifier
@@ -132,8 +137,10 @@ fun SettingsPage(
                         server = saved.server
                         username = saved.username
                         password = saved.password
+                        stored = saved
                     }
                 },
+                enabled = dirty,
                 shape = ShiepControlShape,
                 elevation = ButtonDefaults.buttonElevation(
                     defaultElevation = 0.dp,
