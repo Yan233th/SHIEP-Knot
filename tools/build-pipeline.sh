@@ -9,10 +9,12 @@ require_android_ndk
 require_command cargo
 require_command git
 
-# Prefer a clean pinned cache clone. Optional override for a local path that is
-# already clean and exactly at PIPELINE_COMMIT.
-readonly PIPELINE_SOURCE_DIR_INPUT="${PIPELINE_SOURCE_DIR:-$SHIEP_KNOT_CACHE_DIR/sources/SHIEP-Pipeline}"
-if [[ ! -d "$PIPELINE_SOURCE_DIR_INPUT/.git" ]]; then
+# Default: keep the cache clone on PIPELINE_COMMIT (fetch on pin bumps).
+# PIPELINE_SOURCE_DIR may point at a local tree that is already clean and pinned.
+if [[ -n "${PIPELINE_SOURCE_DIR:-}" ]]; then
+    readonly PIPELINE_SOURCE_DIR_INPUT="$PIPELINE_SOURCE_DIR"
+else
+    readonly PIPELINE_SOURCE_DIR_INPUT="$SHIEP_KNOT_CACHE_DIR/sources/SHIEP-Pipeline"
     clone_pinned "$PIPELINE_REPOSITORY" "$PIPELINE_COMMIT" "$PIPELINE_SOURCE_DIR_INPUT"
 fi
 PIPELINE_SOURCE_DIR="$(cd "$PIPELINE_SOURCE_DIR_INPUT" && pwd -P)"
