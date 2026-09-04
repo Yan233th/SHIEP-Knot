@@ -1,5 +1,6 @@
 package io.github.yan233th.shiepknot.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -16,10 +17,11 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -249,11 +251,11 @@ fun LogsPage(
         }
 
         if (showReturnToBottom) {
-            TextButton(
+            Button(
                 onClick = {
                     followBottom = true
-                    val data = lines ?: return@TextButton
-                    if (data.isEmpty()) return@TextButton
+                    val data = lines ?: return@Button
+                    if (data.isEmpty()) return@Button
                     coroutineScope.launch {
                         automaticScroll = true
                         try {
@@ -265,10 +267,18 @@ fun LogsPage(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 4.dp, bottom = 4.dp),
-                colors = ButtonDefaults.textButtonColors(
+                    .padding(end = 8.dp, bottom = 8.dp),
+                shape = RoundedCornerShape(ShiepDimens.controlRadius),
+                border = BorderStroke(ShiepDimens.stroke, LogPanelColors.border),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LogPanelColors.chip,
                     contentColor = LogPanelColors.accent,
                 ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(stringResource(R.string.back_to_bottom))
             }

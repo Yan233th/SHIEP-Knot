@@ -141,6 +141,8 @@ Do not use a custom font file unless there is a concrete product need.
   and typeface information,
   sampled once when the panel is first composed (not on each log line).
   It is static and omits session state and low-value diagnostic detail.
+- **Jump to bottom** keeps that copy. It is an opaque terminal chip (fill + hairline),
+  not a transparent text button sitting on the log stream.
 
 ---
 

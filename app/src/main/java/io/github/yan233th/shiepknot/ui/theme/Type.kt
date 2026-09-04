@@ -112,6 +112,8 @@ object LogPanelColors {
     val text = Color(0xFFD7E2DE)
     val border = Color(0xFF2A3230)
     val accent = Color(0xFF8EDBC8)
+    /** Opaque plate for overlays (e.g. jump-to-bottom) so log glyphs cannot show through. */
+    val chip = Color(0xFF1E2825)
 
     fun background(darkTheme: Boolean): Color =
         if (darkTheme) Color(0xFF151A18) else Color(0xFF17201D)
