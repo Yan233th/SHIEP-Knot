@@ -2,6 +2,7 @@ package io.github.yan233th.shiepknot.vpn
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.DataInputStream
@@ -12,8 +13,8 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 class SocksSplitProxyTest {
@@ -142,20 +143,13 @@ class SocksSplitProxyTest {
     }
 
     @Test
-    fun udpAssociateDirectRoundTrip() {
-        // Echo UDP server on loopback.
+    fun udpAssociationSurvivesSilentControlPastHandshakeTimeout() {
         DatagramSocket(0, InetAddress.getByName("127.0.0.1")).use { echo ->
-            val executor = Executors.newSingleThreadExecutor()
-            executor.execute {
-                val buffer = ByteArray(2048)
-                val packet = DatagramPacket(buffer, buffer.size)
-                echo.receive(packet)
-                echo.send(DatagramPacket(packet.data, packet.offset, packet.length, packet.socketAddress))
-            }
-
+            echo.soTimeout = 3_000
             SocksSplitProxy(pipelineSocksPort = 1).use { proxy ->
                 // pipeline port unused for pure UDP associate path
                 Socket("127.0.0.1", proxy.port).use { control ->
+                    control.soTimeout = 3_000
                     val input = DataInputStream(control.getInputStream())
                     val output = DataOutputStream(control.getOutputStream())
                     output.write(byteArrayOf(0x05, 0x01, 0x00))
@@ -184,26 +178,26 @@ class SocksSplitProxyTest {
                         )
                         val payload = "ping".toByteArray()
                         val framed = header + payload
-                        clientUdp.send(
-                            DatagramPacket(
-                                framed,
-                                framed.size,
-                                InetSocketAddress("127.0.0.1", bindPort),
-                            ),
-                        )
-                        val replyBuffer = ByteArray(2048)
-                        val reply = DatagramPacket(replyBuffer, replyBuffer.size)
-                        clientUdp.soTimeout = 3000
-                        clientUdp.receive(reply)
-                        // SOCKS UDP header + payload
-                        assertTrue(reply.length > 10)
-                        val body = reply.data.copyOfRange(reply.offset + 10, reply.offset + reply.length)
-                        assertArrayEquals(payload, body)
+                        clientUdp.soTimeout = 3_000
+                        val relay = InetSocketAddress("127.0.0.1", bindPort)
+                        fun assertRoundTrip() {
+                            clientUdp.send(DatagramPacket(framed, framed.size, relay))
+                            val packet = DatagramPacket(ByteArray(2048), 2048)
+                            echo.receive(packet)
+                            echo.send(packet)
+                            val reply = DatagramPacket(ByteArray(2048), 2048)
+                            clientUdp.receive(reply)
+                            assertTrue(reply.length > 10)
+                            assertArrayEquals(payload, reply.data.copyOfRange(10, reply.length))
+                        }
+                        assertRoundTrip()
+                        // The peer must stay connected beyond its 10 s handshake deadline.
+                        control.soTimeout = 12_000
+                        assertThrows(SocketTimeoutException::class.java) { input.read() }
+                        assertRoundTrip()
                     }
                 }
             }
-            executor.shutdownNow()
-            executor.awaitTermination(1, TimeUnit.SECONDS)
         }
     }
 

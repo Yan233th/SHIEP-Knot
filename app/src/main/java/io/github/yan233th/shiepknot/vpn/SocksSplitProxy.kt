@@ -224,6 +224,8 @@ class SocksSplitProxy(
             val replyAtyp = if (bind.address is Inet6Address) ATYP_IPV6 else ATYP_IPV4
             writeReply(output, REP_SUCCEEDED, replyAtyp, bind.address.address, bind.port)
 
+            // A silent TCP control channel keeps the association alive until EOF.
+            client.soTimeout = 0
             val watcher = submitWorker {
                 runCatching {
                     while (client.getInputStream().read() >= 0) {
