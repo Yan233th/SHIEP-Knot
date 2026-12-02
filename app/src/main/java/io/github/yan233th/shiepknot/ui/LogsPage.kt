@@ -96,14 +96,7 @@ fun LogsPage(
     }
 
     val showReturnToBottom by remember {
-        derivedStateOf {
-            val data = lines
-            !empty &&
-                data != null &&
-                data.isNotEmpty() &&
-                !followBottom &&
-                (listState.canScrollForward || listState.firstVisibleItemIndex < data.lastIndex)
-        }
+        derivedStateOf { !followBottom && listState.canScrollForward }
     }
 
     val logContentWidthPx = remember(lines, logTextStyle, textMeasurer) {
@@ -250,7 +243,7 @@ fun LogsPage(
             }
         }
 
-        if (showReturnToBottom) {
+        if (!empty && showReturnToBottom) {
             Button(
                 onClick = {
                     followBottom = true
