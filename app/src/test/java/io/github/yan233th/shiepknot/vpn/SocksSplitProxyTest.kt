@@ -143,6 +143,56 @@ class SocksSplitProxyTest {
     }
 
     @Test
+    fun clientCanReadReplyAfterEndingItsUpload() = withConnectedPeers { client, upstream ->
+        assertHalfClosePreservesReply(client, upstream)
+    }
+
+    @Test
+    fun clientCanFinishUploadAfterPipelineEndsItsReply() = withConnectedPeers { client, upstream ->
+        assertHalfClosePreservesReply(upstream, client)
+    }
+
+    private fun assertHalfClosePreservesReply(first: Socket, second: Socket) {
+        val request = "request".toByteArray()
+        val response = "response after EOF".toByteArray()
+        first.getOutputStream().write(request)
+        first.shutdownOutput()
+        assertArrayEquals(request, second.getInputStream().readBytes())
+        second.getOutputStream().write(response)
+        second.shutdownOutput()
+        assertArrayEquals(response, first.getInputStream().readBytes())
+    }
+
+    private fun withConnectedPeers(check: (Socket, Socket) -> Unit) {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        val greeting = byteArrayOf(5, 1, 0)
+        val noAuth = byteArrayOf(5, 0)
+        val connect = byteArrayOf(5, 1, 0, 1, 1, 2, 3, 4, 0, 80)
+        val success = byteArrayOf(5, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+        ServerSocket(0, 1, loopback).use { listener ->
+            listener.soTimeout = 3_000
+            SocksSplitProxy(listener.localPort).use { proxy ->
+                Socket(loopback, proxy.port).use { client ->
+                    client.soTimeout = 3_000
+                    client.getOutputStream().write(greeting)
+                    assertArrayEquals(noAuth, client.getInputStream().readNBytes(noAuth.size))
+                    client.getOutputStream().write(connect)
+                    listener.accept().use { upstream ->
+                        upstream.soTimeout = 3_000
+                        val input = upstream.getInputStream()
+                        assertArrayEquals(greeting, input.readNBytes(greeting.size))
+                        upstream.getOutputStream().write(noAuth)
+                        assertArrayEquals(connect, input.readNBytes(connect.size))
+                        upstream.getOutputStream().write(success)
+                        assertArrayEquals(success, client.getInputStream().readNBytes(success.size))
+                        check(client, upstream)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun udpAssociationSurvivesSilentControlPastHandshakeTimeout() {
         DatagramSocket(0, InetAddress.getByName("127.0.0.1")).use { echo ->
             echo.soTimeout = 3_000

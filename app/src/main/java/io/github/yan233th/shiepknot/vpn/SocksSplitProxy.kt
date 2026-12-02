@@ -157,6 +157,7 @@ class SocksSplitProxy(
         val target = readAddress(input, atyp)
         val port = readPort(input)
         val upstream = track(Socket())
+        var replyStarted = false
         try {
             upstream.tcpNoDelay = true
             upstream.connect(InetSocketAddress(LOOPBACK, pipelineSocksPort), UPSTREAM_CONNECT_TIMEOUT_MILLIS)
@@ -180,6 +181,7 @@ class SocksSplitProxy(
             val replyAtyp = replyHeader[3]
             val bound = readAddress(upIn, replyAtyp)
             val boundPort = readPort(upIn)
+            replyStarted = true
             output.write(replyHeader)
             writeAddress(output, replyAtyp, bound)
             writePort(output, boundPort)
@@ -187,18 +189,15 @@ class SocksSplitProxy(
             if (replyHeader[1] != REP_SUCCEEDED) return
 
             client.soTimeout = 0
-            upstream.soTimeout = 0
-            val reverse = submitWorker { pump(upIn, output) } ?: return
+            val reverse = submitWorker { relayHalf(upstream, client) } ?: return
+            relayHalf(client, upstream)
             try {
-                pump(input, upOut)
-            } finally {
-                runCatching { client.shutdownOutput() }
-                runCatching { upstream.shutdownOutput() }
-                reverse.cancel(true)
-                runCatching { reverse.get(1, TimeUnit.SECONDS) }
+                reverse.get()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
             }
-        } catch (_: Exception) {
-            runCatching { writeReply(output, REP_GENERAL_FAILURE, ATYP_IPV4, ZERO_IPV4, 0) }
+        } catch (_: IOException) {
+            if (!replyStarted) writeReply(output, REP_GENERAL_FAILURE, ATYP_IPV4, ZERO_IPV4, 0)
         } finally {
             untrack(upstream)
             runCatching { upstream.close() }
@@ -435,13 +434,14 @@ class SocksSplitProxy(
             output.flush()
         }
 
-        fun pump(input: InputStream, output: OutputStream) {
-            // Do not flush per read: that turns every chunk into a syscall on the
-            // localhost hop to Pipeline. Handshake paths flush explicitly.
+        private fun relayHalf(source: Socket, destination: Socket) {
             try {
-                input.copyTo(output, TCP_BUFFER_SIZE)
+                source.getInputStream().copyTo(destination.getOutputStream(), TCP_BUFFER_SIZE)
+                destination.shutdownOutput()
             } catch (_: IOException) {
-                // Peer closed or session torn down.
+                // A broken connection must wake the worker serving the other direction.
+                runCatching { source.close() }
+                runCatching { destination.close() }
             }
         }
 
