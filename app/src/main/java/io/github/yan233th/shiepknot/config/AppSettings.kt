@@ -1,28 +1,38 @@
 package io.github.yan233th.shiepknot.config
 
 import android.content.Context
+import android.content.SharedPreferences
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 
-/** Non-secret preferences plus Keystore-backed password. */
-class AppSettings(context: Context) {
-    private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val passwordStore = SecurePasswordStore(appContext)
+class AppSettings internal constructor(
+    private val credentials: SharedPreferences,
+    private val legacySettings: SharedPreferences,
+    private val passwordStore: SecurePasswordStore,
+) {
+    constructor(context: Context) : this(
+        context.getSharedPreferences("shiepknot_secure_password", Context.MODE_PRIVATE),
+        context.getSharedPreferences("shiepknot_settings", Context.MODE_PRIVATE),
+        SecurePasswordStore(),
+    )
 
     fun load(): ConnectionConfig {
+        val record = credentials.all
+        // Older releases stored only the password here. Their identity is read
+        // from the old preferences until the next successful save.
+        val identity = if (KEY_SERVER in record) record else legacySettings.all
         return ConnectionConfig(
-            server = prefs.getString(KEY_SERVER, "").orEmpty(),
-            username = prefs.getString(KEY_USERNAME, "").orEmpty(),
-            password = runCatching { passwordStore.load() }.getOrDefault(""),
+            server = identity[KEY_SERVER] as? String ?: "",
+            username = identity[KEY_USERNAME] as? String ?: "",
+            password = passwordStore.load(record),
         )
     }
 
     fun save(config: ConnectionConfig) {
-        prefs.edit()
+        val editor = credentials.edit()
             .putString(KEY_SERVER, config.server)
             .putString(KEY_USERNAME, config.username)
-            .apply()
-        passwordStore.save(config.password)
+        passwordStore.writeTo(editor, config.password)
+        editor.apply()
     }
 
     fun hasCompleteConfig(): Boolean {
@@ -33,7 +43,6 @@ class AppSettings(context: Context) {
     }
 
     private companion object {
-        const val PREFS_NAME = "shiepknot_settings"
         const val KEY_SERVER = "server"
         const val KEY_USERNAME = "username"
     }
