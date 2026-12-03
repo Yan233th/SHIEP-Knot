@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,9 +46,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
@@ -59,7 +63,7 @@ private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 private val numericDate = DateTimeFormatter.ofPattern("M/d", Locale.ENGLISH)
-private const val gutterFraction = 0.1f
+private const val gutterFraction = 0.08f
 
 @Composable
 internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek: (Long?) -> Unit) {
@@ -118,32 +122,44 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
 
 @Composable
 private fun PeriodGrid() {
-    val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
+    val singleDigit = TextStyle(
+        fontFamily = remember { FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)) },
+        fontSize = 24.sp,
+        textGeometricTransform = TextGeometricTransform(scaleX = 1.05f),
+    )
+    val doubleDigit = singleDigit.copy(fontSize = 20.sp)
+    val time = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp, fontWeight = FontWeight.Normal)
+    val endInk = colors.onSurfaceVariant.copy(alpha = 0.82f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gutter = maxWidth * gutterFraction
         val count = bellSchedule.size
         val density = LocalDensity.current
-        val minRowPx = with(density) {
-            type.labelMedium.lineHeight.roundToPx() + 2 * type.labelSmall.lineHeight.roundToPx()
-        }
         val window = LocalWindowInfo.current.containerSize
         val aspect = window.height.toFloat() / window.width.coerceAtLeast(1)
         val totalPx = timetableHeightPx(aspect, constraints.maxHeight, count,
             shortSidePx = minOf(window.width, window.height))
         fun boundary(row: Int) = totalPx * row / count
-        val timeWidth = rememberTextMeasurer().measure("00:00", style = type.labelSmall).size.width
+        val measurer = rememberTextMeasurer()
+        val singleDigitSize = measurer.measure("0", style = singleDigit).size
+        val doubleDigitWidth = measurer.measure("10", style = doubleDigit).size.width
+        val timeSize = measurer.measure("00:00", style = time).size
+        val insetPx = with(density) { 4.dp.roundToPx() }
+        val stackHeight = singleDigitSize.height + 2 * timeSize.height
+        val stackWidth = maxOf(timeSize.width, singleDigitSize.width, doubleDigitWidth)
         val labelScale = minOf(
             1f,
-            (totalPx / count - 2).coerceAtLeast(1).toFloat() / minRowPx.coerceAtLeast(1),
-            (with(density) { gutter.toPx() } - 2f).coerceAtLeast(1f) / timeWidth.coerceAtLeast(1),
+            (totalPx / count - insetPx).coerceAtLeast(1).toFloat() / stackHeight,
+            (with(density) { gutter.toPx() } - insetPx).coerceAtLeast(1f) / stackWidth,
         )
         fun fitLabel(style: TextStyle): TextStyle = if (labelScale == 1f) style else with(density) {
-            style.copy(fontSize = (style.fontSize.toPx() * labelScale).toSp(),
-                lineHeight = (style.lineHeight.toPx() * labelScale).toSp())
+            style.copy(fontSize = (style.fontSize.toPx() * labelScale).toSp())
         }
-        val numberStyle = fitLabel(type.labelMedium)
-        val timeStyle = fitLabel(type.labelSmall)
+        val singleDigitStyle = fitLabel(singleDigit)
+        val doubleDigitStyle = fitLabel(doubleDigit)
+        val timeStyle = fitLabel(time)
+        // Reserve the same number slot in every row so both times line up across periods.
+        val numberSlotHeight = with(density) { measurer.measure("0", style = singleDigitStyle).size.height.toDp() }
 
         Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.matchParentSize().padding(start = gutter).drawWithCache {
@@ -169,9 +185,12 @@ private fun PeriodGrid() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(number.toString(), style = numberStyle)
-                        Text(period.start, style = timeStyle, color = colors.onSurfaceVariant)
-                        Text(period.end, style = timeStyle, color = colors.onSurfaceVariant)
+                        Text(period.start, style = timeStyle, color = colors.onSurface, maxLines = 1)
+                        Box(Modifier.height(numberSlotHeight), contentAlignment = Alignment.Center) {
+                            Text(number.toString(), style = if (number < 10) singleDigitStyle else doubleDigitStyle,
+                                color = colors.onSurface, maxLines = 1)
+                        }
+                        Text(period.end, style = timeStyle, color = endInk, maxLines = 1)
                     }
                 }
             }
