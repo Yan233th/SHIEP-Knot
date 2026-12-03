@@ -9,7 +9,7 @@ Implementation lives mainly under:
 - `app/.../ui/theme/Type.kt` — type scale, log mono metrics, log panel colors
 - `app/.../ui/Chrome.kt` — stroke-first dimens, `FramedPanel`, `IconWell`
 - `app/.../ui/ShiepKnotApp.kt` — shell (top bar, bottom bar, destination host)
-- `app/.../ui/HomePage.kt` / `LogsPage.kt` / `SettingsPage.kt` — pages
+- `app/.../ui/HomePage.kt` / `SchedulePage.kt` / `LogsPage.kt` / `SettingsPage.kt` — pages
 - `app/.../ui/log/AnsiLog.kt` — Pipeline log coloring
 
 ---
@@ -30,11 +30,12 @@ Implementation lives mainly under:
 
 ## Information architecture
 
-Three peer destinations (bottom navigation):
+Four peer destinations (bottom navigation):
 
 | Tab | Role |
 |-----|------|
 | **Home** | Tunnel start/stop, status, shortcut grid |
+| **Schedule** | Monday–Sunday week view |
 | **Logs** | Session output (in-memory rolling buffer) |
 | **Settings** | Credentials and essentials |
 

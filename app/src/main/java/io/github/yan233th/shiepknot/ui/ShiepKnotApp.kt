@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,6 +51,7 @@ private val DestinationEasing = FastOutSlowInEasing
 
 enum class MainDestination {
     HOME,
+    SCHEDULE,
     LOGS,
     SETTINGS,
 }
@@ -59,6 +64,7 @@ private data class NavItem(
 
 private val NavItems = listOf(
     NavItem(MainDestination.HOME, Icons.Outlined.Home, R.string.nav_home),
+    NavItem(MainDestination.SCHEDULE, Icons.Outlined.DateRange, R.string.nav_schedule),
     NavItem(MainDestination.LOGS, Icons.AutoMirrored.Outlined.Subject, R.string.nav_logs),
     NavItem(MainDestination.SETTINGS, Icons.Outlined.Settings, R.string.nav_settings),
 )
@@ -74,6 +80,7 @@ fun ShiepKnotApp(
 ) {
     val colors = MaterialTheme.colorScheme
     val terminalBg = LogPanelColors.background(isSystemInDarkTheme())
+    var scheduleMonday by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // One transition drives page content and nav chrome so they cannot drift.
     val transition = updateTransition(targetState = destination, label = "main-destination")
@@ -147,6 +154,7 @@ fun ShiepKnotApp(
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
                 )
+                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleMonday) { scheduleMonday = it }
                 MainDestination.LOGS -> LogsPage(
                     snapshot = snapshot,
                     contentPadding = innerPadding,

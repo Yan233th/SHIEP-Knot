@@ -15,9 +15,10 @@ Do not reintroduce `ec-android` or `io.github.yan233.ecandroid` names.
 
 ## Product
 
-Navigation: Home / Logs / Settings.
+Navigation: Home / Schedule / Logs / Settings.
 
 - Home: VPN control + real campus shortcuts (E上电 app; ehall / jw / energy web).
+- Schedule: week view.
 - Logs: full-bleed session/Pipeline output.
 - Settings: credentials (password in Keystore).
 

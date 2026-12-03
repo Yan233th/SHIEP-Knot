@@ -3,6 +3,12 @@
     <string name="app_name">SHIEP Knot</string>
 
     <string name="nav_home">Home</string>
+    <string name="nav_schedule">Schedule</string>
+    <string name="schedule_previous">Previous week</string>
+    <string name="schedule_next">Next week</string>
+    <string name="schedule_this_week">This week</string>
+    <string name="schedule_today">Today</string>
+    <string name="schedule_range">%1$s – %2$s</string>
     <string name="nav_logs">Logs</string>
     <string name="nav_settings">Settings</string>
 
