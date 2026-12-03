@@ -45,8 +45,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.bellSchedule
@@ -59,6 +59,7 @@ private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 private val numericDate = DateTimeFormatter.ofPattern("M/d", Locale.ENGLISH)
+private const val gutterFraction = 0.1f
 
 @Composable
 internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek: (Long?) -> Unit) {
@@ -68,7 +69,6 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
     val end = start.plusDays(6)
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
-    val periodGutter = with(LocalDensity.current) { type.labelSmall.fontSize.toDp() * 3.5f + 4.dp }
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -94,7 +94,7 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
         }
         val todayLabel = stringResource(R.string.schedule_today)
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-            Spacer(Modifier.width(periodGutter))
+            Spacer(Modifier.fillMaxWidth(gutterFraction))
             repeat(7) { index ->
                 val day = start.plusDays(index.toLong())
                 val isToday = day == today
@@ -112,15 +112,16 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                 }
             }
         }
-        PeriodGrid(periodGutter)
+        PeriodGrid()
     }
 }
 
 @Composable
-private fun PeriodGrid(gutter: Dp) {
+private fun PeriodGrid() {
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val gutter = maxWidth * gutterFraction
         val count = bellSchedule.size
         val density = LocalDensity.current
         val minRowPx = with(density) {
@@ -128,10 +129,15 @@ private fun PeriodGrid(gutter: Dp) {
         }
         val window = LocalWindowInfo.current.containerSize
         val aspect = window.height.toFloat() / window.width.coerceAtLeast(1)
-        val totalPx = timetableHeightPx(aspect, constraints.maxHeight, count, minRowPx)
+        val totalPx = timetableHeightPx(aspect, constraints.maxHeight, count,
+            shortSidePx = minOf(window.width, window.height))
         fun boundary(row: Int) = totalPx * row / count
-        // On short viewports the three gutter lines must still fit a single period.
-        val labelScale = ((totalPx / count - 2).coerceAtLeast(1).toFloat() / minRowPx).coerceAtMost(1f)
+        val timeWidth = rememberTextMeasurer().measure("00:00", style = type.labelSmall).size.width
+        val labelScale = minOf(
+            1f,
+            (totalPx / count - 2).coerceAtLeast(1).toFloat() / minRowPx.coerceAtLeast(1),
+            (with(density) { gutter.toPx() } - 2f).coerceAtLeast(1f) / timeWidth.coerceAtLeast(1),
+        )
         fun fitLabel(style: TextStyle): TextStyle = if (labelScale == 1f) style else with(density) {
             style.copy(fontSize = (style.fontSize.toPx() * labelScale).toSp(),
                 lineHeight = (style.lineHeight.toPx() * labelScale).toSp())

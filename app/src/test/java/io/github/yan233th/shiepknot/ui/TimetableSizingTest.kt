@@ -7,7 +7,7 @@ import org.junit.Test
 class TimetableSizingTest {
     @Test fun fitsDaytimeOnShortScreensAndShowsMoreOnTallScreens() {
         fun visible(width: Int, height: Int, viewport: Int): Double {
-            val grid = timetableHeightPx(height.toFloat() / width, viewport, 13, 110)
+            val grid = timetableHeightPx(height.toFloat() / width, viewport, 13, minOf(width, height))
             return viewport * 13.0 / grid
         }
         val shortScreen = visible(1080, 1920, 1392)
@@ -18,7 +18,8 @@ class TimetableSizingTest {
         assertEquals(12.5, visible(1440, 3168, 2464), 0.01)
     }
 
-    @Test fun preservesTimeLabelHeightInSmallWindows() {
-        assertEquals(13 * 110, timetableHeightPx(1f, 500, 13, 110))
+    @Test fun compactWindowRowsScaleWithWindowDimensions() {
+        assertEquals(13 * 110, timetableHeightPx(1f, 500, 13, 1100))
+        assertEquals(13 * 220, timetableHeightPx(1f, 1000, 13, 2200))
     }
 }
