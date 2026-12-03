@@ -6,29 +6,24 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -47,6 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.bellSchedule
@@ -58,6 +57,7 @@ import java.util.Locale
 private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
+private val numericDate = DateTimeFormatter.ofPattern("M/d", Locale.ENGLISH)
 
 @Composable
 internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek: (Long?) -> Unit) {
@@ -65,84 +65,96 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
     val thisMonday = today.weekStart()
     val start = selectedMonday?.let(LocalDate::ofEpochDay) ?: thisMonday
     val end = start.plusDays(6)
-    val density = LocalDensity.current
     val type = MaterialTheme.typography
-    val periodGutter = with(density) { type.labelSmall.fontSize.toDp() * 3.5f + 4.dp }
-    val periodHeight = with(density) {
-        type.labelMedium.lineHeight.toDp() + type.labelSmall.lineHeight.toDp() * 2 + 8.dp
-    }
+    val colors = MaterialTheme.colorScheme
+    val periodGutter = with(LocalDensity.current) { type.labelSmall.fontSize.toDp() * 3.5f + 4.dp }
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
-        DestinationHeader(stringResource(R.string.nav_schedule))
-        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.schedule_range,
-                        start.format(if (start.year == end.year) monthDay else fullDate),
-                        end.format(fullDate)),
-                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                )
-                TextButton(onClick = { onWeek(null) }, enabled = start != thisMonday) {
-                    Text(stringResource(R.string.schedule_this_week))
-                }
-                IconButton(onClick = { select(start.minusWeeks(1)) }) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
-                }
-                IconButton(onClick = { select(start.plusWeeks(1)) }) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
+        Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.schedule_range,
+                    start.format(if (start.year == end.year) monthDay else fullDate),
+                    end.format(fullDate)),
+                modifier = Modifier.weight(1f), style = type.titleMedium,
+            )
+            if (start != thisMonday) {
+                TextButton(onClick = { onWeek(null) }) { Text(stringResource(R.string.schedule_this_week)) }
+            }
+            IconButton(onClick = { select(start.minusWeeks(1)) }) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
+            }
+            IconButton(onClick = { select(start.plusWeeks(1)) }) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
+            }
+        }
+        val todayLabel = stringResource(R.string.schedule_today)
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            Spacer(Modifier.width(periodGutter))
+            repeat(7) { index ->
+                val day = start.plusDays(index.toLong())
+                val isToday = day == today
+                val ink = if (isToday) colors.primary else colors.onSurfaceVariant
+                val weight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                Column(
+                    Modifier.weight(1f).clearAndSetSemantics {
+                        contentDescription = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                        if (isToday) stateDescription = todayLabel
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(day.format(weekday), style = type.labelMedium, color = ink, fontWeight = weight)
+                    Text(day.format(numericDate), style = type.labelSmall, color = ink, fontWeight = weight)
                 }
             }
-            FramedPanel {
-                Column {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Spacer(Modifier.width(periodGutter))
-                        repeat(7) { index ->
-                            val day = start.plusDays(index.toLong())
-                            val isToday = day == today
-                            val todayLabel = stringResource(R.string.schedule_today)
-                            Column(
-                                Modifier.weight(1f).clearAndSetSemantics {
-                                    contentDescription = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
-                                    if (isToday) stateDescription = todayLabel
-                                },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(day.format(weekday), style = MaterialTheme.typography.labelSmall)
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                ) {
-                                    Box(Modifier.sizeIn(minWidth = 32.dp, minHeight = 32.dp), contentAlignment = Alignment.Center) {
-                                        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall)
-                                    }
-                                }
-                            }
-                        }
+        }
+        PeriodGrid(periodGutter)
+    }
+}
+
+@Composable
+private fun PeriodGrid(gutter: Dp) {
+    val type = MaterialTheme.typography
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val count = bellSchedule.size
+        val density = LocalDensity.current
+        val minRowPx = with(density) {
+            type.labelMedium.lineHeight.roundToPx() + 2 * type.labelSmall.lineHeight.roundToPx()
+        }
+        val totalPx = maxOf(constraints.maxHeight, count * minRowPx)
+        fun boundary(row: Int) = totalPx * row / count
+
+        Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.matchParentSize().padding(start = gutter).drawWithCache {
+                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                onDrawBehind {
+                    for (column in 1 until 7) {
+                        val x = size.width * column / 7
+                        drawLine(colors.outlineVariant, Offset(x, 0f), Offset(x, size.height), pathEffect = dash)
                     }
-                    HorizontalDivider()
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        bellSchedule.forEachIndexed { index, period ->
-                            val number = index + 1
-                            val label = stringResource(R.string.schedule_period, number, period.start, period.end)
-                            Row(Modifier.fillMaxWidth().height(periodHeight)) {
-                                Column(
-                                    Modifier.width(periodGutter).fillMaxHeight().clearAndSetSemantics {
-                                        contentDescription = label
-                                    },
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
-                                ) {
-                                    Text(number.toString(), style = MaterialTheme.typography.labelMedium)
-                                    Text(period.start, style = MaterialTheme.typography.labelSmall)
-                                    Text(period.end, style = MaterialTheme.typography.labelSmall)
-                                }
-                                repeat(7) {
-                                    Box(Modifier.weight(1f).fillMaxHeight()) { VerticalDivider() }
-                                }
-                            }
-                            if (index < bellSchedule.lastIndex) HorizontalDivider()
-                        }
+                    for (row in 1 until count) {
+                        val y = boundary(row).toFloat()
+                        drawLine(colors.outlineVariant, Offset(0f, y), Offset(size.width, y), pathEffect = dash)
+                    }
+                }
+            })
+            Column {
+                bellSchedule.forEachIndexed { index, period ->
+                    val number = index + 1
+                    val label = stringResource(R.string.schedule_period, number, period.start, period.end)
+                    val rowHeight = with(density) { (boundary(number) - boundary(index)).toDp() }
+                    Column(
+                        Modifier.width(gutter).height(rowHeight).clearAndSetSemantics { contentDescription = label },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(number.toString(), style = type.labelMedium)
+                        Text(period.start, style = type.labelSmall, color = colors.onSurfaceVariant)
+                        Text(period.end, style = type.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
             }
