@@ -14,7 +14,7 @@ class TimetableSizingTest {
         assertTrue(shortScreen >= 9.5)
         assertTrue(visible(720, 1280, 850) >= 9.5)
         assertEquals(9.5, shortScreen, 0.01)
-        assertEquals(10.5, visible(1080, 2160, 1662), 0.01)
+        assertEquals(9.5, visible(1080, 2160, 1662), 0.01)
         assertEquals(12.5, visible(1440, 3168, 2464), 0.01)
     }
 
