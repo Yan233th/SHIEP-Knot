@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "academicYear": "2024-2025",
+  "source": "https://xxgk.shiep.edu.cn/_upload/article/files/b2/42/5b8bd49a45f5bcf45bd106ac7fd0/abb07928-f15a-4645-ae8d-7c6a3a8b11dc.pdf",
+  "terms": [
+    {
+      "number": 1,
+      "week1Monday": "2024-09-02",
+      "endDate": "2025-01-10",
+      "week0StartDate": "2024-08-30"
+    },
+    {
+      "number": 2,
+      "week1Monday": "2025-02-17",
+      "endDate": "2025-06-27",
+      "week0StartDate": "2025-02-14"
+    }
+  ],
+  "periods": [
+    {
+      "number": 1,
+      "start": "08:20",
+      "end": "09:05"
+    },
+    {
+      "number": 2,
+      "start": "09:10",
+      "end": "09:55"
+    },
+    {
+      "number": 3,
+      "start": "10:10",
+      "end": "10:55"
+    },
+    {
+      "number": 4,
+      "start": "11:00",
+      "end": "11:45"
+    },
+    {
+      "number": 5,
+      "start": "11:50",
+      "end": "12:30"
+    },
+    {
+      "number": 6,
+      "start": "13:20",
+      "end": "14:05"
+    },
+    {
+      "number": 7,
+      "start": "14:10",
+      "end": "14:55"
+    },
+    {
+      "number": 8,
+      "start": "15:10",
+      "end": "15:55"
+    },
+    {
+      "number": 9,
+      "start": "16:00",
+      "end": "16:45"
+    },
+    {
+      "number": 10,
+      "start": "16:50",
+      "end": "17:30"
+    },
+    {
+      "number": 11,
+      "start": "18:15",
+      "end": "19:00"
+    },
+    {
+      "number": 12,
+      "start": "19:05",
+      "end": "19:50"
+    },
+    {
+      "number": 13,
+      "start": "19:55",
+      "end": "20:35"
+    }
+  ],
+  "events": [
+    {
+      "title": "中秋节",
+      "startDate": "2024-09-17",
+      "endDate": "2024-09-17"
+    },
+    {
+      "title": "国庆节",
+      "startDate": "2024-10-01",
+      "endDate": "2024-10-01"
+    },
+    {
+      "title": "建校73周年纪念日",
+      "startDate": "2024-10-15",
+      "endDate": "2024-10-15"
+    },
+    {
+      "title": "元旦",
+      "startDate": "2025-01-01",
+      "endDate": "2025-01-01"
+    },
+    {
+      "title": "春节",
+      "startDate": "2025-01-29",
+      "endDate": "2025-01-29"
+    },
+    {
+      "title": "清明节",
+      "startDate": "2025-04-04",
+      "endDate": "2025-04-04"
+    },
+    {
+      "title": "劳动节",
+      "startDate": "2025-05-01",
+      "endDate": "2025-05-01"
+    },
+    {
+      "title": "端午节",
+      "startDate": "2025-05-31",
+      "endDate": "2025-05-31"
+    }
+  ]
+}
