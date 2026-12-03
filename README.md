@@ -4,7 +4,7 @@ Run `python3 tools/sync.py` in this worktree to synchronize the [school calendar
 
 Each run reads the listing and resolves article links. A missing academic year or a changed attachment URL triggers a download. Use `python3 tools/sync.py --refresh` to reread attachments when the school edits an existing URL or the converter changes. Review the Git diff before committing. Years removed from the listing stay in the archive.
 
-The Pages root is `docs/`. Clients read `data/index.json`, then `data/<academicYear>/calendar.json`.
+The Pages root is `docs/`. Clients read `data/calendar/index.json`, then `data/calendar/<academicYear>.json`.
 
 - `terms` gives each term number, the first date shown in week zero, the Monday of week one, and the inclusive last date. Week numbers advance every Monday.
 - `periods` gives numbered periods and their local start and end times.

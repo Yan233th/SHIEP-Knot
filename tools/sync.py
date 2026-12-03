@@ -17,7 +17,7 @@ from xml.etree import ElementTree as ET
 
 
 CATALOG = "https://xxgk.shiep.edu.cn/502/list.htm"
-DATA = Path(__file__).resolve().parents[1] / "docs" / "data"
+CALENDARS = Path(__file__).resolve().parents[1] / "docs" / "data" / "calendar"
 DAY = timedelta(days=1)
 NUMERALS = "一 二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十".split()
 
@@ -257,7 +257,7 @@ def sync(refresh):
     pending = {}
     for year, listing in sorted(catalog.items()):
         url = attachment(listing)
-        path = DATA / year / "calendar.json"
+        path = CALENDARS / f"{year}.json"
         if not refresh and path.exists() and json.loads(path.read_text())["source"] == url:
             print(f"{year} current")
             continue
@@ -268,8 +268,8 @@ def sync(refresh):
     for path, data in pending.items():
         write_json(path, data)
         print(f"{data['academicYear']} converted")
-    years = sorted(p.parent.name for p in DATA.glob("????-????/calendar.json"))
-    write_json(DATA / "index.json", {"schemaVersion": 1, "academicYears": years})
+    years = sorted(p.stem for p in CALENDARS.glob("*.json") if re.fullmatch(r"\d{4}-\d{4}", p.stem))
+    write_json(CALENDARS / "index.json", {"schemaVersion": 1, "academicYears": years})
 
 
 if __name__ == "__main__":
