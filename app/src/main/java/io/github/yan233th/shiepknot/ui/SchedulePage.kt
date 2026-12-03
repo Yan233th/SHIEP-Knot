@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -55,8 +58,6 @@ import java.util.Locale
 private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
-private val periodGutter = 32.dp
-private const val draftPeriodCount = 12
 
 @Composable
 internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek: (Long?) -> Unit) {
@@ -64,6 +65,12 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
     val thisMonday = today.weekStart()
     val start = selectedMonday?.let(LocalDate::ofEpochDay) ?: thisMonday
     val end = start.plusDays(6)
+    val density = LocalDensity.current
+    val type = MaterialTheme.typography
+    val periodGutter = with(density) { type.labelSmall.fontSize.toDp() * 3.5f + 4.dp }
+    val periodHeight = with(density) {
+        type.labelMedium.lineHeight.toDp() + type.labelSmall.lineHeight.toDp() * 2 + 8.dp
+    }
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -115,23 +122,26 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                     }
                     HorizontalDivider()
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        for (period in 1..draftPeriodCount) {
-                            val label = stringResource(R.string.schedule_period, period)
-                            Row(Modifier.fillMaxWidth().height(52.dp)) {
-                                Box(Modifier.width(periodGutter).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        period.toString(),
-                                        modifier = Modifier.clearAndSetSemantics {
-                                            contentDescription = label
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
+                        bellSchedule.forEachIndexed { index, period ->
+                            val number = index + 1
+                            val label = stringResource(R.string.schedule_period, number, period.start, period.end)
+                            Row(Modifier.fillMaxWidth().height(periodHeight)) {
+                                Column(
+                                    Modifier.width(periodGutter).fillMaxHeight().clearAndSetSemantics {
+                                        contentDescription = label
+                                    },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Text(number.toString(), style = MaterialTheme.typography.labelMedium)
+                                    Text(period.start, style = MaterialTheme.typography.labelSmall)
+                                    Text(period.end, style = MaterialTheme.typography.labelSmall)
                                 }
                                 repeat(7) {
                                     Box(Modifier.weight(1f).fillMaxHeight()) { VerticalDivider() }
                                 }
                             }
-                            if (period < draftPeriodCount) HorizontalDivider()
+                            if (index < bellSchedule.lastIndex) HorizontalDivider()
                         }
                     }
                 }
