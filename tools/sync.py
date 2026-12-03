@@ -7,7 +7,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import unicodedata
 import zipfile
 from datetime import date, timedelta
 from html.parser import HTMLParser
@@ -19,7 +18,7 @@ from xml.etree import ElementTree as ET
 CATALOG = "https://xxgk.shiep.edu.cn/502/list.htm"
 CALENDARS = Path(__file__).resolve().parents[1] / "docs" / "data" / "calendar"
 DAY = timedelta(days=1)
-NUMERALS = "一 二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十".split()
+MONTHS = "一 二 三 四 五 六 七 八 九 十 十一 十二".split()
 
 
 def check(condition, message):
@@ -118,25 +117,9 @@ def read_terms(text, year):
     return terms
 
 
-def period_table(rows):
-    periods = []
-    for name, hours in rows:
-        number = len(periods) + 1
-        check(name == f"第{NUMERALS[number - 1]}节课", f"Unexpected period: {name}")
-        hours = re.sub(r"\s+", "", unicodedata.normalize("NFKC", hours))
-        match = re.fullmatch(r"(\d{1,2}:\d\d)[—–~-](\d{1,2}:\d\d)", hours)
-        check(match, f"Invalid bell times: {hours}")
-        start, end = (clock.zfill(5) for clock in match.groups())
-        check(all(re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", s) for s in (start, end))
-              and start < end and (not periods or periods[-1]["end"] <= start), hours)
-        periods.append({"number": number, "start": start, "end": end})
-    check(periods, "Missing period table")
-    return periods
-
-
 def day_matches(token, day):
     # The source prints the month in Chinese on the first visible day of a month.
-    return token in (str(day.day), NUMERALS[day.month - 1])
+    return token in (str(day.day), MONTHS[day.month - 1])
 
 
 def week_grid(term, rows):
@@ -194,8 +177,6 @@ def parse_xlsx(raw, year):
                 if num == "0":
                     events.extend(notes_events(cells[note_col + row], term))
         week_grid(term, rows)
-    period_rows = [(v, cells["V" + k[1:]]) for k, v in cells.items()
-                   if k.startswith("U") and v.endswith("节课")]
     # The winter vacation uses the same weekday columns below the term grid.
     labels = [int(k[1:]) for k, v in cells.items() if v == "寒假时间" and k.startswith("B")]
     check(labels, "Missing winter vacation grid")
@@ -212,14 +193,13 @@ def parse_xlsx(raw, year):
                 vacation.append(d)
     check(vacation, "Empty winter vacation grid")
     events.append(event("寒假", vacation[0], vacation[-1]))
-    return terms, period_table(period_rows), events
+    return terms, events
 
 
 def parse_pdf(raw, year):
     text = subprocess.run(["pdftotext", "-raw", "-", "-"], input=raw,
                           stdout=subprocess.PIPE, check=True).stdout.decode()
     terms = read_terms(text, year)
-    periods = period_table(re.findall(r"^(第\S+节课)\s+([^\n]+)$", text, re.M))
     notes = re.findall(r"^0 ([^*\n]+)(\*.*?)(?=^\d+ )", text, re.M | re.S)
     check(len(notes) == 2, "Unknown PDF calendar layout")
     grids = [{0: days.split()} for days, _ in notes]
@@ -237,7 +217,7 @@ def parse_pdf(raw, year):
     for term, grid, (_, note) in zip(terms, grids, notes):
         week_grid(term, grid)
         events.extend(notes_events(note, term))
-    return terms, periods, events
+    return terms, events
 
 
 def write_json(path, data):
@@ -262,9 +242,9 @@ def sync(refresh):
             print(f"{year} current")
             continue
         parser = parse_xlsx if urlsplit(url).path.endswith(".xlsx") else parse_pdf
-        terms, periods, events = parser(fetch(url), year)
+        terms, events = parser(fetch(url), year)
         pending[path] = {"schemaVersion": 1, "academicYear": year, "source": url, "terms": terms,
-                         "periods": periods, "events": sorted(events, key=lambda e: e["startDate"])}
+                         "events": sorted(events, key=lambda e: e["startDate"])}
     for path, data in pending.items():
         write_json(path, data)
         print(f"{data['academicYear']} converted")

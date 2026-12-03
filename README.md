@@ -6,7 +6,8 @@ Each run reads the listing and resolves article links. A missing academic year o
 
 The Pages root is `docs/`. Clients read `data/calendar/index.json`, then `data/calendar/<academicYear>.json`.
 
+All academic years share `data/periods.json`. Each entry maps a period number to its local start and end times.
+
 - `terms` gives each term number, the first date shown in week zero, the Monday of week one, and the inclusive last date. Week numbers advance every Monday.
-- `periods` gives numbered periods and their local start and end times.
 - `events` transcribes dated notes and explicitly printed vacation ranges. Both ends are inclusive. Timetable changes require separate evidence from a school notice.
 - `source` identifies the attachment used for that year's conversion.
