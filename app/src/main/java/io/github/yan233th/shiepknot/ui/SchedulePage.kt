@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -125,8 +126,18 @@ private fun PeriodGrid(gutter: Dp) {
         val minRowPx = with(density) {
             type.labelMedium.lineHeight.roundToPx() + 2 * type.labelSmall.lineHeight.roundToPx()
         }
-        val totalPx = maxOf(constraints.maxHeight, count * minRowPx)
+        val window = LocalWindowInfo.current.containerSize
+        val aspect = window.height.toFloat() / window.width.coerceAtLeast(1)
+        val totalPx = timetableHeightPx(aspect, constraints.maxHeight, count, minRowPx)
         fun boundary(row: Int) = totalPx * row / count
+        // On short viewports the three gutter lines must still fit a single period.
+        val labelScale = ((totalPx / count - 2).coerceAtLeast(1).toFloat() / minRowPx).coerceAtMost(1f)
+        fun fitLabel(style: TextStyle): TextStyle = if (labelScale == 1f) style else with(density) {
+            style.copy(fontSize = (style.fontSize.toPx() * labelScale).toSp(),
+                lineHeight = (style.lineHeight.toPx() * labelScale).toSp())
+        }
+        val numberStyle = fitLabel(type.labelMedium)
+        val timeStyle = fitLabel(type.labelSmall)
 
         Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.matchParentSize().padding(start = gutter).drawWithCache {
@@ -152,9 +163,9 @@ private fun PeriodGrid(gutter: Dp) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(number.toString(), style = type.labelMedium)
-                        Text(period.start, style = type.labelSmall, color = colors.onSurfaceVariant)
-                        Text(period.end, style = type.labelSmall, color = colors.onSurfaceVariant)
+                        Text(number.toString(), style = numberStyle)
+                        Text(period.start, style = timeStyle, color = colors.onSurfaceVariant)
+                        Text(period.end, style = timeStyle, color = colors.onSurfaceVariant)
                     }
                 }
             }
