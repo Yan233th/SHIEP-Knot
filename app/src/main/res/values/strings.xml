@@ -7,8 +7,10 @@
     <string name="schedule_previous">Previous week</string>
     <string name="schedule_next">Next week</string>
     <string name="schedule_current_week">Current Week</string>
-    <string name="schedule_unknown_week">Week ?</string>
+    <string name="schedule_current_week_range">Current Week is %1$s–%2$s</string>
+    <string name="schedule_week_summary">Week ? · %1$s</string>
     <string name="schedule_today">Today</string>
+    <string name="schedule_go_to_today">Go to today</string>
     <string name="schedule_period">Period %1$d, %2$s to %3$s</string>
     <string name="nav_logs">Logs</string>
     <string name="nav_settings">Settings</string>

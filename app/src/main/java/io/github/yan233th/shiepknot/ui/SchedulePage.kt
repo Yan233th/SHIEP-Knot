@@ -22,11 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -71,6 +72,7 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
     val start = selectedMonday?.let(LocalDate::ofEpochDay) ?: thisMonday
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
+    val secondaryInk = colors.onSurfaceVariant.copy(alpha = 0.75f)
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -80,17 +82,20 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
         ) {
             Column(Modifier.weight(1f)) {
                 Text(today.format(dateAndWeekday), style = type.titleMedium)
-                Text(stringResource(R.string.schedule_unknown_week), style = type.bodySmall,
+                val weekSummary = if (start == thisMonday) {
+                    stringResource(R.string.schedule_current_week)
+                } else {
+                    stringResource(R.string.schedule_current_week_range,
+                        thisMonday.format(numericDate), thisMonday.plusDays(6).format(numericDate))
+                }
+                Text(stringResource(R.string.schedule_week_summary, weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
-            }
-            if (start == thisMonday) {
-                Text(stringResource(R.string.schedule_current_week), style = type.labelMedium,
-                    color = colors.onSurfaceVariant)
-            } else {
-                TextButton(onClick = { onWeek(null) }) { Text(stringResource(R.string.schedule_current_week)) }
             }
             IconButton(onClick = { select(start.minusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
+            }
+            IconButton(onClick = { onWeek(null) }, enabled = start != thisMonday) {
+                Icon(Icons.Outlined.Today, stringResource(R.string.schedule_go_to_today))
             }
             IconButton(onClick = { select(start.plusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
@@ -102,7 +107,7 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
             repeat(7) { index ->
                 val day = start.plusDays(index.toLong())
                 val isToday = day == today
-                val ink = if (isToday) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.80f)
+                val ink = if (isToday) colors.onSurface else secondaryInk
                 val weight = if (isToday) FontWeight.Bold else FontWeight.Normal
                 Column(
                     Modifier.weight(1f).clearAndSetSemantics {
@@ -116,12 +121,12 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                 }
             }
         }
-        PeriodGrid()
+        PeriodGrid(secondaryInk)
     }
 }
 
 @Composable
-private fun PeriodGrid() {
+private fun PeriodGrid(secondaryInk: Color) {
     val colors = MaterialTheme.colorScheme
     val singleDigit = TextStyle(
         fontFamily = remember { FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)) },
@@ -130,7 +135,6 @@ private fun PeriodGrid() {
     )
     val doubleDigit = singleDigit.copy(fontSize = 22.sp)
     val time = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp, fontWeight = FontWeight.Normal)
-    val endInk = colors.onSurfaceVariant.copy(alpha = 0.82f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gutter = maxWidth * gutterFraction
         val count = bellSchedule.size
@@ -190,7 +194,7 @@ private fun PeriodGrid() {
                             Text(number.toString(), style = if (number < 10) singleDigitStyle else doubleDigitStyle,
                                 color = colors.onSurface, maxLines = 1)
                         }
-                        Text(period.end, style = timeStyle, color = endInk, maxLines = 1)
+                        Text(period.end, style = timeStyle, color = secondaryInk, maxLines = 1)
                     }
                 }
             }
