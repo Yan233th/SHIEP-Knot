@@ -59,8 +59,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
-private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
+private val dateAndWeekday = DateTimeFormatter.ofPattern("M/d/yy EEE", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 private val numericDate = DateTimeFormatter.ofPattern("M/d", Locale.ENGLISH)
 private const val gutterFraction = 0.08f
@@ -70,7 +69,6 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
     val today = rememberToday()
     val thisMonday = today.weekStart()
     val start = selectedMonday?.let(LocalDate::ofEpochDay) ?: thisMonday
-    val end = start.plusDays(6)
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
@@ -80,14 +78,16 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
             Modifier.fillMaxWidth().padding(start = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(R.string.schedule_range,
-                    start.format(if (start.year == end.year) monthDay else fullDate),
-                    end.format(fullDate)),
-                modifier = Modifier.weight(1f), style = type.titleMedium,
-            )
-            if (start != thisMonday) {
-                TextButton(onClick = { onWeek(null) }) { Text(stringResource(R.string.schedule_this_week)) }
+            Column(Modifier.weight(1f)) {
+                Text(today.format(dateAndWeekday), style = type.titleMedium)
+                Text(stringResource(R.string.schedule_unknown_week), style = type.bodySmall,
+                    color = colors.onSurfaceVariant)
+            }
+            if (start == thisMonday) {
+                Text(stringResource(R.string.schedule_current_week), style = type.labelMedium,
+                    color = colors.onSurfaceVariant)
+            } else {
+                TextButton(onClick = { onWeek(null) }) { Text(stringResource(R.string.schedule_current_week)) }
             }
             IconButton(onClick = { select(start.minusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
@@ -102,7 +102,7 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
             repeat(7) { index ->
                 val day = start.plusDays(index.toLong())
                 val isToday = day == today
-                val ink = if (isToday) colors.primary else colors.onSurfaceVariant
+                val ink = if (isToday) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.80f)
                 val weight = if (isToday) FontWeight.Bold else FontWeight.Normal
                 Column(
                     Modifier.weight(1f).clearAndSetSemantics {
@@ -128,7 +128,7 @@ private fun PeriodGrid() {
         fontSize = 24.sp,
         textGeometricTransform = TextGeometricTransform(scaleX = 1.05f),
     )
-    val doubleDigit = singleDigit.copy(fontSize = 20.sp)
+    val doubleDigit = singleDigit.copy(fontSize = 22.sp)
     val time = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp, fontWeight = FontWeight.Normal)
     val endInk = colors.onSurfaceVariant.copy(alpha = 0.82f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
