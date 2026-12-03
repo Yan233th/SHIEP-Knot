@@ -18,7 +18,7 @@ class CampusShortcutsTest {
         assertTrue(urls.contains(CampusShortcuts.JW_URL))
         assertTrue(urls.contains(CampusShortcuts.CAMPUS_HOST_URL))
         assertTrue(CampusShortcuts.EHALL_URL.startsWith("https://ehall."))
-        assertTrue(CampusShortcuts.JW_URL.startsWith("https://jw."))
+        assertEquals("https://jw.shiep.edu.cn/eams/index.action", CampusShortcuts.JW_URL)
         assertTrue(CampusShortcuts.CAMPUS_HOST_URL.startsWith("http://10.50.2.206"))
     }
 }

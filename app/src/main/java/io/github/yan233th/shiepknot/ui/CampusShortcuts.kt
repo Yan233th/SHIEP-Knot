@@ -34,7 +34,7 @@ data class CampusShortcut(
 object CampusShortcuts {
     const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
     const val EHALL_URL = "https://ehall.shiep.edu.cn/"
-    const val JW_URL = "https://jw.shiep.edu.cn/"
+    const val JW_URL = "https://jw.shiep.edu.cn/eams/index.action"
     const val CAMPUS_HOST_URL = "http://10.50.2.206/"
 
     val all: List<CampusShortcut> = listOf(
