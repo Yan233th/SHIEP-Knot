@@ -14,9 +14,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material.icons.outlined.Home
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -195,6 +198,11 @@ private fun AppNavigationBar(
                 .background(hairline),
         )
         NavigationBar(
+            modifier = Modifier
+                .background(barColor)
+                .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                .height(68.dp),
+            windowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = barColor,
             contentColor = contentColor,
             tonalElevation = 0.dp,
