@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +55,8 @@ import java.util.Locale
 private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
+private val periodGutter = 32.dp
+private const val draftPeriodCount = 12
 
 @Composable
 internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek: (Long?) -> Unit) {
@@ -60,26 +68,28 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
 
     Column(Modifier.fillMaxSize().padding(padding)) {
         DestinationHeader(stringResource(R.string.nav_schedule))
-        Box(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        ) {
-            FramedPanel(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.schedule_range,
-                                start.format(if (start.year == end.year) monthDay else fullDate),
-                                end.format(fullDate)),
-                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                        )
-                        IconButton(onClick = { select(start.minusWeeks(1)) }) {
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
-                        }
-                        IconButton(onClick = { select(start.plusWeeks(1)) }) {
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.schedule_range,
+                        start.format(if (start.year == end.year) monthDay else fullDate),
+                        end.format(fullDate)),
+                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                )
+                TextButton(onClick = { onWeek(null) }, enabled = start != thisMonday) {
+                    Text(stringResource(R.string.schedule_this_week))
+                }
+                IconButton(onClick = { select(start.minusWeeks(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
+                }
+                IconButton(onClick = { select(start.plusWeeks(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
+                }
+            }
+            FramedPanel {
+                Column {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Spacer(Modifier.width(periodGutter))
                         repeat(7) { index ->
                             val day = start.plusDays(index.toLong())
                             val isToday = day == today
@@ -103,8 +113,26 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                             }
                         }
                     }
-                    TextButton(onClick = { onWeek(null) }, enabled = start != thisMonday) {
-                        Text(stringResource(R.string.schedule_this_week))
+                    HorizontalDivider()
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        for (period in 1..draftPeriodCount) {
+                            val label = stringResource(R.string.schedule_period, period)
+                            Row(Modifier.fillMaxWidth().height(52.dp)) {
+                                Box(Modifier.width(periodGutter).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        period.toString(),
+                                        modifier = Modifier.clearAndSetSemantics {
+                                            contentDescription = label
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
+                                repeat(7) {
+                                    Box(Modifier.weight(1f).fillMaxHeight()) { VerticalDivider() }
+                                }
+                            }
+                            if (period < draftPeriodCount) HorizontalDivider()
+                        }
                     }
                 }
             }
