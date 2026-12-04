@@ -47,6 +47,7 @@ import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
+import java.net.Proxy
 
 /** Shared by page content and bottom-bar chrome (one transition, one clock). */
 private const val DestinationAnimMs = 280
@@ -80,10 +81,11 @@ fun ShiepKnotApp(
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
     onSaveSettings: (String, String, String) -> ConnectionConfig?,
+    campusProxy: () -> Proxy,
 ) {
     val colors = MaterialTheme.colorScheme
     val terminalBg = LogPanelColors.background(isSystemInDarkTheme())
-    var scheduleMonday by rememberSaveable { mutableStateOf<Long?>(null) }
+    var scheduleDate by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // One transition drives page content and nav chrome so they cannot drift.
     val transition = updateTransition(targetState = destination, label = "main-destination")
@@ -157,7 +159,9 @@ fun ShiepKnotApp(
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
                 )
-                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleMonday, emptyList()) { scheduleMonday = it }
+                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleDate, initialConfig, campusProxy) {
+                    scheduleDate = it
+                }
                 MainDestination.LOGS -> LogsPage(
                     snapshot = snapshot,
                     contentPadding = innerPadding,

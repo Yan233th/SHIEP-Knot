@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Typeface
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,7 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +54,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -57,14 +64,24 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.model.ConnectionConfig
+import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
+import io.github.yan233th.shiepknot.schedule.EamsSignInException
+import io.github.yan233th.shiepknot.schedule.EamsServerException
+import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
+import io.github.yan233th.shiepknot.schedule.syncSchedule
 import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.io.IOException
+import java.net.Proxy
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val dateAndWeekday = DateTimeFormatter.ofPattern("M/d/yy EEE", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
@@ -74,36 +91,93 @@ private const val gutterFraction = 0.08f
 @Composable
 internal fun SchedulePage(
     padding: PaddingValues,
-    selectedMonday: Long?,
-    events: List<ScheduleEvent>,
-    onWeek: (Long?) -> Unit,
+    selectedEpochDay: Long?,
+    config: ConnectionConfig,
+    campusProxy: () -> Proxy,
+    onDate: (Long?) -> Unit,
 ) {
     val today = rememberToday()
     val thisMonday = today.weekStart()
-    val start = selectedMonday?.let(LocalDate::ofEpochDay) ?: thisMonday
+    val selectedDate = selectedEpochDay?.let(LocalDate::ofEpochDay) ?: today
+    val start = selectedDate.weekStart()
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     val secondaryInk = colors.onSurfaceVariant.copy(alpha = 0.75f)
     val context = LocalContext.current
     val repository = remember(context) { RoomRepository(context.filesDir) }
+    val store = remember(context) { PersonalScheduleStore(context.filesDir) }
+    val scope = rememberCoroutineScope()
+    var events by remember(config.username) { mutableStateOf(emptyList<ScheduleEvent>()) }
+    var syncing by remember { mutableStateOf(false) }
+    LaunchedEffect(store, config.username) {
+        try {
+            events = withContext(Dispatchers.IO) { store.load(config.username) }
+        } catch (_: IOException) {
+            Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun sync() {
+        if (syncing) return
+        if (config.username.isBlank() || config.password.isBlank()) {
+            Toast.makeText(context, R.string.schedule_account_needed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        syncing = true
+        scope.launch {
+            try {
+                val term = repository.teachingTerm(start)
+                if (term == null) {
+                    Toast.makeText(context, R.string.schedule_term_needed, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                val proxy = campusProxy()
+                val result = withContext(Dispatchers.IO) { syncSchedule(config, proxy, term, store) }
+                if (result.courseError == null || result.examError == null) {
+                    events = try {
+                        withContext(Dispatchers.IO) { store.load(config.username) }
+                    } catch (_: IOException) {
+                        Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                }
+                val message = if (result.courseError == null && result.examError == null) {
+                    context.getString(R.string.schedule_synced)
+                } else {
+                    context.getString(R.string.schedule_sync_parts,
+                        context.syncStatus(result.courseError), context.syncStatus(result.examError))
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } catch (_: EamsSignInException) {
+                Toast.makeText(context, R.string.schedule_sign_in_failed, Toast.LENGTH_LONG).show()
+            } catch (e: EamsServerException) {
+                Toast.makeText(context, context.getString(R.string.schedule_server_error, e.status), Toast.LENGTH_LONG).show()
+            } catch (_: IOException) {
+                Toast.makeText(context, R.string.schedule_sync_error, Toast.LENGTH_LONG).show()
+            } finally {
+                syncing = false
+            }
+        }
+    }
     val currentWeek = rememberTeachingWeek(repository, thisMonday)
     val pageWeek = if (start == thisMonday) currentWeek else rememberTeachingWeek(repository, start)
     val weekEvents = remember(start, events) {
         val next = start.plusWeeks(1)
-        events.filter { it.date >= start && it.date < next }.sortedWith(compareBy({ it.date }, { it.start }))
+        events.filter { it.date >= start && it.date < next }
     }
     var roomDate by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pickingWeek by rememberSaveable { mutableStateOf(false) }
     var roomPeriod by rememberSaveable { mutableIntStateOf(1) }
     var selectedEvents by remember(start, weekEvents) { mutableStateOf(emptyList<ScheduleEvent>()) }
-    fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
+    fun select(date: LocalDate) = onDate(date.takeUnless { it == today }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(today.format(dateAndWeekday), style = type.titleMedium)
+            Column(Modifier.weight(1f).clickable(role = Role.Button,
+                onClickLabel = stringResource(R.string.schedule_choose_week)) { pickingWeek = true }) {
+                Text(selectedDate.format(dateAndWeekday), style = type.titleMedium)
                 val weekSummary = when {
                     start == thisMonday -> stringResource(R.string.schedule_current_week)
                     currentWeek != null -> stringResource(R.string.schedule_current_week_number, currentWeek)
@@ -113,13 +187,20 @@ internal fun SchedulePage(
                 Text(stringResource(R.string.schedule_week_summary, pageWeek?.toString() ?: "?", weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
-            IconButton(onClick = { select(start.minusWeeks(1)) }) {
+            IconButton(onClick = ::sync, enabled = !syncing) {
+                if (syncing) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))
+                }
+            }
+            IconButton(onClick = { select(selectedDate.minusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
             }
-            IconButton(onClick = { onWeek(null) }, enabled = start != thisMonday) {
+            IconButton(onClick = { onDate(null) }, enabled = selectedEpochDay != null) {
                 Icon(Icons.Outlined.Today, stringResource(R.string.schedule_go_to_today))
             }
-            IconButton(onClick = { select(start.plusWeeks(1)) }) {
+            IconButton(onClick = { select(selectedDate.plusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
             }
         }
@@ -154,14 +235,25 @@ internal fun SchedulePage(
         RoomLookupSheet(repository = repository, date = LocalDate.ofEpochDay(day), initialPeriod = roomPeriod,
             onDate = { roomDate = it.toEpochDay() }, onDismiss = { roomDate = null })
     }
+    if (pickingWeek) {
+        ScheduleDatePicker(selectedDate, ::select) { pickingWeek = false }
+    }
     if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents) { selectedEvents = emptyList() }
+}
+
+private fun Context.syncStatus(error: IOException?): String = when (error) {
+    null -> getString(R.string.schedule_status_updated)
+    is EamsServerException -> getString(R.string.schedule_status_http, error.status)
+    is EamsSignInException -> getString(R.string.schedule_status_sign_in)
+    is ScheduleSaveException -> getString(R.string.schedule_status_save_failed)
+    else -> getString(R.string.schedule_status_unavailable)
 }
 
 @Composable
 private fun rememberTeachingWeek(repository: RoomRepository, date: LocalDate): Int? {
     var week by remember(repository, date) { mutableStateOf<Int?>(null) }
     LaunchedEffect(repository, date) {
-        week = try { repository.teachingWeek(date) } catch (_: IOException) { null }
+        week = try { repository.teachingTerm(date)?.weekInView(date) } catch (_: IOException) { null }
     }
     return week
 }

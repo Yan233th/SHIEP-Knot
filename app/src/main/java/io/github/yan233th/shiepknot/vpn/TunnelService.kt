@@ -26,6 +26,7 @@ import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import java.io.File
 import java.io.InputStreamReader
 import java.net.InetSocketAddress
+import java.net.Proxy
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
@@ -139,6 +140,10 @@ class TunnelService : VpnService() {
     }
 
     fun currentSnapshot(): TunnelSnapshot = snapshot
+
+    // The VPN excludes Knot's own UID. Its campus requests use the active SOCKS listener.
+    internal fun campusProxy(): Proxy = socksSplitProxy?.takeIf { snapshot.phase == TunnelPhase.RUNNING }
+        ?.let { Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", it.pipelineSocksPort)) } ?: Proxy.NO_PROXY
 
     fun addListener(listener: TunnelListener): TunnelSnapshot {
         listeners.add(listener)

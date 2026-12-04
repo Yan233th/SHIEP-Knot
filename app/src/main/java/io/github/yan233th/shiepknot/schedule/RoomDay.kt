@@ -18,6 +18,8 @@ internal data class RoomId(val campus: String, val name: String)
 internal data class TermId(val year: String, val number: Int)
 
 internal data class TeachingTerm(val id: TermId, val start: LocalDate, val monday: LocalDate, val end: LocalDate) {
+    fun weekInView(firstDay: LocalDate): Int? = week(firstDay) ?: week(firstDay.plusDays(6))
+
     fun week(date: LocalDate): Int? = when {
         date < start || date > end -> null
         date < monday -> 0

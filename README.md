@@ -38,7 +38,7 @@ Apps / system traffic
 | **SHIEP-Pipeline** | Black-box binary: login, routing, campus tunnel. Password only via `SHIEP_PIPELINE_PASSWORD`. |
 | **SOCKS split** | Accepts hev’s SOCKS5; TCP is forwarded to Pipeline; UDP is terminated and sent locally. |
 | **hev-socks5-tunnel** | Userspace stack from TUN to SOCKS5. **mapdns** answers DNS with addresses in `100.64.0.0/10` and restores names on CONNECT (required for domain-based Pipeline rules). |
-| **UI** | Home (start/stop + shortcuts), Schedule (week view and classroom lookup), Logs (session / Pipeline output), Settings (server, user, Keystore-backed password). |
+| **UI** | Home (start/stop + shortcuts), Schedule (personal courses, exams and classroom lookup), Logs (session / Pipeline output), Settings (server, user, Keystore-backed password). |
 
 UI conventions for contributors: [docs/DESIGN.md](docs/DESIGN.md).
 

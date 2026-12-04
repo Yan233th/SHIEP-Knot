@@ -30,6 +30,7 @@ import io.github.yan233th.shiepknot.ui.MainDestination
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
+import java.net.Proxy
 
 class MainActivity : ComponentActivity() {
     private lateinit var settings: AppSettings
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = ::handleVpnToggle,
                     onSaveSettings = ::saveSettings,
+                    campusProxy = { tunnelService?.campusProxy() ?: Proxy.NO_PROXY },
                 )
             }
         }

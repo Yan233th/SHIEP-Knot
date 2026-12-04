@@ -61,7 +61,6 @@ internal fun RoomLookupSheet(
     onDate: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
     var day by remember(date) { mutableStateOf<RoomDay?>(null) }
     var refresh by remember(date) { mutableIntStateOf(0) }
     var loading by remember(date) { mutableStateOf(true) }
@@ -80,14 +79,7 @@ internal fun RoomLookupSheet(
         }
     }
     if (pickingDate) {
-        DisposableEffect(context, date) {
-            val picker = DatePickerDialog(context, { _, year, month, dayOfMonth ->
-                onDate(LocalDate.of(year, month + 1, dayOfMonth))
-            }, date.year, date.monthValue - 1, date.dayOfMonth)
-            picker.setOnDismissListener { pickingDate = false }
-            picker.show()
-            onDispose { picker.dismiss() }
-        }
+        ScheduleDatePicker(date, onDate) { pickingDate = false }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -119,6 +111,19 @@ internal fun RoomLookupSheet(
                 null -> if (loading) CircularProgressIndicator(Modifier.padding(12.dp))
             }
         }
+    }
+}
+
+@Composable
+internal fun ScheduleDatePicker(date: LocalDate, onDate: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    DisposableEffect(context, date) {
+        val picker = DatePickerDialog(context, { _, year, month, day ->
+            onDate(LocalDate.of(year, month + 1, day))
+        }, date.year, date.monthValue - 1, date.dayOfMonth)
+        picker.setOnDismissListener { onDismiss() }
+        picker.show()
+        onDispose { picker.dismiss() }
     }
 }
 

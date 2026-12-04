@@ -17,6 +17,8 @@ class RoomDayTest {
 
     @Test fun weekNumbersRespectBothTermBoundaries() {
         assertNull(term.week(term.start.minusDays(1)))
+        assertEquals(0, term.weekInView(monday.minusWeeks(1)))
+        assertNull(term.weekInView(monday.minusWeeks(2)))
         assertEquals(0, term.week(term.start))
         assertEquals(0, term.week(monday.minusDays(1)))
         assertEquals(1, term.week(monday))

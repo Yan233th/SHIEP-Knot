@@ -39,6 +39,10 @@ Four peer destinations (bottom navigation):
 | **Logs** | Session output (in-memory rolling buffer) |
 | **Settings** | Credentials and essentials |
 
+Schedule opens the current week with the account's saved courses and exams.
+The sync action reads the displayed term from the academic system. The date
+and week heading opens the date picker for jumping to another term.
+
 Do not bury logs only on Home. Do not put a separate “Campus” tab unless the
 product decision is reopened.
 

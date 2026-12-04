@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * full-tunnel load would otherwise grow threads without bound.
  */
 class SocksSplitProxy(
-    private val pipelineSocksPort: Int,
+    internal val pipelineSocksPort: Int,
     private val maxPacketBytes: Int = DEFAULT_MAX_PACKET_BYTES,
     private val udpIdleTimeoutMillis: Int = DEFAULT_UDP_IDLE_TIMEOUT_MILLIS,
 ) : Closeable {
