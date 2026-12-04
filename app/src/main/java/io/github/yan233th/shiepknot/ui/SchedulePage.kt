@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,8 +57,11 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.schedule.RoomRepository
+import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
+import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -68,14 +72,29 @@ private val numericDate = DateTimeFormatter.ofPattern("M/d", Locale.ENGLISH)
 private const val gutterFraction = 0.08f
 
 @Composable
-internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek: (Long?) -> Unit) {
+internal fun SchedulePage(
+    padding: PaddingValues,
+    selectedMonday: Long?,
+    events: List<ScheduleEvent>,
+    onWeek: (Long?) -> Unit,
+) {
     val today = rememberToday()
     val thisMonday = today.weekStart()
     val start = selectedMonday?.let(LocalDate::ofEpochDay) ?: thisMonday
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     val secondaryInk = colors.onSurfaceVariant.copy(alpha = 0.75f)
+    val context = LocalContext.current
+    val repository = remember(context) { RoomRepository(context.filesDir) }
+    val currentWeek = rememberTeachingWeek(repository, thisMonday)
+    val pageWeek = if (start == thisMonday) currentWeek else rememberTeachingWeek(repository, start)
+    val weekEvents = remember(start, events) {
+        val next = start.plusWeeks(1)
+        events.filter { it.date >= start && it.date < next }.sortedWith(compareBy({ it.date }, { it.start }))
+    }
     var roomDate by rememberSaveable { mutableStateOf<Long?>(null) }
+    var roomPeriod by rememberSaveable { mutableIntStateOf(1) }
+    var selectedEvents by remember(start, weekEvents) { mutableStateOf(emptyList<ScheduleEvent>()) }
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -85,17 +104,14 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
         ) {
             Column(Modifier.weight(1f)) {
                 Text(today.format(dateAndWeekday), style = type.titleMedium)
-                val weekSummary = if (start == thisMonday) {
-                    stringResource(R.string.schedule_current_week)
-                } else {
-                    stringResource(R.string.schedule_current_week_range,
+                val weekSummary = when {
+                    start == thisMonday -> stringResource(R.string.schedule_current_week)
+                    currentWeek != null -> stringResource(R.string.schedule_current_week_number, currentWeek)
+                    else -> stringResource(R.string.schedule_current_week_range,
                         thisMonday.format(numericDate), thisMonday.plusDays(6).format(numericDate))
                 }
-                Text(stringResource(R.string.schedule_week_summary, weekSummary), style = type.bodySmall,
+                Text(stringResource(R.string.schedule_week_summary, pageWeek?.toString() ?: "?", weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
-            }
-            IconButton(onClick = { roomDate = (if (start == thisMonday) today else start).toEpochDay() }) {
-                Icon(Icons.Outlined.MeetingRoom, stringResource(R.string.room_title))
             }
             IconButton(onClick = { select(start.minusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
@@ -107,6 +123,8 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
             }
         }
+        val offGrid = remember(weekEvents) { weekEvents.filter { it.periods == null } }
+        if (offGrid.isNotEmpty()) OffGridEvents(offGrid) { selectedEvents = listOf(it) }
         val todayLabel = stringResource(R.string.schedule_today)
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
             Spacer(Modifier.fillMaxWidth(gutterFraction))
@@ -127,15 +145,35 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                 }
             }
         }
-        PeriodGrid(secondaryInk)
+        PeriodGrid(secondaryInk, start, weekEvents, { date, period ->
+            roomDate = date.toEpochDay()
+            roomPeriod = period
+        }, { selectedEvents = it })
     }
     roomDate?.let { day ->
-        RoomLookupSheet(LocalDate.ofEpochDay(day), { roomDate = it.toEpochDay() }, { roomDate = null })
+        RoomLookupSheet(repository = repository, date = LocalDate.ofEpochDay(day), initialPeriod = roomPeriod,
+            onDate = { roomDate = it.toEpochDay() }, onDismiss = { roomDate = null })
     }
+    if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents) { selectedEvents = emptyList() }
 }
 
 @Composable
-private fun PeriodGrid(secondaryInk: Color) {
+private fun rememberTeachingWeek(repository: RoomRepository, date: LocalDate): Int? {
+    var week by remember(repository, date) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(repository, date) {
+        week = try { repository.teachingWeek(date) } catch (_: IOException) { null }
+    }
+    return week
+}
+
+@Composable
+private fun PeriodGrid(
+    secondaryInk: Color,
+    start: LocalDate,
+    events: List<ScheduleEvent>,
+    onRoom: (LocalDate, Int) -> Unit,
+    onEvents: (List<ScheduleEvent>) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val singleDigit = TextStyle(
         fontFamily = remember { FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)) },
@@ -188,6 +226,16 @@ private fun PeriodGrid(secondaryInk: Color) {
                     }
                 }
             })
+            Row(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.width(gutter))
+                val byDay = remember(events) { events.groupBy { it.date } }
+                repeat(7) { index ->
+                    val day = start.plusDays(index.toLong())
+                    TimetableDay(day, byDay[day].orEmpty(), Modifier.weight(1f),
+                        height = { first, last -> with(density) { (boundary(last) - boundary(first - 1)).toDp() } },
+                        onRoom = { period -> onRoom(day, period) }, onEvents = onEvents)
+                }
+            }
             Column {
                 bellSchedule.forEachIndexed { index, period ->
                     val number = index + 1

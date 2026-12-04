@@ -157,7 +157,7 @@ fun ShiepKnotApp(
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
                 )
-                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleMonday) { scheduleMonday = it }
+                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleMonday, emptyList()) { scheduleMonday = it }
                 MainDestination.LOGS -> LogsPage(
                     snapshot = snapshot,
                     contentPadding = innerPadding,

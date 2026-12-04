@@ -54,9 +54,14 @@ private val roomDateFormat = DateTimeFormatter.ofPattern("EEE, MMM d, uuuu", Loc
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RoomLookupSheet(date: LocalDate, onDate: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+internal fun RoomLookupSheet(
+    repository: RoomRepository,
+    date: LocalDate,
+    initialPeriod: Int,
+    onDate: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
-    val repository = remember(context) { RoomRepository(context.filesDir) }
     var day by remember(date) { mutableStateOf<RoomDay?>(null) }
     var refresh by remember(date) { mutableIntStateOf(0) }
     var loading by remember(date) { mutableStateOf(true) }
@@ -106,7 +111,9 @@ internal fun RoomLookupSheet(date: LocalDate, onDate: (LocalDate) -> Unit, onDis
                 Text(stringResource(error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
             }
             when (val result = day) {
-                is RoomDay.Available -> filters.SaveableStateProvider("roomResults") { RoomResults(result.rooms) }
+                is RoomDay.Available -> filters.SaveableStateProvider("roomResults") {
+                    RoomResults(result.rooms, initialPeriod)
+                }
                 RoomDay.OutsideTerm -> StatusText(R.string.room_outside_term)
                 RoomDay.Unpublished -> StatusText(R.string.room_unpublished)
                 null -> if (loading) CircularProgressIndicator(Modifier.padding(12.dp))
@@ -116,11 +123,11 @@ internal fun RoomLookupSheet(date: LocalDate, onDate: (LocalDate) -> Unit, onDis
 }
 
 @Composable
-private fun RoomResults(rooms: List<DailyRoom>) {
+private fun RoomResults(rooms: List<DailyRoom>, initialPeriod: Int) {
     var campus by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
-    var first by rememberSaveable { mutableIntStateOf(0) }
-    var last by rememberSaveable { mutableIntStateOf(0) }
+    var first by rememberSaveable { mutableIntStateOf(initialPeriod) }
+    var last by rememberSaveable { mutableIntStateOf(initialPeriod) }
     val campuses = remember(rooms) { rooms.map { it.campus }.distinct() }
     val selectedCampus = campus?.takeIf { it in campuses }
     val matches = remember(rooms, selectedCampus, search) {

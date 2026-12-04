@@ -28,6 +28,19 @@ internal class RoomRepository(filesDir: File) {
     private val lock = Mutex()
     private var last: TermRooms? = null
 
+    suspend fun teachingWeek(monday: LocalDate): Int? = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val sunday = monday.plusDays(6)
+            fun TeachingTerm.weekInView() = week(monday) ?: week(sunday)
+            last?.term?.weekInView()?.let { return@withLock it }
+            val read = Documents(directory, refresh = false)
+            val week = read.calendarFor(monday).firstNotNullOfOrNull { it.weekInView() }
+            currentCoroutineContext().ensureActive()
+            read.save()
+            week
+        }
+    }
+
     suspend fun load(date: LocalDate, refresh: Boolean = false): RoomDay = withContext(Dispatchers.IO) {
         lock.withLock {
             last?.takeIf { !refresh && it.term.week(date) != null }?.let { return@withLock it.day(date) }
