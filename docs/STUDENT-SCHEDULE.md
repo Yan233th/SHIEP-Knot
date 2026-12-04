@@ -12,29 +12,31 @@ Open `教学管理系统 → 我的课表`. The school lists course title, weekd
 periods, building and room, instructor and credits as visible information.
 [SHIEP timetable notice](https://jwc.shiep.edu.cn/_t15/13/43/c269a267075/page.htm)
 
-The following form and its search handler were inspected on a previously loaded
-SHIEP EAMS page on 2026-12-04.
-
-1. Open `/eams/courseTableForStd.action`. The page declares `courseTableForm`.
-   Select `学生课表` and the desired academic term through the page's controls.
-2. The form uses `POST`. Its search handler sends it to
-   `/eams/courseTableForStd!courseTable.action` and puts the result in
-   `contentDiv`. Keep the form's current field values.
+The signed-in menu links to `/eams/courseTableForStd.action`. The page declares
+`courseTableForm`. Its personal search handler supplies the student's own ID
+and posts the form to `/eams/courseTableForStd!courseTable.action`.
 
 | Field | Meaning in the observed form |
 | --- | --- |
 | `setting.kind` | `std` selects the student's own timetable. The page also offers a separate class view. |
 | `semester.id` | Hidden value set by the academic-year/term picker. Resolve it from the page selection. |
 | `startWeek` | Numbered teaching-week selector. The option for week one has value `1`. |
-| `project.id` | Project selector. Preserve its selection when present. |
+| `project.id` | Current project returned by posting `dataType=projectId` to `/eams/dataQuery.action`. |
 | `ignoreHead` | Hidden page option. Preserve the emitted value. |
 | `ids` | The search handler supplies the identifier for the selected view from the signed-in page. |
 
-The result container was empty in the retained page. The server's populated
-result format, week encoding and genuine empty-result marker still need a
-successful query. Treat a return to the sign-in page or a failed request as
-its own outcome, even when HTTP returns 200. Read-only import only needs the
-search action.
+The shared school term picker posts `dataType=semesterCalendar`, its input's
+`tagId`, its declared default `value`, and `empty=false` to the same data
+query endpoint. Match the requested `schoolYear` and `name` to the returned
+semester ID. The school can default to a past term.
+
+Both an occupied term and an empty term returned `manualArrangeCourseTable`
+and the `table0.marshalTable(from, 1, lastWeek)` call. Each scheduled activity
+supplies its course title, room and a 53-bit week mask in a `TaskActivity`
+constructor. The page places it at one or more zero-based
+`weekday * unitCount + period` positions. The school's `TaskActivity_New.js`
+maps a set bit at index `i` to teaching week `i - from + 2`. For an empty
+term, the page renders the same grid with zero activities.
 
 ## My exams
 
@@ -46,9 +48,13 @@ note when there is no room. Published dates can change.
 [Exam lookup and venue guidance](https://jwc.shiep.edu.cn/_t15/44/48/c269a279624/page.htm)
 · [Rescheduled exams](https://jwc.shiep.edu.cn/_t15/47/1c/c227a280348/page.htm)
 
-The exam request and response still need a signed-in observation. To finish
-the adapter contract, open `我的考试` for an account whose owner has authorized
-that lookup, switch terms using the displayed controls and record the method,
-path, parameter names, result column headings and empty-state marker. A
-redacted trace with those details is sufficient. Exclude account IDs, session
-values, course records and seat assignments from shared fixtures.
+The signed-in menu opens `/eams/stdExamTable.action`. Its term selector uses
+the same semester IDs as the personal timetable. The page loads arrangements
+with `GET /eams/stdExamTable!examTable.action?semester.id=<id>`.
+
+The eight headers in the result's `table.formTable` are 课程序号, 课程名称, 考试类型,
+考试日期, 考试安排, 考试地点, 考试情况 and 其它说明. An arranged exam provides
+a civil date (`YYYY-MM-DD`) and clock range (`HH:mm~HH:mm`). When students
+must ask the instructor for a time and venue, the notice spans the last five
+columns. Knot displays exams once the school supplies a date and time.
+An empty term contains just the header row.
