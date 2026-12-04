@@ -1,0 +1,94 @@
+package io.github.yan233th.shiepknot.schedule
+
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.security.MessageDigest
+import java.time.DateTimeException
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Base64
+
+/** Each atomic file holds one account's courses or exams for one term. Call on an IO thread. */
+internal class PersonalScheduleStore(filesDir: File) {
+    private val root = filesDir.toPath().resolve("personal-schedule-v1")
+
+    fun load(account: String): List<ScheduleEvent> {
+        if (account.isBlank()) return emptyList()
+        val directory = directory(account)
+        if (Files.notExists(directory)) return emptyList()
+        return Files.newDirectoryStream(directory, "*.events").use { paths ->
+            buildList {
+                for (path in paths) {
+                    val kind = when (path.fileName.toString().substringAfterLast('_')) {
+                        "Course.events" -> ScheduleKind.Course
+                        "Exam.events" -> ScheduleKind.Exam
+                        else -> throw IOException("Unknown timetable file")
+                    }
+                    addAll(read(path, kind))
+                }
+            }
+        }.sortedWith(compareBy({ it.date }, { it.start }, { it.end }, { it.kind }, { it.title }, { it.location }))
+    }
+
+    fun replace(account: String, term: TermId, kind: ScheduleKind, events: List<ScheduleEvent>) {
+        require(account.isNotBlank())
+        require(term.year.matches(academicYear) && term.year.takeLast(4).toInt() == term.year.take(4).toInt() + 1)
+        require(term.number in 1..2 && events.size <= maxEvents)
+        val directory = Files.createDirectories(directory(account))
+        val destination = directory.resolve("${term.year}_${term.number}_${kind.name}.events")
+        val temp = Files.createTempFile(directory, ".import-", ".tmp")
+        try {
+            DataOutputStream(Files.newOutputStream(temp).buffered()).use { output ->
+                output.writeInt(events.size)
+                for (event in events) {
+                    require(event.kind == kind && event.title.length <= maxText && event.location.length <= maxText)
+                    output.writeLong(event.date.toEpochDay())
+                    output.writeLong(event.start.toNanoOfDay())
+                    output.writeLong(event.end.toNanoOfDay())
+                    output.writeUTF(event.title)
+                    output.writeUTF(event.location)
+                }
+            }
+            Files.move(temp, destination, ATOMIC_MOVE, REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+
+    private fun directory(account: String): Path {
+        val digest = MessageDigest.getInstance("SHA-256").digest(account.toByteArray(Charsets.UTF_8))
+        return root.resolve(Base64.getUrlEncoder().withoutPadding().encodeToString(digest))
+    }
+
+    private fun read(path: Path, kind: ScheduleKind): List<ScheduleEvent> = try {
+        DataInputStream(Files.newInputStream(path).buffered()).use { input ->
+            val count = input.readInt()
+            require(count in 0..maxEvents)
+            List(count) {
+                val date = LocalDate.ofEpochDay(input.readLong())
+                val start = LocalTime.ofNanoOfDay(input.readLong())
+                val end = LocalTime.ofNanoOfDay(input.readLong())
+                val title = input.readUTF()
+                val location = input.readUTF()
+                require(title.length <= maxText && location.length <= maxText)
+                ScheduleEvent(kind, title, date, start, end, location)
+            }.also { require(input.read() == -1) }
+        }
+    } catch (e: IllegalArgumentException) {
+        throw IOException("Invalid saved timetable", e)
+    } catch (e: DateTimeException) {
+        throw IOException("Invalid saved timetable", e)
+    }
+
+    private companion object {
+        val academicYear = Regex("""\d{4}-\d{4}""")
+        const val maxEvents = 4096
+        const val maxText = 512
+    }
+}
