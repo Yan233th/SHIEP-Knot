@@ -12,6 +12,22 @@
     <string name="schedule_today">Today</string>
     <string name="schedule_go_to_today">Go to today</string>
     <string name="schedule_period">Period %1$d, %2$s to %3$s</string>
+    <string name="room_title">Find a classroom</string>
+    <string name="room_refresh">Refresh classroom data</string>
+    <string name="room_week">Week %1$d</string>
+    <string name="room_load_failed">Could not load classroom data. Use Refresh to try again.</string>
+    <string name="room_refresh_failed">Could not refresh. Showing the saved data.</string>
+    <string name="room_outside_term">This date falls outside a teaching term.</string>
+    <string name="room_unpublished">Published room schedules do not cover this date.</string>
+    <string name="room_search">Search by room name</string>
+    <string name="room_all_campuses">All campuses</string>
+    <string name="room_any_period">Any period</string>
+    <string name="room_period">Period %1$d</string>
+    <string name="room_through">Through %1$d</string>
+    <string name="room_free">Rooms with unscheduled periods</string>
+    <string name="room_unlisted">Rooms missing from the term timetable</string>
+    <string name="room_no_matches">No rooms match.</string>
+    <string name="room_open_periods">%1$s · Periods %2$s</string>
     <string name="nav_logs">Logs</string>
     <string name="nav_settings">Settings</string>
 

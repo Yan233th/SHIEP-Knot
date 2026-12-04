@@ -35,7 +35,7 @@ Four peer destinations (bottom navigation):
 | Tab | Role |
 |-----|------|
 | **Home** | Tunnel start/stop, status, shortcut grid |
-| **Schedule** | Weekly timetable with weekdays across and class periods down |
+| **Schedule** | Weekly timetable with weekdays across and class periods down. The classroom button opens a date and period lookup backed by cached term data. |
 | **Logs** | Session output (in-memory rolling buffer) |
 | **Settings** | Credentials and essentials |
 

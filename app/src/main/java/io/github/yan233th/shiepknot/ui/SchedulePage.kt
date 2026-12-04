@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +33,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +75,7 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     val secondaryInk = colors.onSurfaceVariant.copy(alpha = 0.75f)
+    var roomDate by rememberSaveable { mutableStateOf<Long?>(null) }
     fun select(date: LocalDate) = onWeek(date.takeUnless { it == thisMonday }?.toEpochDay())
 
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -90,6 +93,9 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
                 }
                 Text(stringResource(R.string.schedule_week_summary, weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
+            }
+            IconButton(onClick = { roomDate = (if (start == thisMonday) today else start).toEpochDay() }) {
+                Icon(Icons.Outlined.MeetingRoom, stringResource(R.string.room_title))
             }
             IconButton(onClick = { select(start.minusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
@@ -122,6 +128,9 @@ internal fun SchedulePage(padding: PaddingValues, selectedMonday: Long?, onWeek:
             }
         }
         PeriodGrid(secondaryInk)
+    }
+    roomDate?.let { day ->
+        RoomLookupSheet(LocalDate.ofEpochDay(day), { roomDate = it.toEpochDay() }, { roomDate = null })
     }
 }
 
