@@ -14,6 +14,7 @@ from public_data import check, fetch, write_json
 
 CATALOG = "https://jwc.shiep.edu.cn/226/list.htm"
 ROOMS = Path(__file__).resolve().parents[1] / "docs" / "data" / "rooms"
+ROOM_REGISTERS = Path(__file__).resolve().parents[1] / "sources" / "room-registers.json"
 COLUMNS = ("使用教室", "星期", "节次", "周次", "校区")
 
 
@@ -203,15 +204,39 @@ def validate(data, year, term):
                   and weeks == sorted(set(weeks)), f"Invalid teaching weeks for {key}")
 
 
+def registered_rooms():
+    inventory = defaultdict(set)
+    for source in json.loads(ROOM_REGISTERS.read_text(encoding="utf-8")):
+        check(set(source) == {"academicYear", "termNumber", "campus", "names"},
+              "Room registers accept only the term, campus and room names")
+        year, term, campus = source["academicYear"], source["termNumber"], source["campus"]
+        match = re.fullmatch(r"(\d{4})-(\d{4})", year)
+        check(match and int(match[2]) == int(match[1]) + 1 and type(term) is int and term in (1, 2),
+              f"Invalid term in room register: {year} / {term}")
+        names = source["names"]
+        check(campus.strip() and isinstance(names, list) and names and len(names) == len(set(names))
+              and all(isinstance(name, str) and name.strip() == name and name for name in names),
+              f"Invalid room identities for {campus} in {year} term {term}")
+        for name in names:
+            inventory[campus, name].add((year, term))
+    return inventory
+
+
+def term_key(year, term):
+    return {"academicYear": year, "termNumber": term}
+
+
 def sync(refresh):
     catalog = discover()
     archived = {(p.parent.name, int(p.stem)): p for p in ROOMS.glob("????-????/[12].json")
                 if re.fullmatch(r"\d{4}-\d{4}", p.parent.name)}
     pending = {}
+    inventory = registered_rooms()
     terms = sorted(catalog.keys() | archived.keys())
     for year, term in terms:
         source = catalog.get((year, term))
         path = ROOMS / year / f"{term}.json"
+        data = None
         if (year, term) in archived and (not refresh or source is None):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
@@ -220,16 +245,23 @@ def sync(refresh):
                 if source is None:
                     raise ValueError(f"Invalid archived room data for {year} term {term}: {exc}") from exc
                 print(f"{year} term {term} invalid local copy, rereading source: {exc}", file=sys.stderr)
+                data = None
             else:
                 if source is None or source == data["source"]:
                     print(f"{year} term {term} rooms {'archived' if source is None else 'current'}")
-                    continue
-        data = {"schemaVersion": 1, "academicYear": year, "termNumber": term, "source": source,
-                **convert(workbook_rows(fetch(source)))}
-        validate(data, year, term)
-        pending[path] = data
+                else:
+                    data = None
+        if data is None:
+            data = {"schemaVersion": 1, **term_key(year, term), "source": source,
+                    **convert(workbook_rows(fetch(source)))}
+            validate(data, year, term)
+            pending[path] = data
+        for room in data["rooms"]:
+            inventory[room["campus"], room["name"]].add((year, term))
     for path, data in pending.items():
         write_json(path, data)
         print(f"{data['academicYear']} term {data['termNumber']}: {len(data['rooms'])} scheduled rooms")
-    write_json(ROOMS / "index.json", {"schemaVersion": 1, "terms": [
-        {"academicYear": year, "termNumber": term} for year, term in terms]})
+    write_json(ROOMS / "inventory.json", {"schemaVersion": 1, "rooms": [
+        {"campus": campus, "name": name, "terms": [term_key(*term) for term in sorted(observed)]}
+        for (campus, name), observed in sorted(inventory.items())]})
+    write_json(ROOMS / "index.json", {"schemaVersion": 1, "terms": [term_key(*term) for term in terms]})

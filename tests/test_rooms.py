@@ -78,3 +78,30 @@ class RoomTests(unittest.TestCase):
                 rooms.sync(refresh=False)
             fetch.assert_called_once_with(self.source)
             self.assertEqual(json.loads(path.read_text()), self.snapshot(1))
+
+    def test_inventory_joins_registered_and_scheduled_rooms_by_campus_and_term(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "rooms"
+            source = Path(tmp) / "registers.json"
+            register = {"academicYear": "2025-2026",
+                        "termNumber": 2, "campus": "临港校区", "names": ["101", "501"]}
+            source.write_text(json.dumps([register]))
+            for term, campus in [(1, "杨浦校区"), (2, "临港校区")]:
+                term_path = archive / "2025-2026" / f"{term}.json"
+                term_path.parent.mkdir(parents=True, exist_ok=True)
+                document = self.snapshot(term)
+                document["rooms"][0]["campus"] = campus
+                term_path.write_text(json.dumps(document))
+
+            with patch.object(rooms, "ROOMS", archive), patch.object(rooms, "ROOM_REGISTERS", source), \
+                 patch.object(rooms, "discover", return_value={("2025-2026", 2): self.source}), \
+                 patch.object(rooms, "fetch", side_effect=AssertionError("unexpected download")):
+                rooms.sync(refresh=False)
+            inventory = json.loads((archive / "inventory.json").read_text())
+            t1, t2 = ({"academicYear": "2025-2026", "termNumber": n} for n in (1, 2))
+            self.assertEqual(inventory, {"schemaVersion": 1, "rooms": [
+                {"campus": "临港校区", "name": "101", "terms": [t2]},
+                {"campus": "临港校区", "name": "501", "terms": [t2]},
+                {"campus": "杨浦校区", "name": "101", "terms": [t1]},
+            ]})
+            self.assertEqual(len(json.loads(term_path.read_text())["rooms"]), 1)

@@ -28,8 +28,12 @@ The events transcribe notes and explicitly printed vacation ranges. Course subst
 
 ## Classrooms
 
+Read `data/rooms/inventory.json` for the cross-term room inventory. Each `rooms` entry has a `campus`, a `name`, and the exact `terms` in which a source identifies the room. Each term pairs `academicYear` with `termNumber`. Use the pair `(campus, name)` as the room identity across documents.
+
+The rooms sync combines identities from each retained term's workbook with confirmed rooms in `sources/room-registers.json`. Group room names by campus, academic year and term. Run the rooms sync to update the inventory.
+
 The `terms` array in `data/rooms/index.json` contains pairs of `academicYear` and `termNumber`. Fetch `data/rooms/<academicYear>/<termNumber>.json` for the attachment URL, `excludedRows` counts, and `rooms`. Each room carries its `campus`, `name`, and `meetings`. Both the index and each term file carry `schemaVersion: 1`. [Teaching services catalog](https://jwc.shiep.edu.cn/226/list.htm)
 
-Use the campus and room name together. To look up a slot, match its teaching week against `weeks`, its weekday against `weekday` (Monday = 1, Sunday = 7), and its period against the inclusive `startPeriod` and `endPeriod`. A room can have overlapping entries. Any match means scheduled use.
+Filter the inventory to the selected term and join it to that term's workbook using the room identity. A room found only in the inventory is known to exist for that term and has unknown schedule coverage. For a room listed in the workbook, match its teaching week against `weeks`, its weekday against `weekday` (Monday = 1, Sunday = 7), and its period against the inclusive `startPeriod` and `endPeriod`. A room can have overlapping entries. Any match means scheduled use.
 
 The archive counts cancelled, online and unspecified-location rows separately. An unlisted term or room has unknown coverage. A listed room with no matching meeting has no class scheduled in this source. Bookings and last-minute changes can still affect access.

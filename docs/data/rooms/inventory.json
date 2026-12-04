@@ -1,0 +1,2695 @@
+{
+  "schemaVersion": 1,
+  "rooms": [
+    {
+      "campus": "临港校区",
+      "name": "PLC实验室",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教103",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教106",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教107",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教108",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教111",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教202",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教203",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教204",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教206",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教207",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教208",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教210",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教211",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教212",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教214",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教215",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教216",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教301",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教302",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教305",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教307",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教308",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教309",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教310",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教311",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教312",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教314",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教315",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教316",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教402第一机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教406第二机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教407第三机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教408第四机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教410第五机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教502第六机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教505第七机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教506第八机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教507第九机房",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教103",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教104",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教106",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教107",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教108",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教109",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教110",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教111",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教112",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教113",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教202",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教203",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教204",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教206",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教207",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教208",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教209",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教210",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教211",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教212",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教301",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教302",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教304",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教305",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教307",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教308",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教309",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教310",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教311",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教312",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教313",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教401",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教402",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教403",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教404",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教406",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教407",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教408",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教409",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教410",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教411",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教412",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教501",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教502",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教503",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教504",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教506",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教507",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教508",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教509",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教510",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教511",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "三教512",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教103",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教104",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教106",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教107",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教108",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教109",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教110",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教111",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教112",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教113",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教202",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教203",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教204",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教206",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教207",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教208",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教209",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教210",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教211",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教212",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教213",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教301",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教302",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教304",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教305",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教307",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教308",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教309",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教310",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教311",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教312",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教313",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教401",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教402",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教403",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教404",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教406",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教407",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教408",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教409",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教410",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教411",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教501",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教502",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教503",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教504",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教506",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教507",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教508",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教509",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教510",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "二教511",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "大学生活动中心206",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "学术中心205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "学生活动中心105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "学生活动中心107",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "学生活动中心201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "学生活动中心302",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "学生活动中心303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "工程训练中心B103(模拟电子技术实验室)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "工程训练中心B308",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "物理实验室(数理B2楼)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼A102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼A104",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼A403",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼A413",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼A415",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B103",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B104",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B106",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B107",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B207",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B211",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B213",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B304",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B405",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B408",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B502",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "环化楼B504",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电力科技楼C楼201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼A307",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B104(虚拟仿真实验室)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B207",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B209",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B307",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "电计楼B309",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼A105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼A201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼A303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼A401",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼A403",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼B101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼B201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼B205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼B301",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼B305",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "经外楼B307",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "能机楼A403",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "能机楼A405",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "计电楼A101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "计电楼A103",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "计电楼A105",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "计电楼A107",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "计电楼A407",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教202",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教203",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教204",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教301",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教302",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教304",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教305",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教401",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "1教601",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教201",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教202",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教203",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教301",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教302",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教303",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教304",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教305",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教306",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教401",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教402",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教403",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教406",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教502",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教503",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教504",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教602",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "2教604",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "动模实验室(致远楼103)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "微网楼402",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "数电实验室(奋进楼202)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "明理楼101",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "机房1",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "机房2",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "杨浦奋进楼102",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "杨浦奋进楼409",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "杨浦奋进楼707",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "杨浦奋进楼708",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "杨浦奋进楼712",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "杨浦奋进楼713",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "电力电子实验室(奋进楼103)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "电机实验室(奋进楼108)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "白205",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "继保实验室(致远楼501)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "自装实验室(致远楼102)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "致远楼227",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "致远楼410",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "杨浦校区",
+      "name": "高压实验室(致远楼108)",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    }
+  ]
+}
