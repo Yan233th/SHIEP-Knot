@@ -88,7 +88,9 @@ internal fun parseEamsCourses(html: String, term: TeachingTerm): List<ScheduleEv
             decodeJsString((literal.groups[1] ?: literal.groups[2])!!.value)
         }
         if (!body.startsWith(")", position)) changed()
+        val instructor = fields[1].trim()
         val title = fields[3].trim()
+        val location = fields[5].trim()
         val weeks = fields[6]
         if (title.isEmpty() || weeks.length != 53 || weeks.any { it != '0' && it != '1' }) changed()
         val periods = slot.findAll(body.substring(position)).map { m ->
@@ -112,7 +114,8 @@ internal fun parseEamsCourses(html: String, term: TeachingTerm): List<ScheduleEv
                     val date = term.monday.plusWeeks((week - 1).toLong()).plusDays(day.toLong())
                     if (date < term.start || date > term.end) continue
                     events += ScheduleEvent(ScheduleKind.Course, title, date,
-                        LocalTime.parse(bellSchedule[first].start), LocalTime.parse(bellSchedule[last].end), fields[5].trim())
+                        LocalTime.parse(bellSchedule[first].start), LocalTime.parse(bellSchedule[last].end),
+                        location, instructor)
                 }
             }
         }

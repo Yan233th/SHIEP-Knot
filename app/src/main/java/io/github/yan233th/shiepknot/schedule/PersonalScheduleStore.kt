@@ -45,14 +45,17 @@ internal class PersonalScheduleStore(filesDir: File) {
         val temp = Files.createTempFile(directory, ".import-", ".tmp")
         try {
             DataOutputStream(Files.newOutputStream(temp).buffered()).use { output ->
+                output.writeInt(version2)
                 output.writeInt(events.size)
                 for (event in events) {
-                    require(event.kind == kind && event.title.length <= maxText && event.location.length <= maxText)
+                    require(event.kind == kind && event.title.length <= maxText &&
+                        event.location.length <= maxText && event.instructor.length <= maxText)
                     output.writeLong(event.date.toEpochDay())
                     output.writeLong(event.start.toNanoOfDay())
                     output.writeLong(event.end.toNanoOfDay())
                     output.writeUTF(event.title)
                     output.writeUTF(event.location)
+                    output.writeUTF(event.instructor)
                 }
             }
             Files.move(temp, destination, ATOMIC_MOVE, REPLACE_EXISTING)
@@ -68,7 +71,8 @@ internal class PersonalScheduleStore(filesDir: File) {
 
     private fun read(path: Path, kind: ScheduleKind): List<ScheduleEvent> = try {
         DataInputStream(Files.newInputStream(path).buffered()).use { input ->
-            val count = input.readInt()
+            val header = input.readInt()
+            val count = if (header == version2) input.readInt() else header
             require(count in 0..maxEvents)
             List(count) {
                 val date = LocalDate.ofEpochDay(input.readLong())
@@ -76,8 +80,9 @@ internal class PersonalScheduleStore(filesDir: File) {
                 val end = LocalTime.ofNanoOfDay(input.readLong())
                 val title = input.readUTF()
                 val location = input.readUTF()
-                require(title.length <= maxText && location.length <= maxText)
-                ScheduleEvent(kind, title, date, start, end, location)
+                val instructor = if (header == version2) input.readUTF() else ""
+                require(title.length <= maxText && location.length <= maxText && instructor.length <= maxText)
+                ScheduleEvent(kind, title, date, start, end, location, instructor)
             }.also { require(input.read() == -1) }
         }
     } catch (e: IllegalArgumentException) {
@@ -87,6 +92,8 @@ internal class PersonalScheduleStore(filesDir: File) {
     }
 
     private companion object {
+        // The original format starts with a nonnegative event count.
+        const val version2 = -2
         val academicYear = Regex("""\d{4}-\d{4}""")
         const val maxEvents = 4096
         const val maxText = 512

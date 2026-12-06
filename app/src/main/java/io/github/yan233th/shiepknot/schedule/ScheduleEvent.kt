@@ -13,6 +13,7 @@ internal data class ScheduleEvent(
     val start: LocalTime,
     val end: LocalTime,
     val location: String = "",
+    val instructor: String = "",
 ) {
     init {
         require(title.isNotBlank() && end > start)

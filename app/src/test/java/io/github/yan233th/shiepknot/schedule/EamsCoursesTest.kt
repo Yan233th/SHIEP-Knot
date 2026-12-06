@@ -28,7 +28,7 @@ class EamsCoursesTest {
     @Test fun preservesWeekdayAndNoncontiguousSlotsAndHonorsTheRendererOffset() {
         val mask = "001010".padEnd(53, '0')
         val html = page("""
-            activity = new TaskActivity("","","","A, \"B\"","","R1","$mask");
+            activity = new TaskActivity("42,73"," 王老师,李老师 ","123","A, \"B\"","19","R1","$mask");
             index =2*unitCount+1; table0.activities[index][table0.activities[index].length]=activity;
             index =2*unitCount+2; table0.activities[index][table0.activities[index].length]=activity;
             index =2*unitCount+5; table0.activities[index][table0.activities[index].length]=activity;
@@ -38,6 +38,7 @@ class EamsCoursesTest {
         assertEquals(listOf(2..3, 6..6, 2..3, 6..6), result.map { it.periods })
         assertEquals(listOf("A, \"B\""), result.map { it.title }.distinct())
         assertEquals(listOf("R1"), result.map { it.location }.distinct())
+        assertEquals(listOf("王老师,李老师"), result.map { it.instructor }.distinct())
     }
 
     @Test fun acceptsTheSchoolEmptyGridAndRejectsMissingOrChangedResults() {

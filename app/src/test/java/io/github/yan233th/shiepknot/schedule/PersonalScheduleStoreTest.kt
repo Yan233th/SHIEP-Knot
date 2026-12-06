@@ -1,5 +1,6 @@
 package io.github.yan233th.shiepknot.schedule
 
+import java.io.DataOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
@@ -14,8 +15,8 @@ class PersonalScheduleStoreTest {
     private val autumn = TermId("2026-2027", 1)
     private val spring = TermId("2026-2027", 2)
     private val course = ScheduleEvent(ScheduleKind.Course, "Test\n课", LocalDate.of(2026, 10, 1),
-        LocalTime.of(8, 20), LocalTime.of(9, 5), "Room A")
-    private val exam = course.copy(kind = ScheduleKind.Exam, date = course.date.plusMonths(2))
+        LocalTime.of(8, 20), LocalTime.of(9, 5), "Room A", "Instructor A, Instructor B")
+    private val exam = course.copy(kind = ScheduleKind.Exam, date = course.date.plusMonths(2), instructor = "")
 
     @Test fun replacingOneTermAndKindPreservesTheOtherSnapshotsAndAccounts() {
         val store = PersonalScheduleStore(files.root)
@@ -40,6 +41,23 @@ class PersonalScheduleStoreTest {
         assertThrows(IllegalArgumentException::class.java) {
             store.replace("first", autumn, ScheduleKind.Course, listOf(course.copy(title = "Another course"), exam))
         }
+        assertEquals(listOf(course), store.load("first"))
+    }
+
+    @Test fun aLegacyCourseSurvivesUpgradeAndGainsItsInstructorOnResync() {
+        val store = PersonalScheduleStore(files.root)
+        store.replace("first", autumn, ScheduleKind.Course, emptyList())
+        val file = files.root.walk().single { it.extension == "events" }
+        DataOutputStream(file.outputStream()).use { output ->
+            output.writeInt(1)
+            output.writeLong(course.date.toEpochDay())
+            output.writeLong(course.start.toNanoOfDay())
+            output.writeLong(course.end.toNanoOfDay())
+            output.writeUTF(course.title)
+            output.writeUTF(course.location)
+        }
+        assertEquals(listOf(course.copy(instructor = "")), store.load("first"))
+        store.replace("first", autumn, ScheduleKind.Course, listOf(course))
         assertEquals(listOf(course), store.load("first"))
     }
 
