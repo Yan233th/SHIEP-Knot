@@ -47,8 +47,8 @@ private val eventDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH
 private val eventTime = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 private val sectionSuffix = Regex("""\s*\([0-9]{7}\.[0-9]{2}\)$""")
 private val courseHues = listOf(
-    Color(0xFFD3386C), Color(0xFF2976C7), Color(0xFFA355B9), Color(0xFFA46724),
-    Color(0xFF268271), Color(0xFF8662C2), Color(0xFFBE5149), Color(0xFF3B7C98),
+    Color(0xFFC74A6F), Color(0xFF4278BD), Color(0xFF9D5DB0), Color(0xFF9E6B40),
+    Color(0xFF418174), Color(0xFF8467B8), Color(0xFFB65B56), Color(0xFF4C7C94),
 )
 
 internal fun timetableTitle(title: String): String = title.replace(sectionSuffix, "").ifBlank { title }
