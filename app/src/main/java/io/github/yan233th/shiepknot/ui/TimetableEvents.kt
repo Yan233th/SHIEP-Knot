@@ -1,6 +1,7 @@
 package io.github.yan233th.shiepknot.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -115,9 +116,11 @@ private fun EventBlock(entries: List<ScheduleEvent>, singlePeriod: Boolean, modi
     val fill = if (exam) colors.tertiaryContainer else
         lerp(colors.surface, courseHue(title), if (isSystemInDarkTheme()) 0.42f else 0.56f)
     val ink = if (exam) colors.onTertiaryContainer else colors.onSurface
+    val shape = RoundedCornerShape(4.dp)
     val small = type.bodySmall.copy(fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 0.sp)
     Column(
-        modifier.padding(1.dp).clip(RoundedCornerShape(4.dp)).background(fill)
+        modifier.padding(1.dp).clip(shape).background(fill)
+            .border(ShiepDimens.stroke, ink.copy(alpha = 0.24f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 3.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
