@@ -40,6 +40,9 @@ Four peer destinations (bottom navigation):
 | **Settings** | Credentials and essentials |
 
 Schedule opens the current week with the account's saved courses and exams.
+Course cards use the same hue for the same course name across weeks. The title,
+room and instructor are centered within the occupied periods. Details retain
+the full course title and section code.
 The sync action reads the displayed term from the academic system. The date
 and week heading opens the date picker for jumping to another term.
 

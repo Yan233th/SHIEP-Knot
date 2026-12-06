@@ -9,6 +9,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TimetableEventsTest {
+    @Test fun sectionCodesDoNotChangeTheDisplayedCourseName() {
+        assertEquals("Materials (II)", timetableTitle("Materials (II) (1234567.01)"))
+        assertEquals("Materials (II)", timetableTitle("Materials (II)(1234567.02)"))
+        assertEquals("Seminar (2026)", timetableTitle("Seminar (2026)"))
+    }
+
     @Test fun overlapsShareOneTargetAndEveryOtherPeriodKeepsItsOwnTarget() {
         val date = LocalDate.of(2026, 11, 30)
         fun event(name: String, first: Int, last: Int) = ScheduleEvent(ScheduleKind.Course, name, date,
