@@ -3,7 +3,6 @@ package io.github.yan233th.shiepknot.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,8 +47,8 @@ private val eventDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH
 private val eventTime = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 private val sectionSuffix = Regex("""\s*\([0-9]{7}\.[0-9]{2}\)$""")
 private val courseHues = listOf(
-    Color(0xFFCE5078), Color(0xFF5D85D6), Color(0xFFAD6BC9), Color(0xFFD48743),
-    Color(0xFF379F99), Color(0xFF8E78D1), Color(0xFFD76E62), Color(0xFF548DAE),
+    Color(0xFFD3386C), Color(0xFF2976C7), Color(0xFFA355B9), Color(0xFFA46724),
+    Color(0xFF268271), Color(0xFF8662C2), Color(0xFFBE5149), Color(0xFF3B7C98),
 )
 
 internal fun timetableTitle(title: String): String = title.replace(sectionSuffix, "").ifBlank { title }
@@ -113,9 +111,8 @@ private fun EventBlock(entries: List<ScheduleEvent>, singlePeriod: Boolean, modi
     val event = entries.firstOrNull { it.kind == ScheduleKind.Exam } ?: entries.first()
     val exam = event.kind == ScheduleKind.Exam
     val title = remember(event.title) { timetableTitle(event.title) }
-    val fill = if (exam) colors.tertiaryContainer else
-        lerp(colors.surface, courseHue(title), if (isSystemInDarkTheme()) 0.42f else 0.56f)
-    val ink = if (exam) colors.onTertiaryContainer else colors.onSurface
+    val fill = if (exam) colors.tertiaryContainer else courseHue(title)
+    val ink = if (exam) colors.onTertiaryContainer else Color.White
     val shape = RoundedCornerShape(4.dp)
     val small = type.bodySmall.copy(fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 0.sp)
     Column(
