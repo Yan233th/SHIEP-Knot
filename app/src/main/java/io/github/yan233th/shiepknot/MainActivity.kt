@@ -10,7 +10,6 @@ import android.content.res.Configuration
 import android.net.VpnService
 import android.os.Bundle
 import android.os.IBinder
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -96,7 +95,7 @@ class MainActivity : ComponentActivity() {
         destination = savedInstanceState?.getString(STATE_DESTINATION)
             ?.let { name -> runCatching { MainDestination.valueOf(name) }.getOrNull() }
             ?: MainDestination.HOME
-        applyDestinationWindowPolicy(destination)
+        updateSystemBarIcons(destination)
 
         if (snapshot.detail.isEmpty()) {
             snapshot = snapshot.copy(detail = getString(R.string.status_detail_stopped))
@@ -143,16 +142,10 @@ class MainActivity : ComponentActivity() {
 
     private fun showDestination(next: MainDestination) {
         destination = next
-        applyDestinationWindowPolicy(next)
+        updateSystemBarIcons(next)
     }
 
-    private fun applyDestinationWindowPolicy(current: MainDestination) {
-        if (current == MainDestination.SETTINGS) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
-
+    private fun updateSystemBarIcons(current: MainDestination) {
         val darkTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
         val useDarkSystemBarIcons = current != MainDestination.LOGS && !darkTheme
