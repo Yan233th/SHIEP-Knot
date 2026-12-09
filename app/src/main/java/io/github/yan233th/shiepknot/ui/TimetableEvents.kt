@@ -195,18 +195,17 @@ private fun EventRecord(event: ScheduleEvent, allEvents: List<ScheduleEvent>, te
     }
     val date = event.date.format(detailDate)
     val time = "${event.start.format(eventTime)}–${event.end.format(eventTime)}"
-    val periods = event.periods
-    val timeAndPeriods = when {
-        event.kind != ScheduleKind.Course || periods == null -> time
-        periods.first == periods.last -> stringResource(R.string.detail_one_period, time, periods.first)
-        else -> stringResource(R.string.detail_period_range, time, periods.first, periods.last)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(timeAndPeriods, style = type.titleMedium, color = colors.onSurface)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(time, style = type.titleMedium, color = colors.onSurface)
         Text(if (week == null) date else stringResource(R.string.detail_date_week, date, week), style = type.bodyMedium)
     }
     val weeks = remember(event, allEvents, term) { term?.let { meetingWeeks(event, allEvents, it) } }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val periods = event.periods
+        if (event.kind == ScheduleKind.Course && periods != null) {
+            if (periods.first == periods.last) DetailRow(R.string.detail_period, periods.first.toString())
+            else DetailRow(R.string.detail_periods, "${periods.first}–${periods.last}")
+        }
         if (event.location.isNotBlank()) DetailRow(R.string.detail_location, event.location)
         if (event.instructor.isNotBlank()) DetailRow(R.string.detail_instructor, event.instructor)
         if (weeks != null) DetailRow(R.string.detail_weeks, weeks)

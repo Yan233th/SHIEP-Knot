@@ -32,8 +32,8 @@
     <string name="detail_term">%1$s · %2$s · Term %3$d</string>
     <string name="detail_close">Close</string>
     <string name="detail_date_week">%1$s · Week %2$d</string>
-    <string name="detail_one_period">%1$s · Period %2$d</string>
-    <string name="detail_period_range">%1$s · Periods %2$d–%3$d</string>
+    <string name="detail_period">Period</string>
+    <string name="detail_periods">Periods</string>
     <string name="detail_location">Location</string>
     <string name="detail_instructor">Instructor</string>
     <string name="detail_weeks">Teaching weeks</string>
