@@ -11,18 +11,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -160,7 +158,6 @@ internal fun OffGridEvents(events: List<ScheduleEvent>, onClick: (ScheduleEvent)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EventDetails(
     selected: List<ScheduleEvent>,
@@ -168,45 +165,53 @@ internal fun EventDetails(
     term: TeachingTerm?,
     onDismiss: () -> Unit,
 ) {
-    val type = MaterialTheme.typography
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            itemsIndexed(selected) { index, event ->
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                selected.forEachIndexed { index, event ->
                     if (index > 0) HorizontalDivider()
-                    val kind = stringResource(if (event.kind == ScheduleKind.Exam) R.string.schedule_exam else R.string.schedule_course)
-                    val week = term?.week(event.date)
-                    val title = timetableTitle(event.title)
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val context = if (term != null && week != null)
-                            stringResource(R.string.detail_term, kind, term.id.year, term.id.number) else kind
-                        Text(context, style = type.labelMedium, color = secondary)
-                        Text(title, Modifier.semantics { heading() }, style = type.titleLarge)
-                    }
-                    val date = event.date.format(detailDate)
-                    DetailRow(R.string.detail_date, if (week == null) date else stringResource(R.string.detail_date_week, date, week))
-                    val time = "${event.start.format(eventTime)}–${event.end.format(eventTime)}"
-                    val periods = event.periods
-                    val whenText = when {
-                        event.kind != ScheduleKind.Course || periods == null -> time
-                        periods.first == periods.last -> stringResource(R.string.detail_one_period, time, periods.first)
-                        else -> stringResource(R.string.detail_period_range, time, periods.first, periods.last)
-                    }
-                    DetailRow(R.string.detail_time, whenText)
-                    if (event.location.isNotBlank()) DetailRow(R.string.detail_location, event.location)
-                    if (event.instructor.isNotBlank()) DetailRow(R.string.detail_instructor, event.instructor)
-                    val weeks = remember(event, allEvents, term) { term?.let { meetingWeeks(event, allEvents, it) } }
-                    if (weeks != null) DetailRow(R.string.detail_weeks, weeks)
-                    if (title != event.title) sectionSuffix.find(event.title)?.let {
-                        DetailRow(R.string.detail_section, it.groupValues[1])
-                    }
+                    EventRecord(event, allEvents, term)
                 }
             }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.detail_close)) } },
+    )
+}
+
+@Composable
+private fun EventRecord(event: ScheduleEvent, allEvents: List<ScheduleEvent>, term: TeachingTerm?) {
+    val type = MaterialTheme.typography
+    val colors = MaterialTheme.colorScheme
+    val title = timetableTitle(event.title)
+    val week = term?.week(event.date)
+    val kind = stringResource(if (event.kind == ScheduleKind.Exam) R.string.schedule_exam else R.string.schedule_course)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, Modifier.semantics { heading() }, style = type.titleLarge, color = colors.onSurface)
+        val subtitle = if (term != null && week != null)
+            stringResource(R.string.detail_term, kind, term.id.year, term.id.number) else kind
+        Text(subtitle, style = type.labelMedium, color = colors.onSurfaceVariant)
+    }
+    val date = event.date.format(detailDate)
+    val time = "${event.start.format(eventTime)}–${event.end.format(eventTime)}"
+    val periods = event.periods
+    val timeAndPeriods = when {
+        event.kind != ScheduleKind.Course || periods == null -> time
+        periods.first == periods.last -> stringResource(R.string.detail_one_period, time, periods.first)
+        else -> stringResource(R.string.detail_period_range, time, periods.first, periods.last)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(timeAndPeriods, style = type.titleMedium, color = colors.onSurface)
+        Text(if (week == null) date else stringResource(R.string.detail_date_week, date, week), style = type.bodyMedium)
+    }
+    val weeks = remember(event, allEvents, term) { term?.let { meetingWeeks(event, allEvents, it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (event.location.isNotBlank()) DetailRow(R.string.detail_location, event.location)
+        if (event.instructor.isNotBlank()) DetailRow(R.string.detail_instructor, event.instructor)
+        if (weeks != null) DetailRow(R.string.detail_weeks, weeks)
+        if (title != event.title) sectionSuffix.find(event.title)?.let {
+            DetailRow(R.string.detail_section, it.groupValues[1])
         }
     }
 }
@@ -215,8 +220,9 @@ internal fun EventDetails(
 private fun DetailRow(label: Int, value: String) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(label), Modifier.weight(0.32f), style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(label), Modifier.weight(0.4f), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, Modifier.weight(0.68f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, Modifier.weight(0.6f), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface)
     }
 }
