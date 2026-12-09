@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "academicYear": "2022-2023",
+  "source": "https://xxgk.shiep.edu.cn/_upload/article/files/44/dc/b6e9097f4346abcd64e2520c7323/f5e757ae-3957-4c20-85d0-118bda84865f.xlsx",
+  "terms": [
+    {
+      "number": 1,
+      "week1Monday": "2022-08-22",
+      "endDate": "2022-12-30",
+      "week0StartDate": "2022-08-19"
+    },
+    {
+      "number": 2,
+      "week1Monday": "2023-02-13",
+      "endDate": "2023-06-23",
+      "week0StartDate": "2023-02-10"
+    }
+  ],
+  "events": [
+    {
+      "title": "中秋节",
+      "startDate": "2022-09-10",
+      "endDate": "2022-09-10"
+    },
+    {
+      "title": "国庆节",
+      "startDate": "2022-10-01",
+      "endDate": "2022-10-01"
+    },
+    {
+      "title": "建校71周年纪念日",
+      "startDate": "2022-10-15",
+      "endDate": "2022-10-15"
+    },
+    {
+      "title": "元旦",
+      "startDate": "2023-01-01",
+      "endDate": "2023-01-01"
+    },
+    {
+      "title": "寒假",
+      "startDate": "2023-01-01",
+      "endDate": "2023-02-09"
+    },
+    {
+      "title": "春节",
+      "startDate": "2023-01-22",
+      "endDate": "2023-01-22"
+    },
+    {
+      "title": "元宵节",
+      "startDate": "2023-02-05",
+      "endDate": "2023-02-05"
+    },
+    {
+      "title": "清明节",
+      "startDate": "2023-04-05",
+      "endDate": "2023-04-05"
+    },
+    {
+      "title": "劳动节",
+      "startDate": "2023-05-01",
+      "endDate": "2023-05-01"
+    },
+    {
+      "title": "端午节",
+      "startDate": "2023-06-22",
+      "endDate": "2023-06-22"
+    }
+  ]
+}

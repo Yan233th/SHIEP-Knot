@@ -15,6 +15,13 @@ from xml.etree import ElementTree as ET
 from public_data import check, fetch, write_json
 
 CATALOG = "https://xxgk.shiep.edu.cn/502/list.htm"
+# Official attachments from announcements no longer listed in the catalog.
+HISTORICAL = {
+    "2022-2023": urljoin(CATALOG, "/_upload/article/files/44/dc/b6e9097f4346abcd64e2520c7323/"
+                                 "f5e757ae-3957-4c20-85d0-118bda84865f.xlsx"),
+    "2023-2024": urljoin(CATALOG, "/_upload/article/files/48/41/af1abf534c239cf7901a661577b7/"
+                                 "91f5493b-e161-4bfb-a0ad-f56177641741.xlsx"),
+}
 CALENDARS = Path(__file__).resolve().parents[1] / "docs" / "data" / "calendar"
 DAY = timedelta(days=1)
 MONTHS = "一 二 三 四 五 六 七 八 九 十 十一 十二".split()
@@ -61,7 +68,7 @@ def discover():
                 next_page = official(url)
         page = next_page
     check(years, "No academic years found in the catalog")
-    return years
+    return HISTORICAL | years
 
 
 def attachment(url):
@@ -149,7 +156,14 @@ def parse_xlsx(raw, year):
     cells = cells_from_xlsx(raw)
     terms = read_terms(" ".join(cells.values()), year)
     events = []
-    for term, number_col, days, note_col in zip(terms, "BK", ("CDEFGHI", "LMNOPQR"), "JS"):
+    headers = sorted(k for k, value in cells.items() if value == "周" and re.fullmatch(r"[A-Z]\d+", k))
+    check(len(headers) == 2, "Expected two teaching week grids")
+    for term, header in zip(terms, headers):
+        number_col, header_row = header[0], header[1:]
+        days = [chr(ord(number_col) + n) for n in range(1, 8)]
+        note_col = chr(ord(number_col) + 8)
+        check([cells.get(col + header_row) for col in [*days, note_col]] == [*"一二三四五六日", "备注"],
+              f"Unexpected weekday headers at {header}")
         rows = {}
         for key, num in cells.items():
             if re.fullmatch(number_col + r"\d+", key) and num.isdigit():
@@ -165,16 +179,24 @@ def parse_xlsx(raw, year):
                     events.extend(notes_events(cells[note_col + row], term))
         week_grid(term, rows)
     # The winter vacation uses the same weekday columns below the term grid.
-    labels = [int(k[1:]) for k, v in cells.items() if v == "寒假时间" and k.startswith("B")]
+    number_col = headers[0][0]
+    days = [chr(ord(number_col) + n) for n in range(1, 8)]
+    labels = [int(k[1:]) for k, v in cells.items() if v in ("寒假时间", "寒假") and k.startswith(number_col)]
     check(labels, "Missing winter vacation grid")
     lower = date.fromisoformat(terms[0]["endDate"]) + DAY
     upper = date.fromisoformat(terms[1]["week0StartDate"])
     vacation = []
-    for row in range(min(labels), max(int(k[1:]) for k in cells if re.fullmatch(r"[C-I]\d+", k)) + 1):
-        for weekday, col in enumerate("CDEFGHI"):
-            value = cells.get(col + str(row), "")
-            if value and not value.startswith("（"):
-                d = lower + len(vacation) * DAY
+    for row in range(min(labels), max(int(re.search(r"\d+$", k)[0]) for k in cells) + 1):
+        for col in [number_col, *days]:
+            value = cells.get(col + str(row), "").strip()
+            if value.startswith("（") and value.endswith("）"):
+                for item in notes_events(value[1:-1].replace("，", "*"), terms[0]):
+                    if item not in events:
+                        events.append(item)
+            elif col != number_col and value:
+                weekday = days.index(col)
+                d = (vacation[-1] + DAY if vacation else
+                     lower + (weekday - lower.weekday()) % 7 * DAY)
                 check(d < upper and weekday == d.weekday() and day_matches(value, d, not vacation),
                       f"Unexpected vacation cell {col}{row}: {value}")
                 vacation.append(d)
