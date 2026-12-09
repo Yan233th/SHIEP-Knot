@@ -7,18 +7,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,14 +43,16 @@ import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.ScheduleKind
+import io.github.yan233th.shiepknot.schedule.TeachingTerm
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val eventDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)
+private val detailDate = DateTimeFormatter.ofPattern("EEE, MMM d, uuuu", Locale.ENGLISH)
 private val eventTime = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-private val sectionSuffix = Regex("""\s*\([0-9]{7}\.[0-9]{2}\)$""")
+private val sectionSuffix = Regex("""\s*\(([0-9]{7}\.[0-9]{2})\)$""")
 private val courseHues = listOf(
     Color(0xFFC74A6F), Color(0xFF4278BD), Color(0xFF9D5DB0), Color(0xFF9E6B40),
     Color(0xFF418174), Color(0xFF8467B8), Color(0xFFB65B56), Color(0xFF4C7C94),
@@ -155,25 +162,61 @@ internal fun OffGridEvents(events: List<ScheduleEvent>, onClick: (ScheduleEvent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EventDetails(events: List<ScheduleEvent>, onDismiss: () -> Unit) {
+internal fun EventDetails(
+    selected: List<ScheduleEvent>,
+    allEvents: List<ScheduleEvent>,
+    term: TeachingTerm?,
+    onDismiss: () -> Unit,
+) {
     val type = MaterialTheme.typography
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(events) { event ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            itemsIndexed(selected) { index, event ->
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (index > 0) HorizontalDivider()
                     val kind = stringResource(if (event.kind == ScheduleKind.Exam) R.string.schedule_exam else R.string.schedule_course)
-                    Text("$kind · ${event.date.format(eventDate)}", style = type.labelMedium, color = secondary)
-                    Text(event.title, style = type.titleLarge)
-                    if (event.instructor.isNotBlank()) Text(event.instructor, style = type.bodyMedium, color = secondary)
-                    Text("${event.start.format(eventTime)}–${event.end.format(eventTime)}", style = type.bodyMedium)
-                    if (event.location.isNotBlank()) Text(event.location, style = type.bodyMedium, color = secondary)
+                    val week = term?.week(event.date)
+                    val title = timetableTitle(event.title)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val context = if (term != null && week != null)
+                            stringResource(R.string.detail_term, kind, term.id.year, term.id.number) else kind
+                        Text(context, style = type.labelMedium, color = secondary)
+                        Text(title, Modifier.semantics { heading() }, style = type.titleLarge)
+                    }
+                    val date = event.date.format(detailDate)
+                    DetailRow(R.string.detail_date, if (week == null) date else stringResource(R.string.detail_date_week, date, week))
+                    val time = "${event.start.format(eventTime)}–${event.end.format(eventTime)}"
+                    val periods = event.periods
+                    val whenText = when {
+                        event.kind != ScheduleKind.Course || periods == null -> time
+                        periods.first == periods.last -> stringResource(R.string.detail_one_period, time, periods.first)
+                        else -> stringResource(R.string.detail_period_range, time, periods.first, periods.last)
+                    }
+                    DetailRow(R.string.detail_time, whenText)
+                    if (event.location.isNotBlank()) DetailRow(R.string.detail_location, event.location)
+                    if (event.instructor.isNotBlank()) DetailRow(R.string.detail_instructor, event.instructor)
+                    val weeks = remember(event, allEvents, term) { term?.let { meetingWeeks(event, allEvents, it) } }
+                    if (weeks != null) DetailRow(R.string.detail_weeks, weeks)
+                    if (title != event.title) sectionSuffix.find(event.title)?.let {
+                        DetailRow(R.string.detail_section, it.groupValues[1])
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DetailRow(label: Int, value: String) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(label), Modifier.weight(0.32f), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(0.68f), style = MaterialTheme.typography.bodyMedium)
     }
 }

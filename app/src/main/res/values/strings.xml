@@ -29,6 +29,16 @@
     <string name="schedule_course">Course</string>
     <string name="schedule_exam">Exam</string>
     <string name="schedule_more_events">+%1$d</string>
+    <string name="detail_term">%1$s · %2$s · Term %3$d</string>
+    <string name="detail_date">Date</string>
+    <string name="detail_date_week">%1$s · Week %2$d</string>
+    <string name="detail_time">Time</string>
+    <string name="detail_one_period">%1$s · Period %2$d</string>
+    <string name="detail_period_range">%1$s · Periods %2$d–%3$d</string>
+    <string name="detail_location">Location</string>
+    <string name="detail_instructor">Instructor</string>
+    <string name="detail_weeks">Teaching weeks</string>
+    <string name="detail_section">Section code</string>
     <string name="schedule_today">Today</string>
     <string name="schedule_go_to_today">Go to today</string>
     <string name="schedule_period">Period %1$d, %2$s to %3$s</string>

@@ -41,8 +41,10 @@ Four peer destinations (bottom navigation):
 
 Schedule opens the current week with the account's saved courses and exams.
 Course cards use the same hue for the same course name across weeks. The title,
-room and instructor are centered within the occupied periods. Details retain
-the full course title and section code.
+room and instructor are centered within the occupied periods. Tapping a card
+shows the date, teaching week, time, location and available course details.
+Teaching weeks refer to that section's meetings with the same weekday, time,
+instructor and room.
 The sync action reads the displayed term from the academic system. The date
 and week heading opens the date picker for jumping to another term.
 

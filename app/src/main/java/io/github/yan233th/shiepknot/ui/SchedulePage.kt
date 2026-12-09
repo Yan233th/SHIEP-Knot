@@ -72,6 +72,7 @@ import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
 import io.github.yan233th.shiepknot.schedule.syncSchedule
 import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
+import io.github.yan233th.shiepknot.schedule.TeachingTerm
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.io.IOException
@@ -158,8 +159,10 @@ internal fun SchedulePage(
             }
         }
     }
-    val currentWeek = rememberTeachingWeek(repository, thisMonday)
-    val pageWeek = if (start == thisMonday) currentWeek else rememberTeachingWeek(repository, start)
+    val currentTerm = rememberTeachingTerm(repository, thisMonday)
+    val currentWeek = currentTerm?.weekInView(thisMonday)
+    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start)
+    val pageWeek = pageTerm?.weekInView(start)
     val weekEvents = remember(start, events) {
         val next = start.plusWeeks(1)
         events.filter { it.date >= start && it.date < next }
@@ -238,7 +241,7 @@ internal fun SchedulePage(
     if (pickingWeek) {
         ScheduleDatePicker(selectedDate, ::select) { pickingWeek = false }
     }
-    if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents) { selectedEvents = emptyList() }
+    if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents, events, pageTerm) { selectedEvents = emptyList() }
 }
 
 private fun Context.syncStatus(error: IOException?): String = when (error) {
@@ -250,12 +253,12 @@ private fun Context.syncStatus(error: IOException?): String = when (error) {
 }
 
 @Composable
-private fun rememberTeachingWeek(repository: RoomRepository, date: LocalDate): Int? {
-    var week by remember(repository, date) { mutableStateOf<Int?>(null) }
+private fun rememberTeachingTerm(repository: RoomRepository, date: LocalDate): TeachingTerm? {
+    var term by remember(repository, date) { mutableStateOf<TeachingTerm?>(null) }
     LaunchedEffect(repository, date) {
-        week = try { repository.teachingTerm(date)?.weekInView(date) } catch (_: IOException) { null }
+        term = try { repository.teachingTerm(date) } catch (_: IOException) { null }
     }
-    return week
+    return term
 }
 
 @Composable
