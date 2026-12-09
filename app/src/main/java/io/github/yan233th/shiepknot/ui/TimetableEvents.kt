@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,14 +53,18 @@ private val eventDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH
 private val detailDate = DateTimeFormatter.ofPattern("EEE, MMM d, uuuu", Locale.ENGLISH)
 private val eventTime = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 private val sectionSuffix = Regex("""\s*\(([0-9]{7}\.[0-9]{2})\)$""")
-private val courseHues = listOf(
-    Color(0xFFC74A6F), Color(0xFF4278BD), Color(0xFF9D5DB0), Color(0xFF9E6B40),
-    Color(0xFF418174), Color(0xFF8467B8), Color(0xFFB65B56), Color(0xFF4C7C94),
+private val courseGradients = listOf(
+    listOf(Color(0xFFC74A6F), Color(0xFFBB397D)),
+    listOf(Color(0xFF4278BD), Color(0xFF585BC0)),
+    listOf(Color(0xFF9D5DB0), Color(0xFF8953BD)),
+    listOf(Color(0xFF9E6B40), Color(0xFFAD584B)),
+    listOf(Color(0xFF418174), Color(0xFF287D86)),
+    listOf(Color(0xFF8467B8), Color(0xFF9957A8)),
+    listOf(Color(0xFFB65B56), Color(0xFFB44368)),
+    listOf(Color(0xFF4C7C94), Color(0xFF416DB1)),
 )
 
 internal fun timetableTitle(title: String): String = title.replace(sectionSuffix, "").ifBlank { title }
-
-private fun courseHue(title: String): Color = courseHues[Math.floorMod(title.hashCode(), courseHues.size)]
 
 internal data class PeriodBlock(val periods: IntRange, val events: List<ScheduleEvent>)
 
@@ -120,15 +123,14 @@ private fun EventBlock(entries: List<ScheduleEvent>, singlePeriod: Boolean, modi
     val exam = event.kind == ScheduleKind.Exam
     val title = remember(event.title) { timetableTitle(event.title) }
     val fill = if (exam) SolidColor(colors.tertiaryContainer) else remember(title) {
-        val hue = courseHue(title)
-        Brush.verticalGradient(listOf(hue, lerp(hue, Color(0xFF6A5C78), 0.32f)))
+        Brush.verticalGradient(courseGradients[Math.floorMod(title.hashCode(), courseGradients.size)])
     }
     val ink = if (exam) colors.onTertiaryContainer else Color.White
     val shape = RoundedCornerShape(4.dp)
     val small = type.bodySmall.copy(fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 0.sp)
     Column(
         modifier.padding(1.dp).clip(shape).background(fill)
-            .border(ShiepDimens.stroke, ink.copy(alpha = if (exam) 0.24f else 0.18f), shape)
+            .border(ShiepDimens.stroke, ink.copy(alpha = if (exam) 0.24f else 0.42f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 3.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
