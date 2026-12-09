@@ -32,6 +32,8 @@ Read `data/rooms/inventory.json` for the cross-term room inventory. Each `rooms`
 
 The rooms sync combines identities from each retained term's workbook with confirmed rooms in `sources/room-registers.json`. Group room names by campus, academic year and term. Run the rooms sync to update the inventory.
 
+The spring 2026 workbook is attachment 3 of the [March 26 teaching observation notice](https://jwc.shiep.edu.cn/30/7e/c227a274558/pagem.psp).
+
 The `terms` array in `data/rooms/index.json` contains pairs of `academicYear` and `termNumber`. Fetch `data/rooms/<academicYear>/<termNumber>.json` for the attachment URL, `excludedRows` counts, and `rooms`. Each room carries its `campus`, `name`, and `meetings`. Both the index and each term file carry `schemaVersion: 1`. [Teaching services catalog](https://jwc.shiep.edu.cn/226/list.htm)
 
 Filter the inventory to the selected term and join it to that term's workbook using the room identity. A room found only in the inventory is known to exist for that term and has unknown schedule coverage. For a room listed in the workbook, match its teaching week against `weeks`, its weekday against `weekday` (Monday = 1, Sunday = 7), and its period against the inclusive `startPeriod` and `endPeriod`. A room can have overlapping entries. Any match means scheduled use.

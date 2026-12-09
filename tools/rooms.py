@@ -13,6 +13,8 @@ from public_data import check, fetch, write_json
 
 
 CATALOG = "https://jwc.shiep.edu.cn/226/list.htm"
+SPRING_2026 = ("https://jwc.shiep.edu.cn/_upload/article/files/3f/07/4bdf0e69491caa41f6f1669612f1/"
+               "b4c7d616-69c9-4d22-aebb-a8283ab20036.xls")
 ROOMS = Path(__file__).resolve().parents[1] / "docs" / "data" / "rooms"
 ROOM_REGISTERS = Path(__file__).resolve().parents[1] / "sources" / "room-registers.json"
 COLUMNS = ("使用教室", "星期", "节次", "周次", "校区")
@@ -77,6 +79,8 @@ def discover():
             terms[year, term] = source
         page = next_page
     check(terms, "No room-use workbooks found in the teaching-services catalog")
+    # The March 26 teaching observation notice links the spring workbook separately.
+    terms.setdefault(("2025-2026", 2), SPRING_2026)
     return terms
 
 
@@ -95,18 +99,25 @@ def week_numbers(text):
     return weeks
 
 
-def workbook_rows(raw):
+def workbook_rows(raw, source):
     import xlrd
 
     book = xlrd.open_workbook(file_contents=raw, on_demand=True)
     try:
-        for sheet in book.sheets():
+        if source == SPRING_2026:
+            # Only these tabs contain timetables. Each row identifies its own campus.
+            sheets = [book.sheet_by_name(name) for name in ("临港校区", "杨浦校区")]
+            columns = ("地点", *COLUMNS[1:])
+        else:
+            sheets = book.sheets()
+            columns = COLUMNS
+        for sheet in sheets:
             if not sheet.nrows:
                 continue
             headers = [str(value).strip() for value in sheet.row_values(0)]
-            check(all(headers.count(column) == 1 for column in COLUMNS),
+            check(all(headers.count(column) == 1 for column in columns),
                   f"Missing or duplicate room-use columns in sheet {sheet.name!r}")
-            cols = [headers.index(column) for column in COLUMNS]
+            cols = [headers.index(column) for column in columns]
             for i in range(1, sheet.nrows):
                 values = sheet.row_values(i)
                 if any(value != "" for value in values):
@@ -119,7 +130,7 @@ def workbook_rows(raw):
 def exclusion(location):
     if location == "停课":
         return "cancelled"
-    if location.endswith("线上课"):
+    if location.endswith("线上课") or location in {"临港线上课2", "临港虚拟教室"}:
         return "online"
     if (not location or re.fullmatch(r"待定\d*", location)
             or location in {"具体安排咨询开课学院或任课教师", "具体安排咨询开课学院或任课老师"}):
@@ -253,7 +264,7 @@ def sync(refresh):
                     data = None
         if data is None:
             data = {"schemaVersion": 1, **term_key(year, term), "source": source,
-                    **convert(workbook_rows(fetch(source)))}
+                    **convert(workbook_rows(fetch(source), source))}
             validate(data, year, term)
             pending[path] = data
         for room in data["rooms"]:

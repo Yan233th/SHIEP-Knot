@@ -2,6 +2,10 @@
   "schemaVersion": 1,
   "terms": [
     {
+      "academicYear": "2025-2026",
+      "termNumber": 2
+    },
+    {
       "academicYear": "2026-2027",
       "termNumber": 1
     }

@@ -46,6 +46,11 @@ class RoomTests(unittest.TestCase):
             rooms.convert([("101", "星期日", "1-1", "2", campus)
                            for campus in ("临港校区", "杨浦校区", "")])
 
+    def test_spring_virtual_locations_keep_physical_simulation_lab(self):
+        for location in ("临港线上课2", "临港虚拟教室"):
+            self.assertEqual(rooms.exclusion(location), "online")
+        self.assertIsNone(rooms.exclusion("电计楼B104(虚拟仿真实验室)"))
+
     def test_offline_archive_survives_and_unchanged_url_skips_download(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp)
