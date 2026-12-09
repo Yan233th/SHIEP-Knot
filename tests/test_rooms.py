@@ -9,7 +9,7 @@ import rooms
 
 class RoomTests(unittest.TestCase):
     source = "https://jwc.shiep.edu.cn/_upload/article/files/sample.xls"
-    sample_rows = [("101", "星期日", "1-1", "2", "杨浦校区")]
+    sample_rows = [("101", "星期日", "1-1", "[2-4]双", "杨浦校区")]
 
     def snapshot(self, term):
         return {"schemaVersion": 1, "academicYear": "2025-2026", "termNumber": term,
@@ -78,6 +78,7 @@ class RoomTests(unittest.TestCase):
                 rooms.sync(refresh=False)
             fetch.assert_called_once_with(self.source)
             self.assertEqual(json.loads(path.read_text()), self.snapshot(1))
+            self.assertIn('"weeks": [2, 4]', path.read_text())
 
     def test_inventory_joins_registered_and_scheduled_rooms_by_campus_and_term(self):
         with tempfile.TemporaryDirectory() as tmp:

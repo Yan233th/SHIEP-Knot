@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -17,7 +18,11 @@ def fetch(url):
 
 
 def write_json(path, data):
-    payload = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    text = json.dumps(data, ensure_ascii=False, indent=2)
+    # Keep lists of week numbers on one line within the indented document.
+    text = re.sub(r'("weeks": )\[\n((?: *[0-9]+,?\n)+) *\]',
+                  lambda m: m[1] + "[" + " ".join(m[2].split()) + "]", text)
+    payload = (text + "\n").encode("utf-8")
     if path.exists() and path.read_bytes() == payload:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
