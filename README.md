@@ -1,12 +1,7 @@
 # SHIEP Knot
 
-Native Android client that knots SHIEP campus network access into one app.
-
-It runs an unmodified [SHIEP-Pipeline](https://github.com/Yan233th/SHIEP-Pipeline)
-process on device, attaches a local SOCKS5 data plane, and exposes tunnel
-control, session logs, campus shortcuts, and credentials in a small Compose UI.
-
-Not affiliated with SHIEP.
+An unofficial Android app for Shanghai University of Electric Power (SHIEP).
+Connect to the campus VPN, open campus services, and view your weekly timetable.
 
 ## Requirements
 
@@ -15,6 +10,18 @@ Not affiliated with SHIEP.
 | OS | Android 14+ (`minSdk` 34) |
 | ABI | `arm64-v8a` only |
 | License | AGPL-3.0-only |
+
+## Schedule
+
+Choose a week and tap Sync to import your courses and exams for that semester
+from the university's academic system. Off campus, connect the VPN first.
+Knot stores your personal timetable on your device. Tap an empty timetable
+cell to find classrooms with no scheduled class during that period.
+
+The app source lives on `main`. GitHub Pages serves the university's public
+academic calendars and classroom schedules from `gh-pages`, so new semesters
+can be added independently of APK releases.
+See the [campus data README](https://github.com/Yan233th/SHIEP-Knot/blob/gh-pages/README.md).
 
 ## Architecture
 
@@ -35,7 +42,7 @@ Apps / system traffic
 
 | Piece | Role |
 |-------|------|
-| **SHIEP-Pipeline** | Black-box binary: login, routing, campus tunnel. Password only via `SHIEP_PIPELINE_PASSWORD`. |
+| [**SHIEP-Pipeline**](https://github.com/Yan233th/SHIEP-Pipeline) | Black-box binary: login, routing, campus tunnel. Password only via `SHIEP_PIPELINE_PASSWORD`. |
 | **SOCKS split** | Accepts hev’s SOCKS5; TCP is forwarded to Pipeline; UDP is terminated and sent locally. |
 | **hev-socks5-tunnel** | Userspace stack from TUN to SOCKS5. **mapdns** answers DNS with addresses in `100.64.0.0/10` and restores names on CONNECT (required for domain-based Pipeline rules). |
 | **UI** | Home (start/stop + shortcuts), Schedule (personal courses, exams and classroom lookup), Logs (session / Pipeline output), Settings (server, user, Keystore-backed password). |
