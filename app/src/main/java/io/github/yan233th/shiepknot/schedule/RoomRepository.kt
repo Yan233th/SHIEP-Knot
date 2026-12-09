@@ -26,12 +26,14 @@ private const val maxBytes = 4 * 1024 * 1024
 internal class RoomRepository(filesDir: File) {
     private val directory = File(filesDir, "room-data-v1")
     private val lock = Mutex()
+    private val checkedFiles = mutableSetOf<File>()
     private var last: TermRooms? = null
 
-    suspend fun teachingTerm(monday: LocalDate): TeachingTerm? = withContext(Dispatchers.IO) {
+    suspend fun teachingTerm(monday: LocalDate, retryMissing: Boolean = false): TeachingTerm? = withContext(Dispatchers.IO) {
         lock.withLock {
             last?.term?.takeIf { it.weekInView(monday) != null }?.let { return@withLock it }
-            val read = Documents(directory, refresh = false)
+            if (retryMissing) checkedFiles.remove(File(directory, "calendar/index.json"))
+            val read = Documents(directory, checkedFiles, refresh = false)
             val term = read.calendarFor(monday).find { it.weekInView(monday) != null }
             currentCoroutineContext().ensureActive()
             read.save()
@@ -42,7 +44,7 @@ internal class RoomRepository(filesDir: File) {
     suspend fun load(date: LocalDate, refresh: Boolean = false): RoomDay = withContext(Dispatchers.IO) {
         lock.withLock {
             last?.takeIf { !refresh && it.term.week(date) != null }?.let { return@withLock it.day(date) }
-            val read = Documents(directory, refresh)
+            val read = Documents(directory, checkedFiles, refresh)
             val terms = read.calendarFor(date)
             val term = terms.find { it.week(date) != null }
             val data = if (term != null && term.week(date) != 0) read.roomTerm(term) else null
@@ -59,18 +61,17 @@ internal class RoomRepository(filesDir: File) {
     }
 }
 
-private class Documents(private val directory: File, private val refresh: Boolean) {
+private class Documents(private val directory: File, private val checkedFiles: MutableSet<File>, private val refresh: Boolean) {
     private val pending = mutableMapOf<File, ByteArray>()
 
     fun calendarFor(date: LocalDate): List<TeachingTerm> {
-        val years = read("calendar/index.json") { obj ->
+        val candidates = listOf(date.year - 1, date.year).map { "$it-${it + 1}" }
+        val years = read("calendar/index.json", missing = { !it.containsAll(candidates) }) { obj ->
             obj.getJSONArray("academicYears").strings().onEach { validatedYear(it) }.toSet()
         }
-        val candidates = listOf(date.year - 1, date.year)
         val closestFirst = if (date.monthValue >= 9) candidates.reversed() else candidates
         val terms = mutableListOf<TeachingTerm>()
-        for (first in closestFirst) {
-            val year = "$first-${first + 1}"
+        for (year in closestFirst) {
             if (year !in years) continue
             val pair = read("calendar/$year.json") { parseCalendar(it, year) }
             terms += pair
@@ -80,9 +81,9 @@ private class Documents(private val directory: File, private val refresh: Boolea
     }
 
     fun roomTerm(term: TeachingTerm): TermRooms? {
-        val listed = read("rooms/index.json") { doc -> doc.objects("terms").map { it.termId() } }
+        val listed = read("rooms/index.json", missing = { term.id !in it }) { doc -> doc.objects("terms").map { it.termId() } }
         if (term.id !in listed) return null
-        val inventory = read("rooms/inventory.json") { doc ->
+        val inventory = read("rooms/inventory.json", missing = { it.isEmpty() }) { doc ->
             doc.objects("rooms").mapNotNull { room ->
                 val id = room.roomId()
                 id.takeIf { room.objects("terms").any { it.termId() == term.id } }
@@ -110,7 +111,7 @@ private class Documents(private val directory: File, private val refresh: Boolea
         return TermRooms(term, inventory, schedule)
     }
 
-    private fun <T> read(path: String, parse: (JSONObject) -> T): T {
+    private fun <T : Any> read(path: String, missing: (T) -> Boolean = { false }, parse: (JSONObject) -> T): T {
         val file = File(directory, path)
         fun decode(bytes: ByteArray): T = try {
             val doc = JSONObject(String(bytes, Charsets.UTF_8))
@@ -123,11 +124,16 @@ private class Documents(private val directory: File, private val refresh: Boolea
         } catch (e: DateTimeException) {
             throw IOException("Invalid $path", e)
         }
-        if (!refresh && file.isFile && file.length() <= maxBytes) {
-            try { return decode(file.readBytes()) } catch (_: IOException) { /* Recover from the published copy. */ }
+        val cached = if (!refresh && file.isFile && file.length() <= maxBytes) {
+            try { decode(file.readBytes()) } catch (_: IOException) { null }
+        } else null
+        if (cached != null && (file in checkedFiles || !missing(cached))) return cached
+        return try {
+            val bytes = download(path)
+            decode(bytes).also { pending[file] = bytes }
+        } catch (e: IOException) {
+            cached ?: throw e
         }
-        val bytes = download(path)
-        return decode(bytes).also { pending[file] = bytes }
     }
 
     // Stage the validated downloads until all files required by this query have been read.
@@ -138,6 +144,7 @@ private class Documents(private val directory: File, private val refresh: Boolea
             try {
                 Files.write(temp, bytes)
                 Files.move(temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                checkedFiles.add(file)
             } finally {
                 Files.deleteIfExists(temp)
             }

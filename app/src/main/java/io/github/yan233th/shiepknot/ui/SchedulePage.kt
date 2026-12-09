@@ -110,6 +110,7 @@ internal fun SchedulePage(
     val scope = rememberCoroutineScope()
     var events by remember(config.username) { mutableStateOf(emptyList<ScheduleEvent>()) }
     var syncing by remember { mutableStateOf(false) }
+    var calendarRevision by remember { mutableIntStateOf(0) }
     LaunchedEffect(store, config.username) {
         try {
             events = withContext(Dispatchers.IO) { store.load(config.username) }
@@ -126,11 +127,12 @@ internal fun SchedulePage(
         syncing = true
         scope.launch {
             try {
-                val term = repository.teachingTerm(start)
+                val term = repository.teachingTerm(start, retryMissing = true)
                 if (term == null) {
                     Toast.makeText(context, R.string.schedule_term_needed, Toast.LENGTH_SHORT).show()
                     return@launch
                 }
+                calendarRevision++
                 val proxy = campusProxy()
                 val result = withContext(Dispatchers.IO) { syncSchedule(config, proxy, term, store) }
                 if (result.courseError == null || result.examError == null) {
@@ -159,9 +161,9 @@ internal fun SchedulePage(
             }
         }
     }
-    val currentTerm = rememberTeachingTerm(repository, thisMonday)
+    val currentTerm = rememberTeachingTerm(repository, thisMonday, calendarRevision)
     val currentWeek = currentTerm?.weekInView(thisMonday)
-    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start)
+    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start, calendarRevision)
     val pageWeek = pageTerm?.weekInView(start)
     val weekEvents = remember(start, events) {
         val next = start.plusWeeks(1)
@@ -253,9 +255,9 @@ private fun Context.syncStatus(error: IOException?): String = when (error) {
 }
 
 @Composable
-private fun rememberTeachingTerm(repository: RoomRepository, date: LocalDate): TeachingTerm? {
+private fun rememberTeachingTerm(repository: RoomRepository, date: LocalDate, revision: Int): TeachingTerm? {
     var term by remember(repository, date) { mutableStateOf<TeachingTerm?>(null) }
-    LaunchedEffect(repository, date) {
+    LaunchedEffect(repository, date, revision) {
         term = try { repository.teachingTerm(date) } catch (_: IOException) { null }
     }
     return term
