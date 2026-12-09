@@ -26,7 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -116,13 +119,16 @@ private fun EventBlock(entries: List<ScheduleEvent>, singlePeriod: Boolean, modi
     val event = entries.firstOrNull { it.kind == ScheduleKind.Exam } ?: entries.first()
     val exam = event.kind == ScheduleKind.Exam
     val title = remember(event.title) { timetableTitle(event.title) }
-    val fill = if (exam) colors.tertiaryContainer else courseHue(title)
+    val fill = if (exam) SolidColor(colors.tertiaryContainer) else remember(title) {
+        val hue = courseHue(title)
+        Brush.verticalGradient(listOf(hue, lerp(hue, Color(0xFF6A5C78), 0.32f)))
+    }
     val ink = if (exam) colors.onTertiaryContainer else Color.White
     val shape = RoundedCornerShape(4.dp)
     val small = type.bodySmall.copy(fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 0.sp)
     Column(
         modifier.padding(1.dp).clip(shape).background(fill)
-            .border(ShiepDimens.stroke, ink.copy(alpha = 0.24f), shape)
+            .border(ShiepDimens.stroke, ink.copy(alpha = if (exam) 0.24f else 0.18f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 3.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
