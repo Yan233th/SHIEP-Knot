@@ -51,6 +51,16 @@
     },
     {
       "campus": "临港校区",
+      "name": "一教104",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
       "name": "一教105",
       "terms": [
         {
@@ -99,6 +109,26 @@
           "academicYear": "2025-2026",
           "termNumber": 2
         },
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教109",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教110(模具室)",
+      "terms": [
         {
           "academicYear": "2026-2027",
           "termNumber": 1
@@ -233,6 +263,16 @@
     },
     {
       "campus": "临港校区",
+      "name": "一教209",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
       "name": "一教210",
       "terms": [
         {
@@ -267,6 +307,16 @@
           "academicYear": "2025-2026",
           "termNumber": 2
         },
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教213",
+      "terms": [
         {
           "academicYear": "2026-2027",
           "termNumber": 1
@@ -457,6 +507,16 @@
     },
     {
       "campus": "临港校区",
+      "name": "一教313",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
       "name": "一教314",
       "terms": [
         {
@@ -555,6 +615,16 @@
     },
     {
       "campus": "临港校区",
+      "name": "一教409",
+      "terms": [
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
       "name": "一教410第五机房",
       "terms": [
         {
@@ -588,6 +658,10 @@
         {
           "academicYear": "2025-2026",
           "termNumber": 2
+        },
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
         }
       ]
     },
@@ -627,6 +701,16 @@
           "academicYear": "2025-2026",
           "termNumber": 2
         },
+        {
+          "academicYear": "2026-2027",
+          "termNumber": 1
+        }
+      ]
+    },
+    {
+      "campus": "临港校区",
+      "name": "一教508",
+      "terms": [
         {
           "academicYear": "2026-2027",
           "termNumber": 1
