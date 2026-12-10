@@ -158,6 +158,8 @@ fun ShiepKnotApp(
                     snapshot = snapshot,
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
+                    campusProxy = campusProxy,
+                    account = initialConfig.username,
                 )
                 MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleDate, initialConfig, campusProxy) {
                     scheduleDate = it

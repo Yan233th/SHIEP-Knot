@@ -22,7 +22,9 @@ Navigation: Home / Schedule / Logs / Settings.
 - Logs: full-bleed session/Pipeline output.
 - Settings: credentials (password in Keystore).
 
-UI rules: [docs/DESIGN.md](docs/DESIGN.md). English chrome copy. No WebView for campus links.
+UI rules: [docs/DESIGN.md](docs/DESIGN.md). English chrome copy. The academic
+and electricity shortcuts use the system WebView with an account-specific
+profile. Other web links open in the system browser.
 
 ## Data plane
 
@@ -37,7 +39,7 @@ UI rules: [docs/DESIGN.md](docs/DESIGN.md). English chrome copy. No WebView for 
 
 ## Engineering
 
-- Single `:app` module; no Hilt/Room/Retrofit/WorkManager/WebView for v1.
+- Single `:app` module; no Hilt/Room/Retrofit/WorkManager for v1.
 - `allowBackup=false`; secrets never in Git, logs, or APK.
 - Small purposeful commits. Prefer triggers/callbacks/waitFor over polling.
 - Host native builds: `tools/` scripts; curl/git use standard proxy env

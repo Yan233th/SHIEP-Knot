@@ -12,6 +12,10 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
+import io.github.yan233th.shiepknot.campus.CampusWebActivity
+import io.github.yan233th.shiepknot.campus.CampusWebSite
+import io.github.yan233th.shiepknot.campus.ENERGY_URL
+import java.net.Proxy
 
 /**
  * Fixed Home shortcuts. Keep the list small and explicit — no remote catalog.
@@ -35,7 +39,7 @@ data class CampusShortcut(
 object CampusShortcuts {
     const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
     const val EHALL_URL = "https://ehall.shiep.edu.cn/"
-    const val CAMPUS_HOST_URL = "http://10.50.2.206/"
+    const val CAMPUS_HOST_URL = ENERGY_URL
 
     val all: List<CampusShortcut> = listOf(
         CampusShortcut(
@@ -68,10 +72,18 @@ object CampusShortcuts {
         ),
     )
 
-    fun open(context: Context, shortcut: CampusShortcut) {
+    fun open(context: Context, shortcut: CampusShortcut, proxy: Proxy, account: String) {
         when (shortcut.target) {
             ShortcutTarget.APP -> openApp(context, shortcut.packageName.orEmpty())
-            ShortcutTarget.URL -> openUrl(context, shortcut.url.orEmpty())
+            ShortcutTarget.URL -> {
+                val url = shortcut.url ?: return
+                val site = CampusWebSite.entries.firstOrNull { it.entry == url }
+                if (site != null) {
+                    context.startActivity(CampusWebActivity.intent(context, site, proxy, account))
+                } else {
+                    openUrl(context, url)
+                }
+            }
         }
     }
 

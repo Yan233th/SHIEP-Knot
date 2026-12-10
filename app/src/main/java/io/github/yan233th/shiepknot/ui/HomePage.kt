@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+import java.net.Proxy
 
 /** Fixed traffic-light hues (not Material You) so status stays legible. */
 private object TrafficLight {
@@ -58,6 +59,8 @@ fun HomePage(
     snapshot: TunnelSnapshot,
     contentPadding: PaddingValues,
     onVpnToggle: () -> Unit,
+    campusProxy: () -> Proxy,
+    account: String,
 ) {
     Column(
         modifier = Modifier
@@ -74,7 +77,7 @@ fun HomePage(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             ConnectionCard(snapshot = snapshot, onVpnToggle = onVpnToggle)
-            ShortcutsSection()
+            ShortcutsSection(campusProxy, account)
         }
     }
 }
@@ -212,7 +215,7 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 }
 
 @Composable
-private fun ShortcutsSection() {
+private fun ShortcutsSection(campusProxy: () -> Proxy, account: String) {
     val context = LocalContext.current
     val items = CampusShortcuts.all
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -233,7 +236,7 @@ private fun ShortcutsSection() {
                         Box(modifier = Modifier.weight(1f)) {
                             ShortcutCard(
                                 shortcut = shortcut,
-                                onClick = { CampusShortcuts.open(context, shortcut) },
+                                onClick = { CampusShortcuts.open(context, shortcut, campusProxy(), account) },
                             )
                         }
                     }
