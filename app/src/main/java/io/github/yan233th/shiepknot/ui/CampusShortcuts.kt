@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
 
 /**
  * Fixed Home shortcuts. Keep the list small and explicit — no remote catalog.
@@ -34,7 +35,6 @@ data class CampusShortcut(
 object CampusShortcuts {
     const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
     const val EHALL_URL = "https://ehall.shiep.edu.cn/"
-    const val JW_URL = "https://jw.shiep.edu.cn/eams/index.action"
     const val CAMPUS_HOST_URL = "http://10.50.2.206/"
 
     val all: List<CampusShortcut> = listOf(
@@ -57,7 +57,7 @@ object CampusShortcuts {
             hintRes = R.string.shortcut_hint_web,
             icon = Icons.Outlined.Link,
             target = ShortcutTarget.URL,
-            url = JW_URL,
+            url = ACADEMIC_SIGN_IN_URL,
         ),
         CampusShortcut(
             titleRes = R.string.shortcut_campus_host,

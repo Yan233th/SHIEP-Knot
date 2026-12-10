@@ -15,10 +15,9 @@ class CampusShortcutsTest {
 
         val urls = items.filter { it.target == ShortcutTarget.URL }.map { it.url }
         assertTrue(urls.contains(CampusShortcuts.EHALL_URL))
-        assertTrue(urls.contains(CampusShortcuts.JW_URL))
         assertTrue(urls.contains(CampusShortcuts.CAMPUS_HOST_URL))
         assertTrue(CampusShortcuts.EHALL_URL.startsWith("https://ehall."))
-        assertEquals("https://jw.shiep.edu.cn/eams/index.action", CampusShortcuts.JW_URL)
+        assertTrue(urls.contains("https://jw.shiep.edu.cn/eams/login.action"))
         assertTrue(CampusShortcuts.CAMPUS_HOST_URL.startsWith("http://10.50.2.206"))
     }
 }
