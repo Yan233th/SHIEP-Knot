@@ -30,6 +30,7 @@ import androidx.webkit.WebViewFeature
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.config.AppSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -40,11 +41,13 @@ import java.security.MessageDigest
 
 internal class CampusWebActivity : ComponentActivity() {
     private var page: WebView? = null
-    private var attempted = false
+    private var allowInitialSignIn = true
+    private var signIn: Job? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        allowInitialSignIn = savedInstanceState?.getBoolean(STATE_INITIAL_SIGN_IN, true) ?: true
         val site = CampusWebSite.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_SITE) }
         val profile = intent.getStringExtra(EXTRA_PROFILE)
         val port = intent.getIntExtra(EXTRA_PROXY_PORT, -1)
@@ -104,6 +107,7 @@ internal class CampusWebActivity : ComponentActivity() {
             private var pageFailed = false
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.isForMainFrame && request.hasGesture()) endInitialSignIn()
                 val address = request.url.address() ?: return true
                 val upgraded = site.upgradeCallback(address)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
@@ -161,13 +165,13 @@ internal class CampusWebActivity : ComponentActivity() {
     }
 
     private fun onIdsPageReady(view: WebView, site: CampusWebSite) {
-        if (attempted) return
+        if (!allowInitialSignIn) return
         val url = view.url ?: return
         val cookies = WebViewCompat.getProfile(view).cookieManager
         val port = intent.getIntExtra(EXTRA_PROXY_PORT, 0)
         val proxy = if (port == 0) Proxy.NO_PROXY else Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
-        attempted = true
-        lifecycleScope.launch {
+        allowInitialSignIn = false
+        signIn = lifecycleScope.launch {
             val callback = withContext(Dispatchers.IO) {
                 try {
                     val config = AppSettings(this@CampusWebActivity).load()
@@ -181,6 +185,23 @@ internal class CampusWebActivity : ComponentActivity() {
                 view.loadUrl(callback?.toASCIIString() ?: url)
             }
         }
+    }
+
+    // Opening the shortcut may sign in. Once the user takes over, IDS belongs
+    // to the page, including when a site's sign-out link redirects back to it.
+    private fun endInitialSignIn() {
+        allowInitialSignIn = false
+        signIn?.cancel()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        endInitialSignIn()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_INITIAL_SIGN_IN, allowInitialSignIn)
     }
 
     override fun onDestroy() {
@@ -199,6 +220,7 @@ internal class CampusWebActivity : ComponentActivity() {
         emptyMap(), ByteArrayInputStream(byteArrayOf()))
 
     companion object {
+        private const val STATE_INITIAL_SIGN_IN = "initialSignIn"
         private const val EXTRA_SITE = "site"
         private const val EXTRA_PROXY_PORT = "proxyPort"
         private const val EXTRA_PROFILE = "profile"
