@@ -1,12 +1,13 @@
 package io.github.yan233th.shiepknot.schedule
 
+import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
+import io.github.yan233th.shiepknot.campus.EAMS_HOST
 import java.io.IOException
 import java.net.CookieManager
 import java.net.CookiePolicy
 import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.URI
-import java.net.URLDecoder
 import java.net.URLEncoder
 
 /** A single, in-memory IDS/EAMS sign-in. Call from a worker thread. */
@@ -17,10 +18,9 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
 
     fun login(username: String, password: String) {
         cookies.values.forEach { it.cookieStore.removeAll() }
-        val entry = request(eams("/eams/login.action"))
+        val entry = request(URI(ACADEMIC_SIGN_IN_URL))
         if (entry.isHome()) return
-        if (!isIdsLogin(entry.uri)) throw IOException("Unexpected academic sign-in page")
-        val form = idsFields(entry.body)
+        val form = academicIdsFields(entry.uri, entry.body)
 
         val challenge = request(entry.uri.resolve("needCaptcha.html?username=" + encode(username)))
         if (challenge.uri.host != IDS_HOST || challenge.body.trim() != "false") {
@@ -102,8 +102,6 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
 internal class EamsSignInException(message: String) : IOException(message)
 internal class EamsServerException(val status: Int) : IOException("Academic service returned HTTP $status")
 
-private const val EAMS_HOST = "jw.shiep.edu.cn"
-private const val IDS_HOST = "ids.shiep.edu.cn"
 private const val MAX_PAGE_SIZE = 4 * 1024 * 1024
 private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
 
@@ -122,33 +120,4 @@ internal fun checkedEamsRedirect(base: URI, location: String): URI {
         }
     }
     throw IOException("Unexpected academic sign-in destination")
-}
-
-private fun isIdsLogin(uri: URI): Boolean = uri.host == IDS_HOST && uri.path == "/authserver/login" &&
-    uri.rawQuery?.split('&')?.singleOrNull()?.let {
-        URLDecoder.decode(it, "UTF-8") == "service=http://$EAMS_HOST/eams/login.action"
-    } == true
-
-private val forms = Regex("""<form\b([^>]*)>(.*?)</form\s*>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-private val inputs = Regex("""<input\b([^>]*)>""", RegexOption.IGNORE_CASE)
-private val attribute = Regex("""([\w:-]+)\s*=\s*(["'])(.*?)\2""", RegexOption.DOT_MATCHES_ALL)
-private fun attributes(tag: String) = attribute.findAll(tag).associate { it.groupValues[1] to it.groupValues[3] }
-
-internal fun idsFields(html: String): Map<String, String> {
-    val form = forms.findAll(html).singleOrNull { attributes(it.groupValues[1])["id"] == "casLoginForm" }
-        ?: throw IOException("Academic sign-in form changed")
-    val attrs = attributes(form.groupValues[1])
-    val action = attrs["action"]?.let { runCatching { URI("https://$IDS_HOST").resolve(it) }.getOrNull() }
-    if (action == null || !isIdsLogin(action) || !attrs["method"].equals("post", true)) {
-        throw IOException("Academic sign-in form changed")
-    }
-    val elements = inputs.findAll(form.groupValues[2]).map { attributes(it.groupValues[1]) }.toList()
-    if (elements.none { it["name"] == "username" && it["type"] == "text" } ||
-        elements.none { it["name"] == "password" && it["type"] == "password" } ||
-        elements.any { it["name"] == "captchaResponse" }) throw EamsSignInException("The school requires additional verification")
-    val hidden = elements.filter { it["type"] == "hidden" && it.containsKey("name") }
-        .associate { it.getValue("name") to it["value"].orEmpty() }
-    if (hidden.keys != setOf("lt", "dllt", "execution", "_eventId", "rmShown") ||
-        hidden["lt"].isNullOrEmpty() || hidden["execution"].isNullOrEmpty()) throw IOException("Academic sign-in form changed")
-    return hidden
 }
