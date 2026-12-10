@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.DailyRoom
@@ -131,13 +135,17 @@ internal fun ScheduleDatePicker(date: LocalDate, onDate: (LocalDate) -> Unit, on
 private fun RoomResults(rooms: List<DailyRoom>, initialPeriod: Int) {
     var campus by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
+    var includeLabs by rememberSaveable { mutableStateOf(false) }
     var first by rememberSaveable { mutableIntStateOf(initialPeriod) }
     var last by rememberSaveable { mutableIntStateOf(initialPeriod) }
     val campuses = remember(rooms) { rooms.map { it.campus }.distinct() }
     val selectedCampus = campus?.takeIf { it in campuses }
-    val matches = remember(rooms, selectedCampus, search) {
-        rooms.filter { (selectedCampus == null || it.campus == selectedCampus) &&
-            it.name.contains(search.trim(), ignoreCase = true) }
+    val matches = remember(rooms, selectedCampus, search, includeLabs) {
+        val query = search.trim()
+        rooms.filter { room ->
+            (includeLabs || !room.isLab) && (selectedCampus == null || room.campus == selectedCampus) &&
+                room.name.contains(query, ignoreCase = true)
+        }
     }
     val free = remember(matches, first, last) {
         matches.filter { room -> if (first == 0) !room.free.isNullOrEmpty() else room.isFree(first..last) }
@@ -166,6 +174,16 @@ private fun RoomResults(rooms: List<DailyRoom>, initialPeriod: Int) {
                     ChoiceMenu(stringResource(R.string.room_through, last),
                         (first..periodNumbers.last).map(Int::toString)) { last = it.toInt() }
                 }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .toggleable(value = includeLabs, role = Role.Switch) { includeLabs = it }
+                    .heightIn(min = 48.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.room_include_labs), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = includeLabs, onCheckedChange = null)
             }
         }
         item { Text(stringResource(R.string.room_free), style = MaterialTheme.typography.titleSmall) }

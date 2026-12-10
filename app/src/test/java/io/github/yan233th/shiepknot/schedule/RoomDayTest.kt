@@ -42,6 +42,14 @@ class RoomDayTest {
         assertFalse(rooms.single { it.name == inventoryOnly.name }.isFree(1..1))
     }
 
+    @Test fun labFilterUsesOnlyExplicitRoomNames() {
+        fun room(name: String) = DailyRoom("临港校区", name, null)
+        assertTrue(room("电计楼B101(虚拟仿真实验室)").isLab)
+        assertTrue(room("一教101第一机房").isLab)
+        assertFalse(room("一教101").isLab)
+        assertFalse(room("电计楼B101").isLab)
+    }
+
     @Test fun weekdayAndExplicitTeachingWeeksSelectMeetings() {
         fun free(date: LocalDate) = (data.day(date) as RoomDay.Available).rooms
             .single { it.campus == lingang.campus && it.name == lingang.name }.free

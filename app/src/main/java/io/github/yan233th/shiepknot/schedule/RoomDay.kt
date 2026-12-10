@@ -10,6 +10,8 @@ internal sealed interface RoomDay {
 }
 
 internal data class DailyRoom(val campus: String, val name: String, val free: List<IntRange>?) {
+    val isLab: Boolean get() = "实验室" in name || "机房" in name
+
     fun isFree(periods: IntRange): Boolean = !periods.isEmpty() &&
         free.orEmpty().any { periods.first in it && periods.last in it }
 }

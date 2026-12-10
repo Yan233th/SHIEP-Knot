@@ -49,6 +49,7 @@
     <string name="room_outside_term">This date falls outside a teaching term.</string>
     <string name="room_unpublished">Published room schedules do not cover this date.</string>
     <string name="room_search">Search by room name</string>
+    <string name="room_include_labs">Include labs and computer rooms</string>
     <string name="room_all_campuses">All campuses</string>
     <string name="room_any_period">Any period</string>
     <string name="room_period">Period %1$d</string>
