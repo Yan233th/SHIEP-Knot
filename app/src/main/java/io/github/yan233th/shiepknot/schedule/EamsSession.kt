@@ -2,6 +2,7 @@ package io.github.yan233th.shiepknot.schedule
 
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
 import io.github.yan233th.shiepknot.campus.EAMS_HOST
+import io.github.yan233th.shiepknot.campus.IDS_HOST
 import java.io.IOException
 import java.net.CookieManager
 import java.net.CookiePolicy
