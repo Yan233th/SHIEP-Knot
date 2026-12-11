@@ -10,7 +10,9 @@ internal enum class CampusWebSite(val entry: String) {
     private val origin = URI(entry)
 
     fun allows(address: URI): Boolean =
-        address.hasOrigin("https", IDS_HOST) || address.hasOrigin(origin.scheme, origin.host)
+        address.hasOrigin("https", IDS_HOST) || isServicePage(address)
+
+    fun isServicePage(address: URI): Boolean = address.hasOrigin(origin.scheme, origin.host)
 
     fun isIdsLogin(address: URI): Boolean =
         campusIdsService(address, renew = this == ENERGY) != null

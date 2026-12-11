@@ -30,7 +30,6 @@ import androidx.webkit.WebViewFeature
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.config.AppSettings
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -42,7 +41,6 @@ import java.security.MessageDigest
 internal class CampusWebActivity : ComponentActivity() {
     private var page: WebView? = null
     private var allowInitialSignIn = true
-    private var signIn: Job? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,7 +105,6 @@ internal class CampusWebActivity : ComponentActivity() {
             private var pageFailed = false
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                if (request.isForMainFrame && request.hasGesture()) endInitialSignIn()
                 val address = request.url.address() ?: return true
                 val upgraded = site.upgradeCallback(address)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
@@ -146,9 +143,11 @@ internal class CampusWebActivity : ComponentActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (pageFailed || view.url != url || isFinishing || isDestroyed) return
-                val uri = Uri.parse(url)
-                if (uri.address()?.let(site::isIdsLogin) == true) {
-                    onIdsPageReady(view, site)
+                val address = Uri.parse(url).address() ?: return
+                when {
+                    site.isIdsLogin(address) -> onIdsPageReady(view, site)
+                    // Once the user reaches the service, its sign-out flow owns any later IDS page.
+                    site.isServicePage(address) -> allowInitialSignIn = false
                 }
             }
         }
@@ -171,7 +170,7 @@ internal class CampusWebActivity : ComponentActivity() {
         val port = intent.getIntExtra(EXTRA_PROXY_PORT, 0)
         val proxy = if (port == 0) Proxy.NO_PROXY else Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
         allowInitialSignIn = false
-        signIn = lifecycleScope.launch {
+        lifecycleScope.launch {
             val callback = withContext(Dispatchers.IO) {
                 try {
                     val config = AppSettings(this@CampusWebActivity).load()
@@ -185,18 +184,6 @@ internal class CampusWebActivity : ComponentActivity() {
                 view.loadUrl(callback?.toASCIIString() ?: url)
             }
         }
-    }
-
-    // Opening the shortcut may sign in. Once the user takes over, IDS belongs
-    // to the page, including when a site's sign-out link redirects back to it.
-    private fun endInitialSignIn() {
-        allowInitialSignIn = false
-        signIn?.cancel()
-    }
-
-    override fun onUserInteraction() {
-        super.onUserInteraction()
-        endInitialSignIn()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
