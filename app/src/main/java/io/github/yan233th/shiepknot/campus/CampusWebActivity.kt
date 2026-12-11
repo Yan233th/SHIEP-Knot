@@ -30,6 +30,7 @@ import androidx.webkit.WebViewFeature
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.config.AppSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -41,6 +42,7 @@ import java.security.MessageDigest
 internal class CampusWebActivity : ComponentActivity() {
     private var page: WebView? = null
     private var allowInitialSignIn = true
+    private var signIn: Job? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,6 +108,12 @@ internal class CampusWebActivity : ComponentActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val address = request.url.address() ?: return true
+                if (request.isForMainFrame) signIn?.cancel()
+                if (allowInitialSignIn && request.isForMainFrame && request.method == "GET" &&
+                    site.isIdsLogin(address)) {
+                    signInBeforeNavigation(view, site, address)
+                    return true
+                }
                 val upgraded = site.upgradeCallback(address)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
                     view.loadUrl(upgraded)
@@ -144,11 +152,8 @@ internal class CampusWebActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (pageFailed || view.url != url || isFinishing || isDestroyed) return
                 val address = Uri.parse(url).address() ?: return
-                when {
-                    site.isIdsLogin(address) -> onIdsPageReady(view, site)
-                    // Once the user reaches the service, its sign-out flow owns any later IDS page.
-                    site.isServicePage(address) -> allowInitialSignIn = false
-                }
+                // The service now owns subsequent navigation, including sign-out.
+                if (site.isServicePage(address)) allowInitialSignIn = false
             }
         }
         setContentView(root)
@@ -163,25 +168,22 @@ internal class CampusWebActivity : ComponentActivity() {
         }
     }
 
-    private fun onIdsPageReady(view: WebView, site: CampusWebSite) {
-        if (!allowInitialSignIn) return
-        val url = view.url ?: return
+    private fun signInBeforeNavigation(view: WebView, site: CampusWebSite, login: URI) {
         val cookies = WebViewCompat.getProfile(view).cookieManager
         val port = intent.getIntExtra(EXTRA_PROXY_PORT, 0)
         val proxy = if (port == 0) Proxy.NO_PROXY else Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
         allowInitialSignIn = false
-        lifecycleScope.launch {
+        signIn = lifecycleScope.launch {
             val callback = withContext(Dispatchers.IO) {
                 try {
                     val config = AppSettings(this@CampusWebActivity).load()
                     if (profileFor(config.username) != intent.getStringExtra(EXTRA_PROFILE)) null
-                    else signInCampusWeb(URI(url), site == CampusWebSite.ENERGY, config, cookies, proxy)
+                    else signInCampusWeb(login, site == CampusWebSite.ENERGY, config, cookies, proxy)
                 } catch (_: java.io.IOException) { null }
                 catch (_: IllegalArgumentException) { null }
             }
-            if (view.url == url && !isFinishing && !isDestroyed) {
-                // Refresh the interactive form after an interrupted IDS transaction.
-                view.loadUrl(callback?.toASCIIString() ?: url)
+            if (!isFinishing && !isDestroyed) {
+                view.loadUrl((callback ?: login).toASCIIString())
             }
         }
     }
