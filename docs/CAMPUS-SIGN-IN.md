@@ -80,10 +80,12 @@ Kotlin and then opening it in WebView can also fetch it twice.
 
 ## What to share
 
-The two paths already share IDS address checks and form parsing. Either
-design can put the remaining IDS rules in one stateless component. Keep
-cookies with the caller: refreshing a timetable should neither sign the
-browser in nor sign it out.
+WebView and Schedule both call `signInWithIds`. It validates the service and
+form, checks for a CAPTCHA, and submits the form at most once. It returns
+a validated callback URL for the caller to follow.
+
+Each caller supplies its own HTTP requests and keeps its own cookies.
+Refreshing a timetable leaves the browser session unchanged.
 
 The EAMS home page needs a separate compatibility fix. EAMS can mistake
 WebView's `X-Requested-With` header for a request for a page fragment.

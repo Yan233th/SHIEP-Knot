@@ -4,6 +4,7 @@ import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -21,6 +22,61 @@ class IdsTest {
         </form>
         <input name="captchaResponse" type="text" />
     """.trimIndent()
+    private val ticket = "?ticket=ST-test%2B%2F%3D"
+    private val loginForm = CampusReply(200, form)
+    private val noCaptcha = CampusReply(200, " false\n")
+
+    private fun signIn(vararg replies: CampusReply, login: URI = page, energy: Boolean = false): URI? {
+        val expected = listOf(
+            login to null,
+            ids.resolve("needCaptcha.html?username=test%2Buser") to null,
+            login to mapOf(
+                "username" to "test+user", "password" to "test password",
+                "lt" to "login-test", "execution" to "flow-test", "dllt" to "userNamePasswordLogin",
+                "_eventId" to "submit", "rmShown" to "1",
+            ),
+        )
+        var count = 0
+        val result = signInWithIds(login, "test+user", "test password", energy) { uri, fields ->
+            assertEquals(expected[count], uri to fields)
+            replies[count++]
+        }
+        assertEquals(replies.size, count)
+        return result
+    }
+
+    @Test fun submitsTheCheckedFormAndLeavesTheCallbackToTheCaller() {
+        val redirect = CampusReply(303, location = callback + ticket)
+        assertEquals(URI(ACADEMIC_SIGN_IN_URL + ticket), signIn(loginForm, noCaptcha, redirect))
+    }
+
+    @Test fun anExistingSessionNeedsOnlyTheInitialRequest() {
+        assertEquals(URI(ACADEMIC_SIGN_IN_URL + ticket), signIn(CampusReply(302, location = callback + ticket)))
+    }
+
+    @Test fun requiredOrUnknownCaptchaStopsBeforeSubmittingCredentials() {
+        for (reply in listOf(CampusReply(200, "true"), CampusReply(200, "unknown"), CampusReply(503, "false"))) {
+            assertThrows(CampusSignInException::class.java) { signIn(loginForm, reply) }
+        }
+    }
+
+    @Test fun rejectsUnrelatedDestinationsAndRedirectsThatWouldReplayThePost() {
+        assertNull(signIn(login = URI("https://outside.example/authserver/login$query")))
+        for (redirect in listOf(
+            CampusReply(302, location = ENERGY_URL + ticket),
+            CampusReply(307, location = callback + ticket),
+            CampusReply(308, location = callback + ticket),
+        )) assertNull(signIn(loginForm, noCaptcha, redirect))
+    }
+
+    @Test fun energyRenewsTheSessionAndKeepsItsOwnCallback() {
+        val renewal = "?renew=true&service=http%3A%2F%2F10.50.2.206%3A80%2F"
+        val login = URI("$ids$renewal")
+        val entry = CampusReply(200, form.replace(query, renewal.replace("&", "&amp;")))
+        val redirect = CampusReply(302, location = ENERGY_URL + ticket)
+        assertEquals(URI(ENERGY_URL + ticket), signIn(entry, noCaptcha, redirect, login = login, energy = true))
+        assertNull(signIn(CampusReply(302, location = callback + ticket), login = login, energy = true))
+    }
 
     @Test fun requiresTheAcademicPasswordFormAndItsCurrentHiddenFields() {
         assertEquals("flow-test", idsFields(page, form)["execution"])
@@ -91,6 +147,21 @@ class IdsTest {
             val targetQuery = "?service=" + URLEncoder.encode(service, "UTF-8") + if (renew) "&renew=true" else ""
             assertThrows(IOException::class.java) {
                 idsFields(URI("$ids$targetQuery"), form.replace(query, targetQuery), renew)
+            }
+        }
+    }
+
+    @Test fun preservesTheOpaqueTicketOnEachServiceCallback() {
+        val query = "?ticket=ST-example%2B%2F%3D"
+        assertEquals(URI(ACADEMIC_SIGN_IN_URL + query), campusCallback(ACADEMIC_CAS_SERVICE + query, false))
+        assertEquals(URI(ENERGY_URL + query), campusCallback(ENERGY_URL + query, true))
+    }
+
+    @Test fun rejectsMissingBlankDuplicateOrAdditionalCallbackParameters() {
+        for ((service, energy) in listOf(ACADEMIC_CAS_SERVICE to false, ENERGY_URL to true)) {
+            for (query in listOf("", "?", "?ticket=", "?ticket=%20", "?other=ST-example",
+                "?ticket=x&ticket=y", "?extra=1&ticket=x", "?ticket=x&extra=1", "?ticket=x;extra=1", "?ticket=x&")) {
+                assertNull(campusCallback(service + query, energy))
             }
         }
     }
