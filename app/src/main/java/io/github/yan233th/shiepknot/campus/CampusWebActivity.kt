@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
+import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -70,7 +71,10 @@ internal class CampusWebActivity : ComponentActivity() {
         val web = WebView(this)
         page = web
         WebViewCompat.setProfile(web, profile)
-        val workerSettings = WebViewCompat.getProfile(web).serviceWorkerController.serviceWorkerWebSettings
+        val webProfile = WebViewCompat.getProfile(web)
+        val cookies = webProfile.cookieManager
+        val proxy = if (port == 0) Proxy.NO_PROXY else Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
+        val workerSettings = webProfile.serviceWorkerController.serviceWorkerWebSettings
         workerSettings.blockNetworkLoads = true
         workerSettings.allowFileAccess = false
         workerSettings.allowContentAccess = false
@@ -109,9 +113,14 @@ internal class CampusWebActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val address = request.url.address() ?: return true
                 if (request.isForMainFrame) signIn?.cancel()
+                // WebView only intercepts the first URL in a redirect chain.
+                if (request.isRedirect && site.needsFullDocument(address, request.isForMainFrame, request.method)) {
+                    view.loadUrl(address.toASCIIString())
+                    return true
+                }
                 if (allowInitialSignIn && request.isForMainFrame && request.method == "GET" &&
                     site.isIdsLogin(address)) {
-                    signInBeforeNavigation(view, site, address)
+                    signInBeforeNavigation(view, site, address, cookies, proxy)
                     return true
                 }
                 val upgraded = site.upgradeCallback(address)
@@ -122,8 +131,12 @@ internal class CampusWebActivity : ComponentActivity() {
                 return !site.allows(address)
             }
 
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                if (request.url.address()?.let(site::allows) == true) null else blocked()
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val address = request.url.address() ?: return blocked()
+                if (!site.allows(address)) return blocked()
+                if (!site.needsFullDocument(address, request.isForMainFrame, request.method)) return null
+                return academicHomeDocument(cookies, proxy, request.requestHeaders["User-Agent"])
+            }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 pageFailed = false
@@ -168,10 +181,9 @@ internal class CampusWebActivity : ComponentActivity() {
         }
     }
 
-    private fun signInBeforeNavigation(view: WebView, site: CampusWebSite, login: URI) {
-        val cookies = WebViewCompat.getProfile(view).cookieManager
-        val port = intent.getIntExtra(EXTRA_PROXY_PORT, 0)
-        val proxy = if (port == 0) Proxy.NO_PROXY else Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
+    private fun signInBeforeNavigation(
+        view: WebView, site: CampusWebSite, login: URI, cookies: CookieManager, proxy: Proxy,
+    ) {
         allowInitialSignIn = false
         signIn = lifecycleScope.launch {
             val callback = withContext(Dispatchers.IO) {
