@@ -64,9 +64,9 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.campus.CampusSignInException
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
-import io.github.yan233th.shiepknot.schedule.EamsSignInException
 import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
 import io.github.yan233th.shiepknot.schedule.syncSchedule
@@ -150,7 +150,7 @@ internal fun SchedulePage(
                         context.syncStatus(result.courseError), context.syncStatus(result.examError))
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            } catch (_: EamsSignInException) {
+            } catch (_: CampusSignInException) {
                 Toast.makeText(context, R.string.schedule_sign_in_failed, Toast.LENGTH_LONG).show()
             } catch (e: EamsServerException) {
                 Toast.makeText(context, context.getString(R.string.schedule_server_error, e.status), Toast.LENGTH_LONG).show()
@@ -249,7 +249,7 @@ internal fun SchedulePage(
 private fun Context.syncStatus(error: IOException?): String = when (error) {
     null -> getString(R.string.schedule_status_updated)
     is EamsServerException -> getString(R.string.schedule_status_http, error.status)
-    is EamsSignInException -> getString(R.string.schedule_status_sign_in)
+    is CampusSignInException -> getString(R.string.schedule_status_sign_in)
     is ScheduleSaveException -> getString(R.string.schedule_status_save_failed)
     else -> getString(R.string.schedule_status_unavailable)
 }

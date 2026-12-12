@@ -1,8 +1,10 @@
 package io.github.yan233th.shiepknot.schedule
 
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
+import io.github.yan233th.shiepknot.campus.CampusSignInException
 import io.github.yan233th.shiepknot.campus.EAMS_HOST
 import io.github.yan233th.shiepknot.campus.IDS_HOST
+import io.github.yan233th.shiepknot.campus.idsFields
 import java.io.IOException
 import java.net.CookieManager
 import java.net.CookiePolicy
@@ -21,14 +23,14 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
         cookies.values.forEach { it.cookieStore.removeAll() }
         val entry = request(URI(ACADEMIC_SIGN_IN_URL))
         if (entry.isHome()) return
-        val form = academicIdsFields(entry.uri, entry.body)
+        val form = idsFields(entry.uri, entry.body)
 
         val challenge = request(entry.uri.resolve("needCaptcha.html?username=" + encode(username)))
         if (challenge.uri.host != IDS_HOST || challenge.body.trim() != "false") {
-            throw EamsSignInException("The school requires additional verification")
+            throw CampusSignInException("The school requires additional verification")
         }
         val result = request(entry.uri, form + mapOf("username" to username, "password" to password))
-        if (!result.isHome()) throw EamsSignInException("Academic sign-in did not complete")
+        if (!result.isHome()) throw CampusSignInException("Academic sign-in did not complete")
     }
 
     fun get(path: String): String = academicPage(request(eams(path)))
@@ -37,7 +39,7 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
 
     private fun academicPage(page: Page): String {
         if (page.uri.host != EAMS_HOST || page.uri.path == "/eams/login.action") {
-            throw EamsSignInException("Academic session expired")
+            throw CampusSignInException("Academic session expired")
         }
         return page.body
     }
@@ -100,7 +102,6 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
     }
 }
 
-internal class EamsSignInException(message: String) : IOException(message)
 internal class EamsServerException(val status: Int) : IOException("Academic service returned HTTP $status")
 
 private const val MAX_PAGE_SIZE = 4 * 1024 * 1024

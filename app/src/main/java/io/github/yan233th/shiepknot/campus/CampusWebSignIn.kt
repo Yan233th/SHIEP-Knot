@@ -2,7 +2,6 @@ package io.github.yan233th.shiepknot.campus
 
 import android.webkit.CookieManager
 import io.github.yan233th.shiepknot.model.ConnectionConfig
-import io.github.yan233th.shiepknot.schedule.campusIdsFields
 import java.io.IOException
 import java.net.Proxy
 import java.net.URI
@@ -17,7 +16,7 @@ internal suspend fun signInCampusWeb(
     page: URI, energy: Boolean, config: ConnectionConfig, cookies: CookieManager, proxy: Proxy,
 ): URI? {
     if (config.username.isBlank() || config.password.isBlank()) return null
-    val service = campusIdsService(page, renew = energy) ?: return null
+    if (campusIdsService(page, renew = energy) == null) return null
 
     fun request(url: URI, fields: Map<String, String>? = null): Reply {
         val connection = url.toURL().openConnection(proxy) as HttpsURLConnection
@@ -55,7 +54,7 @@ internal suspend fun signInCampusWeb(
 
     val entry = request(page)
     entry.redirect?.let { return campusCallback(it, energy) }
-    val form = campusIdsFields(page, entry.body, service, energy)
+    val form = idsFields(page, entry.body, renew = energy)
     val challenge = request(page.resolve("needCaptcha.html?username=" + encode(config.username)))
     if (challenge.body.trim() != "false") return null
     currentCoroutineContext().ensureActive()

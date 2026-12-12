@@ -1,5 +1,6 @@
 package io.github.yan233th.shiepknot.schedule
 
+import io.github.yan233th.shiepknot.campus.CampusSignInException
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -34,7 +35,7 @@ class ScheduleSyncTest {
     @Test fun separateQueryErrorsRemainDistinguishableAndLeaveTheCacheIntact() {
         val store = PersonalScheduleStore(files.root)
         store.replace("student", term, ScheduleKind.Course, listOf(course))
-        val expired = EamsSignInException("Session expired")
+        val expired = CampusSignInException("Session expired")
         val unavailable = EamsServerException(502)
         val result = store.updateSchedule("student", term) {
             throw if (it == ScheduleKind.Course) expired else unavailable
