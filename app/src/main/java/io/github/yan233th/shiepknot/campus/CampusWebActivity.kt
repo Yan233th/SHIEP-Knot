@@ -155,6 +155,13 @@ internal class CampusWebActivity : ComponentActivity() {
                     finish()
                     return
                 }
+                if (site == CampusWebSite.ACADEMIC) {
+                    // Keep the desktop menu readable without zooming the IDS sign-in page.
+                    val scale = if (address == academicHome) {
+                        (view.width / ACADEMIC_WIDTH_CSS_PX).coerceAtMost(resources.displayMetrics.density)
+                    } else 0f
+                    view.setInitialScale((scale * 100).toInt())
+                }
                 toolbar.title = "${address.scheme}://${address.host}"
             }
 
@@ -230,6 +237,7 @@ internal class CampusWebActivity : ComponentActivity() {
         emptyMap(), ByteArrayInputStream(byteArrayOf()))
 
     companion object {
+        private const val ACADEMIC_WIDTH_CSS_PX = 800f
         private const val STATE_INITIAL_SIGN_IN = "initialSignIn"
         private const val EXTRA_SITE = "site"
         private const val EXTRA_PROXY_PORT = "proxyPort"
