@@ -5,20 +5,34 @@ student's [courses and exams](STUDENT-SCHEDULE.md) during a sync. Both use
 the university's identity service (IDS). The electricity shortcut also uses
 IDS, but opens a different service.
 
-IDS authenticates the user and returns a callback URL. The destination
-service establishes its own session when a client follows that callback.
-The two designs below differ in **which client follows it**.
+IDS authenticates the user and returns a callback URL. Following that URL
+establishes a session with the destination service. Both diagrams show a
+shortcut opening without an existing session. Compare the **Follow callback**
+arrows to see which client completes sign-in.
 
 ## Hook: WebView follows the callback
 
-The EAMS and electricity shortcuts open the service in WebView first.
-If the account's browser session is still valid, the page loads without
-a separate sign-in check.
+The EAMS and electricity shortcuts use this flow today. If the browser
+session is still valid, the first request goes straight to the page.
 
-When the service redirects to IDS, `CampusWebActivity` intercepts the
-initial top-level navigation to the expected sign-in page. Kotlin handles
-authentication and gives the validated callback URL to WebView. The browser
-follows it and keeps the resulting cookies in the account's profile.
+```text
+WebView    Kotlin       IDS      Service
+   |          |          |          |
+   |------------------------------->|  Open service
+   |<-------------------------------|  Redirect to IDS
+   |--------->|          |          |  Sign-in hook
+   |          |--------->|          |  Authenticate
+   |          |<---------|          |  Callback URL
+   |<---------|          |          |  Validated URL
+   |------------------------------->|  Follow callback
+   |<-------------------------------|  Session cookie
+   |------------------------------->|  Request page
+   |<-------------------------------|  Page
+```
+
+`CampusWebActivity` intercepts only the initial top-level navigation to the
+expected IDS sign-in page. WebView keeps the resulting service cookies in
+the account's profile.
 
 Knot attempts automatic sign-in at most once per opening. If IDS requires
 user interaction, WebView shows the official sign-in page. Once the service
@@ -34,14 +48,26 @@ Schedule already does this for each sync. A temporary `EamsSession` follows
 the callback, confirms that EAMS accepted the login, then fetches courses
 and exams. Knot saves the events and discards the session.
 
-Applying this design to shortcuts would change the order of operations:
+If shortcuts adopted Session First, the native client would first check
+for a valid session using the account's WebView profile.
 
-1. The native client checks whether the account's WebView profile already
-   has a usable service session, preserving any valid cookies.
-2. If necessary, the client completes sign-in using that profile. If IDS
-   needs the user, the browser takes over instead.
-3. Once the session is ready, WebView opens the normal service URL. It
-   never follows a callback that the native client has already used.
+```text
+WebView    Kotlin       IDS      Service
+   |          |          |          |
+   |          |-------------------->|  Check session
+   |          |<--------------------|  Redirect to IDS
+   |          |--------->|          |  Authenticate
+   |          |<---------|          |  Callback URL
+   |          |-------------------->|  Follow callback
+   |          |<--------------------|  Session cookie
+   |<---------|          |          |  Open home URL
+   |------------------------------->|  Request page
+   |<-------------------------------|  Page
+```
+
+The native client would verify the session and make its cookies available
+to WebView. WebView would open the home URL without replaying the callback.
+If IDS requires user interaction, the browser would take over at sign-in.
 
 Schedule and WebView could then use the same EAMS client implementation
 with separate cookie stores. The existing `EamsSession.login()` clears its
