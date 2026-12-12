@@ -116,7 +116,7 @@
     <string name="about_license_title">License</string>
     <string name="about_license_value">GNU AGPL v3.0 only</string>
     <string name="about_components_title">Core runtime components</string>
-    <string name="about_components_value">SHIEP-Pipeline (AGPL-3.0)\nhev-socks5-tunnel (MIT)\nOpenSSL (Apache-2.0)</string>
+    <string name="about_components_value">SHIEP-Pipeline (AGPL-3.0)\nhev-socks5-tunnel (MIT)</string>
     <string name="about_legal">Copyright © 2026 Yan233th. Licensed under GNU AGPL v3.0 only, without warranty.</string>
     <string name="open_in_browser">Open in browser</string>
 

@@ -12,7 +12,6 @@ source "$REPO_ROOT/native/versions.env"
 readonly SHIEP_KNOT_CACHE_DIR="${SHIEP_KNOT_CACHE_DIR:-$HOME/.cache/shiepknot}"
 readonly ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 readonly ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION}"
-readonly BUILD_JOBS="${BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '4')}"
 # curl/git honor standard proxy env (all_proxy/ALL_PROXY, https_proxy, …)
 # when set in the environment for this command.
 

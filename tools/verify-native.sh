@@ -39,8 +39,6 @@ done
 
 LC_ALL=C strings -a "$PIPELINE" | grep -F '/src/SHIEP-Pipeline/' >/dev/null || \
     die "Pipeline source paths were not remapped"
-LC_ALL=C strings -a "$PIPELINE" | grep -F '/opt/shiepknot/openssl/' >/dev/null || \
-    die "OpenSSL logical prefix /opt/shiepknot/openssl missing from Pipeline"
 LC_ALL=C strings -a "$HEV" | grep -F '/src/hev-socks5-tunnel/' >/dev/null || \
     die "hev source paths were not remapped"
 

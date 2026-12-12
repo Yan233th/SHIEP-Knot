@@ -52,8 +52,8 @@ handle sessions, and [Design](docs/DESIGN.md) for UI conventions.
 
 ## Build
 
-Host needs a normal Android SDK/NDK layout. Native pins are in
-`native/versions.env` (OpenSSL, Pipeline, hev).
+The build uses the Android SDK/NDK and the Rust toolchain in `rust-toolchain.toml`.
+`native/versions.env` pins the Android tools, Pipeline, and hev.
 
 ```bash
 ./tools/build-native.sh
