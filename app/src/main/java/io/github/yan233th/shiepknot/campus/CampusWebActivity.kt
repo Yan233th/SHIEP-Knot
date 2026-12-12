@@ -39,6 +39,7 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.URI
 import java.security.MessageDigest
+import kotlin.math.roundToInt
 
 internal class CampusWebActivity : ComponentActivity() {
     private var page: WebView? = null
@@ -156,11 +157,9 @@ internal class CampusWebActivity : ComponentActivity() {
                     return
                 }
                 if (site == CampusWebSite.ACADEMIC) {
-                    // Keep the desktop menu readable without zooming the IDS sign-in page.
-                    val scale = if (address == academicHome) {
-                        (view.width / ACADEMIC_WIDTH_CSS_PX).coerceAtMost(resources.displayMetrics.density)
-                    } else 0f
-                    view.setInitialScale((scale * 100).toInt())
+                    // WebView's initial scale is a percentage in device pixels.
+                    val scale = resources.displayMetrics.density * ACADEMIC_DP_PER_CSS_PX
+                    view.setInitialScale(if (address == academicHome) (scale * 100).roundToInt() else 0)
                 }
                 toolbar.title = "${address.scheme}://${address.host}"
             }
@@ -237,7 +236,7 @@ internal class CampusWebActivity : ComponentActivity() {
         emptyMap(), ByteArrayInputStream(byteArrayOf()))
 
     companion object {
-        private const val ACADEMIC_WIDTH_CSS_PX = 800f
+        private const val ACADEMIC_DP_PER_CSS_PX = 0.75f
         private const val STATE_INITIAL_SIGN_IN = "initialSignIn"
         private const val EXTRA_SITE = "site"
         private const val EXTRA_PROXY_PORT = "proxyPort"
