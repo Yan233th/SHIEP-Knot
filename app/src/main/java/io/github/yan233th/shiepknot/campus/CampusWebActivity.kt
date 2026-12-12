@@ -109,10 +109,19 @@ internal class CampusWebActivity : ComponentActivity() {
         }
         web.webViewClient = object : WebViewClient() {
             private var pageFailed = false
+            private var signOut = AcademicSignOut.IDLE
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val address = request.url.address() ?: return true
+                val address = request.url.address()
                 if (request.isForMainFrame) signIn?.cancel()
+                if (site == CampusWebSite.ACADEMIC && request.isForMainFrame) {
+                    signOut = signOut.next(address, request.method, request.isRedirect, request.hasGesture())
+                    if (signOut == AcademicSignOut.COMPLETE) {
+                        finish()
+                        return true
+                    }
+                }
+                if (address == null) return true
                 // WebView only intercepts the first URL in a redirect chain.
                 if (request.isRedirect && site.needsFullDocument(address, request.isForMainFrame, request.method)) {
                     view.loadUrl(address.toASCIIString())

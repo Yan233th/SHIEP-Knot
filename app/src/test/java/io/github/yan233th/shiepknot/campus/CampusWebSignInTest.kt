@@ -7,6 +7,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusWebSignInTest {
+    private val logout = URI("https://jw.shiep.edu.cn/eams/logout.action")
+    private val idsLogout = URI("https://ids.shiep.edu.cn/authserver/logout")
+    private val landing = URI("http://ids.shiep.edu.cn/authserver/login")
+
+    @Test fun signOutClosesOnlyAfterBothLogoutRequests() {
+        val first = AcademicSignOut.IDLE.next(logout, "GET", redirect = false, gesture = true)
+        assertEquals(AcademicSignOut.EAMS, first)
+        val second = first.next(idsLogout, "GET", redirect = true, gesture = false)
+        assertEquals(AcademicSignOut.IDS, second)
+        assertEquals(AcademicSignOut.COMPLETE, second.next(landing, "GET", redirect = true, gesture = false))
+        assertFalse(CampusWebSite.ACADEMIC.allows(landing))
+    }
+
+    @Test fun expiryAndInterruptedSignOutLeaveTheBrowserOpen() {
+        val idle = AcademicSignOut.IDLE
+        assertEquals(idle, idle.next(logout, "GET", redirect = false, gesture = false))
+        assertEquals(idle, idle.next(logout, "GET", redirect = true, gesture = true))
+        assertEquals(idle, idle.next(idsLogout, "GET", redirect = true, gesture = false))
+        assertEquals(idle, idle.next(landing, "GET", redirect = true, gesture = false))
+        assertEquals(idle, AcademicSignOut.EAMS.next(landing, "GET", redirect = true, gesture = false))
+        val last = AcademicSignOut.IDS
+        assertEquals(idle, last.next(landing, "GET", redirect = false, gesture = true))
+        assertEquals(idle, last.next(landing, "POST", redirect = true, gesture = false))
+        for (other in listOf(academicHome, null, URI("$landing#part"), URI("https://outside.example/authserver/login"),
+            URI("https://ids.shiep.edu.cn/authserver/login?service=$ACADEMIC_CAS_SERVICE"))) {
+            assertEquals(idle, last.next(other, "GET", redirect = true, gesture = false))
+        }
+    }
+
     @Test fun onlyTheAcademicHomeNavigationNeedsAFullDocument() {
         val site = CampusWebSite.ACADEMIC
         val home = URI("https://jw.shiep.edu.cn/eams/home.action")
