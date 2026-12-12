@@ -8,6 +8,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusWebSignInTest {
+    @Test fun onlyTheAcademicHomeNavigationNeedsAFullDocument() {
+        val site = CampusWebSite.ACADEMIC
+        val home = URI("https://jw.shiep.edu.cn/eams/home.action")
+        assertTrue(site.needsFullDocument(home, true, "GET"))
+        assertFalse(site.needsFullDocument(home, false, "GET"))
+        assertFalse(site.needsFullDocument(home, true, "POST"))
+        assertFalse(CampusWebSite.ENERGY.needsFullDocument(home, true, "GET"))
+        for (other in listOf(
+            "$home?partial=1", "$home#anchor", "http://jw.shiep.edu.cn/eams/home.action",
+            "https://jw.shiep.edu.cn:8443/eams/home.action", "https://example.org/eams/home.action",
+            "https://jw.shiep.edu.cn/eams/home!welcome.action", ACADEMIC_SIGN_IN_URL, ENERGY_URL,
+        )) assertFalse(site.needsFullDocument(URI(other), true, "GET"))
+    }
+
     @Test fun onlyTheSelectedServicesOfficialLoginPageStartsSignIn() {
         val login = "https://ids.shiep.edu.cn/authserver/login"
         val academic = URI("$login?service=$ACADEMIC_CAS_SERVICE")
