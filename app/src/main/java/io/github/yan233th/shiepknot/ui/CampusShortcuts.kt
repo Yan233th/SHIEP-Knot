@@ -14,6 +14,7 @@ import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
 import io.github.yan233th.shiepknot.campus.CampusWebActivity
 import io.github.yan233th.shiepknot.campus.CampusWebSite
+import io.github.yan233th.shiepknot.campus.EHALL_URL
 import io.github.yan233th.shiepknot.campus.ENERGY_URL
 import java.net.Proxy
 
@@ -41,7 +42,6 @@ data class CampusShortcut(
 
 object CampusShortcuts {
     const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
-    const val EHALL_URL = "https://ehall.shiep.edu.cn/"
     const val CAMPUS_HOST_URL = ENERGY_URL
 
     val all: List<CampusShortcut> = listOf(

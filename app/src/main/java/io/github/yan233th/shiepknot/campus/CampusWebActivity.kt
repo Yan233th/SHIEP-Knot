@@ -133,17 +133,17 @@ internal class CampusWebActivity : ComponentActivity() {
                     signInBeforeNavigation(view, site, address, cookies, proxy)
                     return true
                 }
-                val upgraded = site.upgradeCallback(address)
+                val upgraded = site.upgradeNavigation(address, request.isRedirect)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
                     view.loadUrl(upgraded)
                     return true
                 }
-                return !site.allows(address)
+                return !site.allows(address, request.isForMainFrame)
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val address = request.url.address() ?: return blocked()
-                if (!site.allows(address)) return blocked()
+                if (!site.allows(address, request.isForMainFrame)) return blocked()
                 if (!site.needsFullDocument(address, request.isForMainFrame, request.method)) return null
                 return academicHomeDocument(cookies, proxy, request.requestHeaders["User-Agent"])
             }
@@ -205,7 +205,7 @@ internal class CampusWebActivity : ComponentActivity() {
                 try {
                     val config = AppSettings(this@CampusWebActivity).load()
                     if (profileFor(config.username) != intent.getStringExtra(EXTRA_PROFILE)) null
-                    else signInCampusWeb(login, site == CampusWebSite.ENERGY, config, cookies, proxy)
+                    else signInCampusWeb(login, site, config, cookies, proxy)
                 } catch (_: java.io.IOException) { null }
                 catch (_: IllegalArgumentException) { null }
             }

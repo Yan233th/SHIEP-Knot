@@ -3,6 +3,7 @@ package io.github.yan233th.shiepknot.schedule
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
 import io.github.yan233th.shiepknot.campus.CampusReply
 import io.github.yan233th.shiepknot.campus.CampusSignInException
+import io.github.yan233th.shiepknot.campus.CampusWebSite
 import io.github.yan233th.shiepknot.campus.signInWithIds
 import java.io.IOException
 import java.net.URI
@@ -34,7 +35,7 @@ class EamsSessionTest {
             }
         }
         val result = requestEams(entry, ::exchange) { page ->
-            checkNotNull(signInWithIds(page, "test", "test", energy = false, request = ::exchange))
+            checkNotNull(signInWithIds(page, "test", "test", CampusWebSite.ACADEMIC, ::exchange))
         }
         assertTrue(result.isHome())
         assertEquals(listOf(entry, URI(login), URI("$entry$ticket"), home), requests)

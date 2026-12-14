@@ -29,7 +29,7 @@ TUN → hev → SocksSplitProxy ── CONNECT ──→ Pipeline
 Knot excludes its own traffic from the TUN to avoid a routing loop.
 WebView and Schedule connect directly to Pipeline's listener.
 
-Knot disables the academic and electricity shortcuts and timetable sync during startup and shutdown.
+Knot disables the academic, eHall and electricity shortcuts and timetable sync during startup and shutdown.
 These actions can use a direct connection when the VPN is off.
 
 Knot watches the child with `process.waitFor()` from startup through shutdown.

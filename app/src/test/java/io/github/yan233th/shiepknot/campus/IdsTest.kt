@@ -26,7 +26,7 @@ class IdsTest {
     private val loginForm = CampusReply(200, form)
     private val noCaptcha = CampusReply(200, " false\n")
 
-    private fun signIn(vararg replies: CampusReply, login: URI = page, energy: Boolean = false): URI? {
+    private fun signIn(vararg replies: CampusReply, login: URI = page, site: CampusWebSite = CampusWebSite.ACADEMIC): URI? {
         val expected = listOf(
             login to null,
             ids.resolve("needCaptcha.html?username=test%2Buser") to null,
@@ -37,7 +37,7 @@ class IdsTest {
             ),
         )
         var count = 0
-        val result = signInWithIds(login, "test+user", "test password", energy) { uri, fields ->
+        val result = signInWithIds(login, "test+user", "test password", site) { uri, fields ->
             assertEquals(expected[count], uri to fields)
             replies[count++]
         }
@@ -74,8 +74,24 @@ class IdsTest {
         val login = URI("$ids$renewal")
         val entry = CampusReply(200, form.replace(query, renewal.replace("&", "&amp;")))
         val redirect = CampusReply(302, location = ENERGY_URL + ticket)
-        assertEquals(URI(ENERGY_URL + ticket), signIn(entry, noCaptcha, redirect, login = login, energy = true))
-        assertNull(signIn(CampusReply(302, location = callback + ticket), login = login, energy = true))
+        assertEquals(URI(ENERGY_URL + ticket), signIn(entry, noCaptcha, redirect, login = login, site = CampusWebSite.ENERGY))
+        assertNull(signIn(CampusReply(302, location = callback + ticket), login = login, site = CampusWebSite.ENERGY))
+    }
+
+    @Test fun ehallUsesTheRegisteredHttpsRootWithOrWithoutAnIdsSession() {
+        val site = CampusWebSite.EHALL
+        val service = "?service=https%3A%2F%2Fehall.shiep.edu.cn%2F"
+        val login = URI("$ids$service")
+        val entry = CampusReply(200, form.replace(query, service))
+        val redirect = CampusReply(302, location = EHALL_URL + ticket)
+        assertEquals(URI(EHALL_URL + ticket), signIn(entry, noCaptcha, redirect, login = login, site = site))
+        assertEquals(URI(EHALL_URL + ticket), signIn(redirect, login = login, site = site))
+        assertThrows(IOException::class.java) { idsFields(login, form, site) }
+        assertNull(signIn(login = page, site = site))
+        for (other in listOf(callback, ENERGY_URL, "http://ehall.shiep.edu.cn/", EHALL_URL + "other",
+            "https://ehall.shiep.edu.cn:8443/", "https://outside.example/")) {
+            assertNull(signIn(CampusReply(302, location = other + ticket), login = login, site = site))
+        }
     }
 
     @Test fun requiresTheAcademicPasswordFormAndItsCurrentHiddenFields() {
@@ -120,7 +136,7 @@ class IdsTest {
             val encoded = URLEncoder.encode(service, "UTF-8")
             val energyPage = URI("$ids?service=$encoded&renew=true")
             val energyForm = form.replace(query, "?renew=true&amp;service=$encoded")
-            assertEquals("flow-test", idsFields(energyPage, energyForm, renew = true)["execution"])
+            assertEquals("flow-test", idsFields(energyPage, energyForm, CampusWebSite.ENERGY)["execution"])
             assertThrows(IOException::class.java) { idsFields(energyPage, energyForm) }
 
             val otherPortSpelling = if (service.contains(":80")) "http://10.50.2.206/" else "http://10.50.2.206:80/"
@@ -130,11 +146,11 @@ class IdsTest {
                 "?renew=true&service=$encoded&extra=1",
             )
             for (changed in changedQueries) {
-                assertThrows(IOException::class.java) { idsFields(URI("$ids$changed"), energyForm, renew = true) }
-                assertThrows(IOException::class.java) { idsFields(energyPage, form.replace(query, changed), renew = true) }
+                assertThrows(IOException::class.java) { idsFields(URI("$ids$changed"), energyForm, CampusWebSite.ENERGY) }
+                assertThrows(IOException::class.java) { idsFields(energyPage, form.replace(query, changed), CampusWebSite.ENERGY) }
             }
             assertThrows(CampusSignInException::class.java) {
-                idsFields(energyPage, energyForm.replace("</form>", "<input name='otp' type='text'></form>"), renew = true)
+                idsFields(energyPage, energyForm.replace("</form>", "<input name='otp' type='text'></form>"), CampusWebSite.ENERGY)
             }
         }
     }
@@ -146,22 +162,24 @@ class IdsTest {
         )) {
             val targetQuery = "?service=" + URLEncoder.encode(service, "UTF-8") + if (renew) "&renew=true" else ""
             assertThrows(IOException::class.java) {
-                idsFields(URI("$ids$targetQuery"), form.replace(query, targetQuery), renew)
+                val site = if (renew) CampusWebSite.ENERGY else CampusWebSite.ACADEMIC
+                idsFields(URI("$ids$targetQuery"), form.replace(query, targetQuery), site)
             }
         }
     }
 
     @Test fun preservesTheOpaqueTicketOnEachServiceCallback() {
         val query = "?ticket=ST-example%2B%2F%3D"
-        assertEquals(URI(ACADEMIC_SIGN_IN_URL + query), campusCallback(ACADEMIC_CAS_SERVICE + query, false))
-        assertEquals(URI(ENERGY_URL + query), campusCallback(ENERGY_URL + query, true))
+        assertEquals(URI(ACADEMIC_SIGN_IN_URL + query), campusCallback(ACADEMIC_CAS_SERVICE + query, CampusWebSite.ACADEMIC))
+        assertEquals(URI(ENERGY_URL + query), campusCallback(ENERGY_URL + query, CampusWebSite.ENERGY))
+        assertEquals(URI(EHALL_URL + query), campusCallback(EHALL_URL + query, CampusWebSite.EHALL))
     }
 
     @Test fun rejectsMissingBlankDuplicateOrAdditionalCallbackParameters() {
-        for ((service, energy) in listOf(ACADEMIC_CAS_SERVICE to false, ENERGY_URL to true)) {
+        for (site in CampusWebSite.entries) {
             for (query in listOf("", "?", "?ticket=", "?ticket=%20", "?other=ST-example",
                 "?ticket=x&ticket=y", "?extra=1&ticket=x", "?ticket=x&extra=1", "?ticket=x;extra=1", "?ticket=x&")) {
-                assertNull(campusCallback(service + query, energy))
+                assertNull(campusCallback(site.entry + query, site))
             }
         }
     }

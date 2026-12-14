@@ -4,6 +4,7 @@ import java.net.URI
 import java.net.URLDecoder
 
 internal const val IDS_HOST = "ids.shiep.edu.cn"
+internal const val EHALL_URL = "https://ehall.shiep.edu.cn/"
 internal const val ENERGY_HOST = "10.50.2.206"
 internal const val ENERGY_URL = "http://$ENERGY_HOST/"
 internal const val EAMS_HOST = "jw.shiep.edu.cn"
@@ -13,18 +14,20 @@ internal const val ACADEMIC_SIGN_IN_URL = "https://$ACADEMIC_SIGN_IN"
 // IDS registers this exact CAS service identifier. Network requests to EAMS use HTTPS.
 internal const val ACADEMIC_CAS_SERVICE = "http://$ACADEMIC_SIGN_IN"
 
-internal fun campusIdsService(uri: URI, renew: Boolean): String? {
+internal fun campusIdsService(uri: URI, site: CampusWebSite): String? {
     if (uri.scheme != "https" || uri.host != IDS_HOST || uri.port !in setOf(-1, 443) ||
         uri.rawUserInfo != null || uri.rawFragment != null || uri.rawPath != "/authserver/login") return null
     val parameters = uri.rawQuery?.split('&') ?: return null
-    if (renew) {
+    if (site == CampusWebSite.ENERGY) {
         if (parameters.size != 2 || "renew=true" !in parameters) return null
     } else if (parameters.size != 1) return null
     val registered = parameters.singleOrNull { it.startsWith("service=") } ?: return null
     val service = URLDecoder.decode(registered.substringAfter('='), "UTF-8")
-    return when {
-        renew && service in setOf(ENERGY_URL, "http://$ENERGY_HOST:80/") -> service
-        !renew && service == ACADEMIC_CAS_SERVICE -> service
-        else -> null
+    return service.takeIf {
+        when (site) {
+            CampusWebSite.ACADEMIC -> it == ACADEMIC_CAS_SERVICE
+            CampusWebSite.ENERGY -> it == ENERGY_URL || it == "http://$ENERGY_HOST:80/"
+            CampusWebSite.EHALL -> it == EHALL_URL
+        }
     }
 }

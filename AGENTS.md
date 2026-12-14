@@ -25,7 +25,7 @@ Navigation: Home / Schedule / Logs / Settings.
 
 UI rules: [docs/DESIGN.md](docs/DESIGN.md).
 English chrome copy.
-The academic and electricity shortcuts use the system WebView with an account-specific profile.
+The academic, eHall and electricity shortcuts use the system WebView with an account-specific profile.
 Other web links open in the system browser.
 
 ## Data plane

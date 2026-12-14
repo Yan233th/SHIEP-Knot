@@ -10,10 +10,10 @@ import kotlinx.coroutines.ensureActive
 
 /** Continue the current WebView profile's IDS transaction. Call on an IO dispatcher. */
 internal suspend fun signInCampusWeb(
-    page: URI, energy: Boolean, config: ConnectionConfig, cookies: CookieManager, proxy: Proxy,
+    page: URI, site: CampusWebSite, config: ConnectionConfig, cookies: CookieManager, proxy: Proxy,
 ): URI? {
     val context = currentCoroutineContext()
-    return signInWithIds(page, config.username, config.password, energy) { url, fields ->
+    return signInWithIds(page, config.username, config.password, site) { url, fields ->
         context.ensureActive()
         val connection = url.toURL().openConnection(proxy) as HttpsURLConnection
         try {

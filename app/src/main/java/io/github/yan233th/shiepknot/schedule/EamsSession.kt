@@ -3,6 +3,7 @@ package io.github.yan233th.shiepknot.schedule
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
 import io.github.yan233th.shiepknot.campus.CampusReply
 import io.github.yan233th.shiepknot.campus.CampusSignInException
+import io.github.yan233th.shiepknot.campus.CampusWebSite
 import io.github.yan233th.shiepknot.campus.EAMS_HOST
 import io.github.yan233th.shiepknot.campus.IDS_HOST
 import io.github.yan233th.shiepknot.campus.campusRequest
@@ -23,7 +24,7 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
     fun login(username: String, password: String) {
         cookies.values.forEach { it.cookieStore.removeAll() }
         val result = requestEams(URI(ACADEMIC_SIGN_IN_URL), ::exchange) { page ->
-            signInWithIds(page, username, password, energy = false, request = ::exchange)
+            signInWithIds(page, username, password, CampusWebSite.ACADEMIC, ::exchange)
                 ?: throw CampusSignInException("Academic sign-in did not complete")
         }
         if (!result.isHome()) throw CampusSignInException("Academic sign-in did not complete")
