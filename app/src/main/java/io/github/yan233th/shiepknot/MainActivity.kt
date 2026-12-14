@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,7 +30,6 @@ import io.github.yan233th.shiepknot.ui.MainDestination
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
-import java.net.Proxy
 
 class MainActivity : ComponentActivity() {
     private lateinit var settings: AppSettings
@@ -47,10 +47,11 @@ class MainActivity : ComponentActivity() {
     private var pendingStart: ConnectionConfig? = null
 
     private var tunnelService: TunnelService? = null
-    private var bound = false
+    private var bound by mutableStateOf(false)
+    private val campusProxy by derivedStateOf { if (bound) snapshot.campusProxy else null }
 
     private val tunnelListener = TunnelService.TunnelListener { next ->
-        runOnUiThread { snapshot = next }
+        snapshot = next
     }
 
     private val connection = object : ServiceConnection {
@@ -110,7 +111,7 @@ class MainActivity : ComponentActivity() {
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = ::handleVpnToggle,
                     onSaveSettings = ::saveSettings,
-                    campusProxy = { tunnelService?.campusProxy() ?: Proxy.NO_PROXY },
+                    campusProxy = { campusProxy.takeUnless { StartRequestHolder.hasPending() } },
                 )
             }
         }

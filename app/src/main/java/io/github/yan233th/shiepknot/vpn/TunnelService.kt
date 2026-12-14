@@ -51,7 +51,6 @@ class TunnelService : VpnService() {
     private val scope = MainScope()
     private var session: Job? = null
     private var sessionId = 0L
-    private var campusProxy = Proxy.NO_PROXY
 
     private val log = RollingLog()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -107,8 +106,6 @@ class TunnelService : VpnService() {
         mainHandler.removeCallbacks(flushLog)
         super.onDestroy()
     }
-
-    internal fun campusProxy(): Proxy = campusProxy
 
     fun addListener(listener: TunnelListener): TunnelSnapshot {
         listeners.add(listener)
@@ -222,8 +219,8 @@ class TunnelService : VpnService() {
             appendLog(getString(R.string.log_hev_started))
             withContext(Dispatchers.Main.immediate) {
                 ensureActive()
-                campusProxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", pipelinePort))
-                publish(TunnelPhase.RUNNING, getString(R.string.status_detail_running))
+                val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", pipelinePort))
+                publish(TunnelPhase.RUNNING, getString(R.string.status_detail_running), proxy)
                 updateNotification(getString(R.string.notification_running))
             }
             awaitCancellation()
@@ -292,9 +289,8 @@ class TunnelService : VpnService() {
         if (logPending.compareAndSet(false, true)) mainHandler.post(flushLog)
     }
 
-    private fun publish(phase: TunnelPhase, detail: String) {
-        if (phase != TunnelPhase.RUNNING) campusProxy = Proxy.NO_PROXY
-        publish(TunnelSnapshot(phase, detail, log.text(), sessionId))
+    private fun publish(phase: TunnelPhase, detail: String, proxy: Proxy? = null) {
+        publish(TunnelSnapshot(phase, detail, log.text(), sessionId, proxy))
     }
 
     private fun publish(next: TunnelSnapshot) {

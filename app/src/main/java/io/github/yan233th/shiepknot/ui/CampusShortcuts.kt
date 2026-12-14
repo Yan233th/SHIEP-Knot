@@ -34,7 +34,10 @@ data class CampusShortcut(
     val packageName: String? = null,
     /** http(s) URL when [target] is [ShortcutTarget.URL]. */
     val url: String? = null,
-)
+) {
+    internal val site: CampusWebSite?
+        get() = CampusWebSite.entries.firstOrNull { it.entry == url }
+}
 
 object CampusShortcuts {
     const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
@@ -72,13 +75,14 @@ object CampusShortcuts {
         ),
     )
 
-    fun open(context: Context, shortcut: CampusShortcut, proxy: Proxy, account: String) {
+    fun open(context: Context, shortcut: CampusShortcut, proxy: Proxy?, account: String) {
         when (shortcut.target) {
             ShortcutTarget.APP -> openApp(context, shortcut.packageName.orEmpty())
             ShortcutTarget.URL -> {
                 val url = shortcut.url ?: return
-                val site = CampusWebSite.entries.firstOrNull { it.entry == url }
+                val site = shortcut.site
                 if (site != null) {
+                    if (proxy == null) return
                     context.startActivity(CampusWebActivity.intent(context, site, proxy, account))
                 } else {
                     openUrl(context, url)

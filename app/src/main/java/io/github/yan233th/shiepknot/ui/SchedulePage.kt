@@ -94,7 +94,7 @@ internal fun SchedulePage(
     padding: PaddingValues,
     selectedEpochDay: Long?,
     config: ConnectionConfig,
-    campusProxy: () -> Proxy,
+    campusProxy: () -> Proxy?,
     onDate: (Long?) -> Unit,
 ) {
     val today = rememberToday()
@@ -119,7 +119,7 @@ internal fun SchedulePage(
         }
     }
     fun sync() {
-        if (syncing) return
+        if (syncing || campusProxy() == null) return
         if (config.username.isBlank() || config.password.isBlank()) {
             Toast.makeText(context, R.string.schedule_account_needed, Toast.LENGTH_SHORT).show()
             return
@@ -133,7 +133,7 @@ internal fun SchedulePage(
                     return@launch
                 }
                 calendarRevision++
-                val proxy = campusProxy()
+                val proxy = campusProxy() ?: return@launch
                 val result = withContext(Dispatchers.IO) { syncSchedule(config, proxy, term, store) }
                 if (result.courseError == null || result.examError == null) {
                     events = try {
@@ -192,7 +192,7 @@ internal fun SchedulePage(
                 Text(stringResource(R.string.schedule_week_summary, pageWeek?.toString() ?: "?", weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
-            IconButton(onClick = ::sync, enabled = !syncing) {
+            IconButton(onClick = ::sync, enabled = !syncing && campusProxy() != null) {
                 if (syncing) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {

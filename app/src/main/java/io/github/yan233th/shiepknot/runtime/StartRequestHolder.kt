@@ -16,6 +16,8 @@ object StartRequestHolder {
         }
     }
 
+    fun hasPending(): Boolean = synchronized(lock) { pending != null }
+
     fun consume(): ConnectionConfig? {
         synchronized(lock) {
             val value = pending

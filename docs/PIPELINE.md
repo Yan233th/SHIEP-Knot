@@ -8,8 +8,14 @@ The two Unix socket designs below are independent proposals for upstream.
 
 Knot picks a free loopback port, releases it and starts Pipeline.
 Pipeline binds that port only after setting up the tunnel.
-In the meantime, Knot can establish the TUN and show **Running**.
-A shortcut opened then can reach the right port before anything is listening.
+The [pinned release](../native/versions.env) has no readiness signal.
+During **Starting**, Knot tries to connect to the loopback port and closes the connection without sending data.
+It retries after 25 ms, doubling the delay up to 250 ms, with a 60-second deadline.
+The probe checks that the port accepts connections but cannot identify its owner.
+
+Once the listener accepts a connection, Knot starts the split proxy, establishes the Android TUN, starts hev and publishes **Running**.
+This indicates local readiness only.
+Individual campus sites may still be unavailable.
 
 While the VPN is running, Knot uses two loopback SOCKS5 listeners.
 
@@ -23,20 +29,13 @@ TUN → hev → SocksSplitProxy ── CONNECT ──→ Pipeline
 Knot excludes its own traffic from the TUN to avoid a routing loop.
 WebView and Schedule connect directly to Pipeline's listener.
 
-## Proposed startup
+Knot disables the academic and electricity shortcuts and timetable sync during startup and shutdown.
+These actions can use a direct connection when the VPN is off.
 
-Keep the session in **Starting** until the listener is ready.
-Then start the split proxy, establish the TUN, start hev and publish **Running**.
-Readiness says nothing about the availability of any particular campus site.
-
-During startup and shutdown, temporarily disable the academic and electricity shortcuts and timetable sync.
-Otherwise a tap can select a direct connection for the whole visit.
-Keep direct access when the VPN is off.
-
-The [pinned release](../native/versions.env) has no readiness signal.
-Knot could probe the loopback port during startup, closing the connection without sending data.
-Stop retrying on success, cancellation, child exit or timeout.
-A successful connection cannot identify which process claimed the port.
+Knot watches the child with `process.waitFor()` from startup through shutdown.
+Stop, permission revocation and child exit cancel pending startup and release the session's resources.
+A timeout or unexpected exit ends the session in **Failed**.
+Log updates preserve the current phase and proxy.
 
 ## Proposed readiness notification over a Unix datagram socket
 

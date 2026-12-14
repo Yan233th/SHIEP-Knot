@@ -46,7 +46,7 @@ Apps / system traffic
 | **hev-socks5-tunnel** | Userspace stack from TUN to SOCKS5. **mapdns** answers DNS with addresses in `100.64.0.0/10` and restores names on CONNECT (required for domain-based Pipeline rules). |
 | **UI** | Home (start/stop + shortcuts), Schedule (personal courses, exams and classroom lookup), Logs (session / Pipeline output), Settings (server, user, Keystore-backed password). |
 
-See [Pipeline readiness and local transport](docs/PIPELINE.md) for proposed VPN changes, [Campus sign-in](docs/CAMPUS-SIGN-IN.md) for how Schedule and WebView handle sessions, and [Design](docs/DESIGN.md) for UI conventions.
+See [Pipeline readiness and local transport](docs/PIPELINE.md) for VPN startup and proposed Unix socket support, [Campus sign-in](docs/CAMPUS-SIGN-IN.md) for how Schedule and WebView handle sessions, and [Design](docs/DESIGN.md) for UI conventions.
 
 ## Build
 

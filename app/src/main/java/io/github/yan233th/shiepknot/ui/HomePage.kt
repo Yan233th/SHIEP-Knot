@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -59,7 +60,7 @@ fun HomePage(
     snapshot: TunnelSnapshot,
     contentPadding: PaddingValues,
     onVpnToggle: () -> Unit,
-    campusProxy: () -> Proxy,
+    campusProxy: () -> Proxy?,
     account: String,
 ) {
     Column(
@@ -215,7 +216,7 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 }
 
 @Composable
-private fun ShortcutsSection(campusProxy: () -> Proxy, account: String) {
+private fun ShortcutsSection(campusProxy: () -> Proxy?, account: String) {
     val context = LocalContext.current
     val items = CampusShortcuts.all
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -236,6 +237,7 @@ private fun ShortcutsSection(campusProxy: () -> Proxy, account: String) {
                         Box(modifier = Modifier.weight(1f)) {
                             ShortcutCard(
                                 shortcut = shortcut,
+                                enabled = shortcut.site == null || campusProxy() != null,
                                 onClick = { CampusShortcuts.open(context, shortcut, campusProxy(), account) },
                             )
                         }
@@ -252,6 +254,7 @@ private fun ShortcutsSection(campusProxy: () -> Proxy, account: String) {
 @Composable
 private fun ShortcutCard(
     shortcut: CampusShortcut,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -259,7 +262,8 @@ private fun ShortcutCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(88.dp)
-            .clickable(role = Role.Button, onClick = onClick),
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) {
         Column(
             modifier = Modifier

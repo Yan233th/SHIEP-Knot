@@ -6,6 +6,15 @@ import org.junit.Test
 
 class CampusShortcutsTest {
     @Test
+    fun onlyEmbeddedSitesNeedACampusRoute() {
+        val embedded = CampusShortcuts.all.filter { it.site != null }
+        assertEquals(
+            setOf("https://jw.shiep.edu.cn/eams/login.action", CampusShortcuts.CAMPUS_HOST_URL),
+            embedded.map { it.url }.toSet(),
+        )
+    }
+
+    @Test
     fun catalogMatchesProductChoices() {
         val items = CampusShortcuts.all
         assertEquals(4, items.size)

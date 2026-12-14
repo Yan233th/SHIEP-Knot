@@ -81,7 +81,7 @@ fun ShiepKnotApp(
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
     onSaveSettings: (String, String, String) -> ConnectionConfig?,
-    campusProxy: () -> Proxy,
+    campusProxy: () -> Proxy?,
 ) {
     val colors = MaterialTheme.colorScheme
     val terminalBg = LogPanelColors.background(isSystemInDarkTheme())
