@@ -17,14 +17,10 @@ Implementation lives mainly under:
 ## Goals
 
 1. **Quiet and native** — Material 3 components, no third-party UI kit.
-2. **Stroke-first structure** — elements are defined by frames and wells, not by
-   soft full-card recolors or heavy elevation.
-3. **Color is secondary** — Material You may tint surfaces and brand actions;
-   structure must still read when colors change.
-4. **English product copy** — single `values/strings.xml`; no multi-language packs
-   unless explicitly reopened.
-5. **Logs stay technical** — Pipeline output is for operators; keep density and
-   mono alignment over marketing polish.
+2. **Stroke-first structure** — elements are defined by frames and wells, not by soft full-card recolors or heavy elevation.
+3. **Color is secondary** — Material You may tint surfaces and brand actions; structure must still read when colors change.
+4. **English product copy** — single `values/strings.xml`; no multi-language packs unless explicitly reopened.
+5. **Logs stay technical** — Pipeline output is for operators; keep density and mono alignment over marketing polish.
 
 ---
 
@@ -40,23 +36,21 @@ Four peer destinations (bottom navigation):
 | **Settings** | Credentials and essentials |
 
 Schedule opens the current week with the account's saved courses and exams.
-Course cards use the same hue for the same course name across weeks. The title,
-room and instructor are centered within the occupied periods. Tapping a card
-shows the date, teaching week, time, location and available course details.
-Teaching weeks refer to that section's meetings with the same weekday, time,
-instructor and room.
-The sync action reads the displayed term from the academic system. The date
-and week heading opens the date picker for jumping to another term.
+Course cards use the same hue for the same course name across weeks.
+The title, room and instructor are centered within the occupied periods.
+Tapping a card shows the date, teaching week, time, location and available course details.
+Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
+The sync action reads the displayed term from the academic system.
+The date and week heading opens the date picker for jumping to another term.
 
-Do not bury logs only on Home. Do not put a separate “Campus” tab unless the
-product decision is reopened.
+Do not bury logs only on Home.
+Do not put a separate “Campus” tab unless the product decision is reopened.
 
 ---
 
 ## Element expression (the important part)
 
-Borrow the *structural* habits of calm store-style UIs (e.g. framed chips and
-cards), **not** their marketing layout or a fixed blue skin.
+Borrow the *structural* habits of calm store-style UIs (e.g. framed chips and cards), **not** their marketing layout or a fixed blue skin.
 
 ### Stroke-first rules
 
@@ -85,13 +79,10 @@ cards), **not** their marketing layout or a fixed blue skin.
 
 ### Dynamic color (default on)
 
-- `ShiepKnotTheme(useDynamicColor = true)` uses Material You on Android 12+
-  (`dynamicLightColorScheme` / `dynamicDarkColorScheme`).
+- `ShiepKnotTheme(useDynamicColor = true)` uses Material You on Android 12+ (`dynamicLightColorScheme` / `dynamicDarkColorScheme`).
 - Light/dark follows `isSystemInDarkTheme()`.
-- Cards and wells **should** use scheme tokens that take dynamic tint
-  (`surfaceContainer`, `primaryContainer`, `primary`, `outlineVariant`).
-- Bottom bar stays a **lighter paper strip** (`surfaceContainerLowest` + top
-  hairline) so chrome does not melt into the page.
+- Cards and wells **should** use scheme tokens that take dynamic tint (`surfaceContainer`, `primaryContainer`, `primary`, `outlineVariant`).
+- Bottom bar stays a **lighter paper strip** (`surfaceContainerLowest` + top hairline) so chrome does not melt into the page.
 
 ### Seed / fallback (when dynamic is off or unavailable)
 
@@ -108,10 +99,10 @@ It is not a second “APKCube blue” theme.
 
 ### What color is for
 
-- **Brand / CTA / selection / Running accents** — `primary` family  
-- **Surfaces and hierarchy** — `background`, `surfaceContainer*`  
-- **Structure** — `outline` / `outlineVariant` strokes  
-- **Logs** — ANSI from Pipeline when forced; dark panel independent of brand mood  
+- **Brand / CTA / selection / Running accents** — `primary` family
+- **Surfaces and hierarchy** — `background`, `surfaceContainer*`
+- **Structure** — `outline` / `outlineVariant` strokes
+- **Logs** — ANSI from Pipeline when forced; dark panel independent of brand mood
 
 ---
 
@@ -120,9 +111,9 @@ It is not a second “APKCube blue” theme.
 - UI: system sans (`Type.kt` — slightly dense titles, quiet body).
 - Logs: **monospace**, denser metrics than body UI:
 
-  - about **11.sp** size, **14.sp** line height  
-  - slight negative tracking is acceptable  
-  - `includeFontPadding = false` for tighter boxes  
+  - about **11.sp** size, **14.sp** line height
+  - slight negative tracking is acceptable
+  - `includeFontPadding = false` for tighter boxes
 
 Do not use a custom font file unless there is a concrete product need.
 
@@ -130,29 +121,24 @@ Do not use a custom font file unless there is a concrete product need.
 
 ## Logs
 
-- Logs is a **dedicated full-bleed terminal destination** (no large top app bar, no
-  framed card chrome). Switching to the tab should feel like entering the console;
-  only the bottom nav remains as chrome (toned to the terminal surface).
-- Logs always uses light status/navigation-bar icons because its full-bleed surface
-  is dark even when the rest of the app follows the system light theme.
+- Logs is a **dedicated full-bleed terminal destination** (no large top app bar, no framed card chrome).
+  Switching to the tab should feel like entering the console; only the bottom nav remains as chrome (toned to the terminal surface).
+- Logs always uses light status/navigation-bar icons because its full-bleed surface is dark even when the rest of the app follows the system light theme.
 - Pipeline is a black-box process; UI does not parse log lines as connection truth.
 - Force ANSI from Pipeline with `CLICOLOR_FORCE=1` (see `PipelineProcess`).
 - Render SGR / 256-color in the Logs page (`AnsiLog`); strip for any plain-text use.
-- Keep each emitted log line intact: no soft wrapping. The log body uses one shared
-  horizontal viewport while vertical line virtualization remains in place.
+- Keep each emitted log line intact: no soft wrapping.
+  The log body uses one shared horizontal viewport while vertical line virtualization remains in place.
 - App diagnostic lines end with `\n` so they do not glue to Pipeline chunks.
 - User-facing empty-state copy is English; Pipeline content stays as emitted.
-- Log typeface: **do not embed** a font file by default. Prefer loading a system
-  mono **file** (`/system/fonts/DroidSansMono.ttf`, …) via [SystemMono] when the
-  platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to
-  proportional metrics while still shipping DroidSansMono). Fall back to the
-  alias only if no usable file is found. ANSI bold = color brighten, not weight.
-- Logs **Log environment** panel shows concise version, device, network, DNS,
-  and typeface information,
-  sampled once when the panel is first composed (not on each log line).
+- Log typeface: **do not embed** a font file by default.
+  Prefer loading a system mono **file** (`/system/fonts/DroidSansMono.ttf`, …) via [SystemMono] when the platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to proportional metrics while still shipping DroidSansMono).
+  Fall back to the alias only if no usable file is found.
+  ANSI bold = color brighten, not weight.
+- Logs **Log environment** panel shows concise version, device, network, DNS, and typeface information, sampled once when the panel is first composed (not on each log line).
   It is static and omits session state and low-value diagnostic detail.
-- **Jump to bottom** keeps that copy. It is an opaque terminal chip (fill + hairline),
-  not a transparent text button sitting on the log stream.
+- **Jump to bottom** keeps that copy.
+  It is an opaque terminal chip (fill + hairline), not a transparent text button sitting on the log stream.
 
 ---
 
@@ -160,13 +146,11 @@ Do not use a custom font file unless there is a concrete product need.
 
 - Short page transitions (horizontal fade/slide) are fine; avoid decorative motion.
 - No default elevation on primary buttons or main cards.
-- Settings supports screenshots and screen sharing. The password is masked
-  until the user chooses to reveal it.
-- Settings Save is enabled only while the form differs from the last stored
-  credentials.
-- Settings About shows the installed version, source repository, project license,
-  core runtime components, and the unofficial/no-warranty notices. External links
-  open in the system browser; About does not introduce a WebView.
+- Settings supports screenshots and screen sharing.
+  The password is masked until the user chooses to reveal it.
+- Settings Save is enabled only while the form differs from the last stored credentials.
+- Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.
+  External links open in the system browser; About does not introduce a WebView.
 
 ---
 
@@ -174,12 +158,11 @@ Do not use a custom font file unless there is a concrete product need.
 
 Before merging shell or theme changes, confirm:
 
-1. New surfaces still read as **framed objects** (stroke or equivalent).  
-2. Dynamic color still works; nothing hard-codes a one-off brand hex in widgets
-   except seed theme / log ANSI mapping.  
-3. Bottom bar remains visually separate from content.  
-4. Logs remain mono, dense, and selectable.  
-5. Copy stays English in `strings.xml`.  
+1. New surfaces still read as **framed objects** (stroke or equivalent).
+2. Dynamic color still works; nothing hard-codes a one-off brand hex in widgets except seed theme / log ANSI mapping.
+3. Bottom bar remains visually separate from content.
+4. Logs remain mono, dense, and selectable.
+5. Copy stays English in `strings.xml`.
 
 ---
 

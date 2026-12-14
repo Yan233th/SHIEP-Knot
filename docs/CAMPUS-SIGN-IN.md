@@ -1,19 +1,18 @@
 # Campus sign-in
 
-Knot can open the academic portal (EAMS) in WebView or read the same
-student's [courses and exams](STUDENT-SCHEDULE.md) during a sync. Both use
-the university's identity service (IDS). The electricity shortcut also uses
-IDS, but opens a different service.
+Knot can open the academic portal (EAMS) in WebView or read the same student's [courses and exams](STUDENT-SCHEDULE.md) during a sync.
+Both use the university's identity service (IDS).
+The electricity shortcut also uses IDS, but opens a different service.
 
-IDS authenticates the user and returns a callback URL. Following that URL
-establishes a session with the destination service. Both diagrams show a
-shortcut opening without an existing session. Compare the **Follow callback**
-arrows to see which client completes sign-in.
+IDS authenticates the user and returns a callback URL.
+Following that URL establishes a session with the destination service.
+Both diagrams show a shortcut opening without an existing session.
+Compare the **Follow callback** arrows to see which client completes sign-in.
 
 ## Hook: WebView follows the callback
 
-The EAMS and electricity shortcuts use this flow today. If the browser
-session is still valid, the first request goes straight to the page.
+The EAMS and electricity shortcuts use this flow today.
+If the browser session is still valid, the first request goes straight to the page.
 
 ```text
 WebView    Kotlin       IDS      Service
@@ -30,30 +29,27 @@ WebView    Kotlin       IDS      Service
    |<-------------------------------|  Page
 ```
 
-`CampusWebActivity` intercepts only the initial top-level navigation to the
-expected IDS sign-in page. WebView keeps the resulting service cookies in
-the account's profile.
+`CampusWebActivity` intercepts only the initial top-level navigation to the expected IDS sign-in page.
+WebView keeps the resulting service cookies in the account's profile.
 
-Knot attempts automatic sign-in at most once per opening. If IDS requires
-user interaction, WebView shows the official sign-in page. Once the service
-page loads, the user can sign out without Knot signing them straight back in.
+Knot attempts automatic sign-in at most once per opening.
+If IDS requires user interaction, WebView shows the official sign-in page.
+Once the service page loads, the user can sign out without Knot signing them straight back in.
 
-When the user taps Sign out in EAMS, WebView follows both the EAMS and
-IDS logout requests. Knot closes the shortcut when IDS redirects to its
-bare login page. Session expiry and verification prompts stay in WebView.
+When the user taps Sign out in EAMS, WebView follows both the EAMS and IDS logout requests.
+Knot closes the shortcut when IDS redirects to its bare login page.
+Session expiry and verification prompts stay in WebView.
 
-This design works well for web shortcuts: the service decides when to ask
-for authentication. The cost is tracking which navigation belongs to the
-initial sign-in, especially when the user cancels or leaves the page.
+This design works well for web shortcuts: the service decides when to ask for authentication.
+The cost is tracking which navigation belongs to the initial sign-in, especially when the user cancels or leaves the page.
 
 ## Session First: the native client follows the callback
 
-Schedule already does this for each sync. A temporary `EamsSession` follows
-the callback, confirms that EAMS accepted the login, then fetches courses
-and exams. Knot saves the events and discards the session.
+Schedule already does this for each sync.
+A temporary `EamsSession` follows the callback, confirms that EAMS accepted the login, then fetches courses and exams.
+Knot saves the events and discards the session.
 
-If shortcuts adopted Session First, the native client would first check
-for a valid session using the account's WebView profile.
+If shortcuts adopted Session First, the native client would first check for a valid session using the account's WebView profile.
 
 ```text
 WebView    Kotlin       IDS      Service
@@ -69,41 +65,37 @@ WebView    Kotlin       IDS      Service
    |<-------------------------------|  Page
 ```
 
-The native client would verify the session and make its cookies available
-to WebView. WebView would open the home URL without replaying the callback.
+The native client would verify the session and make its cookies available to WebView.
+WebView would open the home URL without replaying the callback.
 If IDS requires user interaction, the browser would take over at sign-in.
 
-Schedule and WebView could then use the same EAMS client implementation
-with separate cookie stores. The existing `EamsSession.login()` clears its
-in-memory cookies, so it cannot be used unchanged with a browser profile.
+Schedule and WebView could then use the same EAMS client implementation with separate cookie stores.
+The existing `EamsSession.login()` clears its in-memory cookies, so it cannot be used unchanged with a browser profile.
 The electricity site would need its own session checks.
 
-This removes the initial IDS navigation hook. In return, Knot must know
-how each service signals a successful login. Checking the home page in
-Kotlin and then opening it in WebView can also fetch it twice.
+This removes the initial IDS navigation hook.
+In return, Knot must know how each service signals a successful login.
+Checking the home page in Kotlin and then opening it in WebView can also fetch it twice.
 
 ## What to share
 
-WebView and Schedule both call `signInWithIds`. It validates the service and
-form, checks for a CAPTCHA, and submits the form at most once. It returns
-a validated callback URL for the caller to follow.
+WebView and Schedule both call `signInWithIds`.
+It validates the service and form, checks for a CAPTCHA, and submits the form at most once.
+It returns a validated callback URL for the caller to follow.
 
 Each caller supplies its own HTTP requests and keeps its own cookies.
 Refreshing a timetable leaves the browser session unchanged.
 
-The EAMS home page needs a separate compatibility fix. EAMS can mistake
-WebView's `X-Requested-With` header for a request for a page fragment.
+The EAMS home page needs a separate compatibility fix.
+EAMS can mistake WebView's `X-Requested-With` header for a request for a page fragment.
 `AcademicHome.kt` fetches the full document for that top-level GET.
 Changing who signs in does not change how EAMS interprets the header.
 
 ## When to reconsider
 
-Keep the hook for a shortcut when the browser already handles the service
-well. Consider Session First when a native feature already knows how to
-establish and verify the same service session.
+Keep the hook for a shortcut when the browser already handles the service well.
+Consider Session First when a native feature already knows how to establish and verify the same service session.
 
-Compare both paths with a fresh profile and an existing session. Count
-requests before the page becomes usable, especially repeat visits to the
-home page. Check that cancellation stops sign-in, switching accounts
-isolates browser state, and signing out or losing a session mid-visit
-does not trigger another automatic login.
+Compare both paths with a fresh profile and an existing session.
+Count requests before the page becomes usable, especially repeat visits to the home page.
+Check that cancellation stops sign-in, switching accounts isolates browser state, and signing out or losing a session mid-visit does not trigger another automatic login.

@@ -13,14 +13,13 @@ Connect to the campus VPN, open campus services, and view your weekly timetable.
 
 ## Schedule
 
-Choose a week and tap Sync to import your courses and exams for that semester
-from the university's academic system. Off campus, connect the VPN first.
-Knot stores your personal timetable on your device. Tap an empty timetable
-cell to find classrooms with no scheduled class during that period.
+Choose a week and tap Sync to import your courses and exams for that semester from the university's academic system.
+Off campus, connect the VPN first.
+Knot stores your personal timetable on your device.
+Tap an empty timetable cell to find classrooms with no scheduled class during that period.
 
-The app source lives on `main`. GitHub Pages serves the university's public
-academic calendars and classroom schedules from `gh-pages`, so new semesters
-can be added independently of APK releases.
+The app source lives on `main`.
+GitHub Pages serves the university's public academic calendars and classroom schedules from `gh-pages`, so new semesters can be added independently of APK releases.
 See the [campus data README](https://github.com/Yan233th/SHIEP-Knot/blob/gh-pages/README.md).
 
 ## Architecture
@@ -47,9 +46,7 @@ Apps / system traffic
 | **hev-socks5-tunnel** | Userspace stack from TUN to SOCKS5. **mapdns** answers DNS with addresses in `100.64.0.0/10` and restores names on CONNECT (required for domain-based Pipeline rules). |
 | **UI** | Home (start/stop + shortcuts), Schedule (personal courses, exams and classroom lookup), Logs (session / Pipeline output), Settings (server, user, Keystore-backed password). |
 
-See [Pipeline readiness and local transport](docs/PIPELINE.md) for proposed
-VPN changes, [Campus sign-in](docs/CAMPUS-SIGN-IN.md) for how Schedule and
-WebView handle sessions, and [Design](docs/DESIGN.md) for UI conventions.
+See [Pipeline readiness and local transport](docs/PIPELINE.md) for proposed VPN changes, [Campus sign-in](docs/CAMPUS-SIGN-IN.md) for how Schedule and WebView handle sessions, and [Design](docs/DESIGN.md) for UI conventions.
 
 ## Build
 
@@ -67,15 +64,11 @@ Unit tests: `./gradlew testDebugUnitTest`.
 
 ## Release
 
-Publishing a GitHub Release runs `.github/workflows/release.yml`: one job builds
-and tests without signing access, then a short second job signs the APK, verifies
-its certificate and native payload, creates a provenance attestation, and
-attaches the APK plus its SHA-256 file to that Release.
+Publishing a GitHub Release runs `.github/workflows/release.yml`: one job builds and tests without signing access, then a short second job signs the APK, verifies its certificate and native payload, creates a provenance attestation, and attaches the APK plus its SHA-256 file to that Release.
 
-The public signing identity and verification instructions are in
-[`signing/`](signing/). GitHub Actions holds one unencrypted PKCS #8
-representation as a repository secret; all persistent local copies remain
-password-protected. No Java keystore or extra Base64 wrapper is used.
+The public signing identity and verification instructions are in [`signing/`](signing/).
+GitHub Actions holds one unencrypted PKCS #8 representation as a repository secret; all persistent local copies remain password-protected.
+No Java keystore or extra Base64 wrapper is used.
 
 ## Notes
 
@@ -85,5 +78,6 @@ password-protected. No Java keystore or extra Base64 wrapper is used.
 
 ## License
 
-AGPL-3.0-only. See [LICENSE](LICENSE). Third-party source revisions are pinned in
-`native/versions.env`.
+AGPL-3.0-only.
+See [LICENSE](LICENSE).
+Third-party source revisions are pinned in `native/versions.env`.
