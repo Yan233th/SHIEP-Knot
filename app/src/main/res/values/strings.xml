@@ -73,8 +73,8 @@
     <string name="status_failed">Failed</string>
 
     <string name="status_detail_stopped">Tunnel is not running</string>
-    <string name="status_detail_starting">Starting local session</string>
-    <string name="status_detail_running">Local Pipeline process started</string>
+    <string name="status_detail_starting">Waiting for Pipeline</string>
+    <string name="status_detail_running">Local VPN is ready</string>
     <string name="status_detail_stopping">Stopping</string>
 
     <string name="action_start">Start</string>
@@ -122,7 +122,7 @@
 
     <string name="vpn_permission_denied">VPN permission denied</string>
     <string name="start_request_expired">Start request expired; try again</string>
-    <string name="start_busy">A session is already in progress</string>
+    <string name="pipeline_timeout">Timed out waiting for Pipeline</string>
     <string name="start_failed">Start failed</string>
     <string name="configure_first">Save credentials in Settings first</string>
     <string name="tun_establish_failed">Could not establish the Android VPN interface</string>
@@ -136,7 +136,6 @@
     <string name="notification_channel">VPN status</string>
     <string name="notification_starting">Starting</string>
     <string name="notification_stopping">Stopping</string>
-    <string name="notification_failed">Start failed</string>
     <string name="notification_running">Tunnel running</string>
 
     <string name="log_session_begin">session %1$d begin</string>
@@ -144,6 +143,7 @@
     <string name="log_config_loaded">config server=%1$s user=%2$s</string>
     <string name="log_pipeline_port">pipeline socks port %1$d</string>
     <string name="log_pipeline_started">pipeline process started</string>
+    <string name="log_pipeline_ready">pipeline listener ready</string>
     <string name="log_split_proxy_port">split proxy port %1$d</string>
     <string name="log_hev_started">hev-socks5-tunnel started</string>
     <string name="log_tun_dns">TUN DNS %1$s (hev mapdns)</string>
