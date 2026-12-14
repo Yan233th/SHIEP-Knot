@@ -2,8 +2,8 @@ package io.github.yan233th.shiepknot.campus
 
 import java.net.URI
 
-internal enum class CampusWebSite(val entry: String) {
-    ACADEMIC(ACADEMIC_SIGN_IN_URL),
+internal enum class CampusWebSite(val entry: String, val home: String = entry) {
+    ACADEMIC(ACADEMIC_SIGN_IN_URL, home = academicHome.toString()),
     ENERGY(ENERGY_URL),
     ;
 

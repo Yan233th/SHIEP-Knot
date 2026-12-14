@@ -36,6 +36,14 @@ class CampusWebSignInTest {
         }
     }
 
+    @Test fun homeOpensTheServiceWithoutRevisitingTheAcademicLoginPage() {
+        assertEquals("https://jw.shiep.edu.cn/eams/home.action", CampusWebSite.ACADEMIC.home)
+        assertEquals(ENERGY_URL, CampusWebSite.ENERGY.home)
+        for (site in CampusWebSite.entries) {
+            assertTrue(site.isServicePage(URI(site.home)))
+        }
+    }
+
     @Test fun onlyTheAcademicHomeNavigationNeedsAFullDocument() {
         val site = CampusWebSite.ACADEMIC
         val home = URI("https://jw.shiep.edu.cn/eams/home.action")

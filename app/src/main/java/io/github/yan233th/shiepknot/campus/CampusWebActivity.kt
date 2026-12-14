@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
+import android.view.MenuItem
 import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -21,9 +22,11 @@ import android.widget.Toast
 import android.widget.Toolbar
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
-import androidx.lifecycle.lifecycleScope
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewCompat
@@ -93,10 +96,24 @@ internal class CampusWebActivity : ComponentActivity() {
             displayZoomControls = false
         }
         val toolbar = Toolbar(this).apply {
-            setNavigationIcon(android.R.drawable.ic_menu_close_clear_cancel)
+            setNavigationIcon(R.drawable.ic_close)
             setNavigationContentDescription(R.string.detail_close)
             setNavigationOnClickListener { finish() }
         }
+        var signOut = AcademicSignOut.IDLE
+        fun addAction(@StringRes title: Int, @DrawableRes icon: Int, navigate: () -> Unit) {
+            toolbar.menu.add(title).apply {
+                setIcon(icon)
+                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                setOnMenuItemClickListener {
+                    signIn?.cancel()
+                    signOut = AcademicSignOut.IDLE
+                    navigate()
+                    true
+                }
+            }
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(toolbar, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -110,7 +127,6 @@ internal class CampusWebActivity : ComponentActivity() {
         }
         web.webViewClient = object : WebViewClient() {
             private var pageFailed = false
-            private var signOut = AcademicSignOut.IDLE
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val address = request.url.address()
@@ -192,7 +208,12 @@ internal class CampusWebActivity : ComponentActivity() {
             if (port == 0) addDirect() else addProxyRule("socks5://127.0.0.1:$port")
         }.build()
         ProxyController.getInstance().setProxyOverride(rules, mainExecutor) {
-            if (!isFinishing && !isDestroyed) web.loadUrl(site.entry)
+            if (isFinishing || isDestroyed) return@setProxyOverride
+            addAction(R.string.web_home, R.drawable.ic_home) { web.loadUrl(site.home) }
+            addAction(R.string.web_refresh, R.drawable.ic_refresh) {
+                if (web.url == null) web.loadUrl(site.entry) else web.reload()
+            }
+            web.loadUrl(site.entry)
         }
     }
 
