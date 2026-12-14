@@ -2,14 +2,17 @@ package io.github.yan233th.shiepknot.ui
 
 import io.github.yan233th.shiepknot.campus.CampusWebSite
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusShortcutsTest {
     @Test
-    fun webShortcutsUseTheirOwnCampusSite() {
-        val sites = CampusShortcuts.all.filter { it.target == ShortcutTarget.URL }.map { it.site }
-        assertEquals(CampusWebSite.entries.toSet(), sites.toSet())
+    fun onlyAcademicAndElectricityUseTheEmbeddedBrowser() {
+        val links = CampusShortcuts.all.filter { it.target == ShortcutTarget.URL }
+        assertNull(links.single { it.url == CampusShortcuts.EHALL_URL }.site)
+        assertEquals(CampusWebSite.ACADEMIC, links.single { it.url == CampusWebSite.ACADEMIC.entry }.site)
+        assertEquals(CampusWebSite.ENERGY, links.single { it.url == CampusShortcuts.CAMPUS_HOST_URL }.site)
     }
 
     @Test

@@ -3,16 +3,14 @@ package io.github.yan233th.shiepknot.campus
 import java.net.URI
 
 internal enum class CampusWebSite(val entry: String) {
-    EHALL(EHALL_URL),
     ACADEMIC(ACADEMIC_SIGN_IN_URL),
     ENERGY(ENERGY_URL),
     ;
 
     private val origin = URI(entry)
 
-    fun allows(address: URI, mainFrame: Boolean = true): Boolean =
-        address.hasOrigin("https", IDS_HOST) || isServicePage(address) ||
-            (this == EHALL && !mainFrame && ehallResources.any { address.hasOrigin("https", it) })
+    fun allows(address: URI): Boolean =
+        address.hasOrigin("https", IDS_HOST) || isServicePage(address)
 
     fun isServicePage(address: URI): Boolean = address.hasOrigin(origin.scheme, origin.host)
 
@@ -23,15 +21,6 @@ internal enum class CampusWebSite(val entry: String) {
 
     fun isCallback(address: URI): Boolean = isServicePage(address) &&
         (address.rawPath == origin.rawPath || this == ENERGY && address.rawPath.isEmpty())
-
-    fun upgradeNavigation(address: URI, redirect: Boolean): String? {
-        // eHall redirects the main page back to HTTP after sign-in.
-        if (this == EHALL && redirect && address.hasOrigin("http", origin.host)) {
-            return "https://${origin.host}${address.rawPath}" +
-                (address.rawQuery?.let { "?$it" } ?: "") + (address.rawFragment?.let { "#$it" } ?: "")
-        }
-        return upgradeCallback(address)
-    }
 
     fun upgradeCallback(address: URI): String? {
         if (this != ACADEMIC || !address.hasOrigin("http", EAMS_HOST) ||
@@ -56,8 +45,6 @@ internal enum class AcademicSignOut {
         }
     }
 }
-
-private val ehallResources = listOf("ucp.shiep.edu.cn", "work.shiep.edu.cn", "light.shiep.edu.cn")
 
 private fun URI.hasOrigin(expectedScheme: String, expectedHost: String): Boolean =
     scheme.equals(expectedScheme, ignoreCase = true) &&

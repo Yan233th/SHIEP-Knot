@@ -4,7 +4,6 @@ import java.net.URI
 import java.net.URLDecoder
 
 internal const val IDS_HOST = "ids.shiep.edu.cn"
-internal const val EHALL_URL = "https://ehall.shiep.edu.cn/"
 internal const val ENERGY_HOST = "10.50.2.206"
 internal const val ENERGY_URL = "http://$ENERGY_HOST/"
 internal const val EAMS_HOST = "jw.shiep.edu.cn"
@@ -27,7 +26,6 @@ internal fun campusIdsService(uri: URI, site: CampusWebSite): String? {
         when (site) {
             CampusWebSite.ACADEMIC -> it == ACADEMIC_CAS_SERVICE
             CampusWebSite.ENERGY -> it == ENERGY_URL || it == "http://$ENERGY_HOST:80/"
-            CampusWebSite.EHALL -> it == EHALL_URL
         }
     }
 }

@@ -78,22 +78,6 @@ class IdsTest {
         assertNull(signIn(CampusReply(302, location = callback + ticket), login = login, site = CampusWebSite.ENERGY))
     }
 
-    @Test fun ehallUsesTheRegisteredHttpsRootWithOrWithoutAnIdsSession() {
-        val site = CampusWebSite.EHALL
-        val service = "?service=https%3A%2F%2Fehall.shiep.edu.cn%2F"
-        val login = URI("$ids$service")
-        val entry = CampusReply(200, form.replace(query, service))
-        val redirect = CampusReply(302, location = EHALL_URL + ticket)
-        assertEquals(URI(EHALL_URL + ticket), signIn(entry, noCaptcha, redirect, login = login, site = site))
-        assertEquals(URI(EHALL_URL + ticket), signIn(redirect, login = login, site = site))
-        assertThrows(IOException::class.java) { idsFields(login, form, site) }
-        assertNull(signIn(login = page, site = site))
-        for (other in listOf(callback, ENERGY_URL, "http://ehall.shiep.edu.cn/", EHALL_URL + "other",
-            "https://ehall.shiep.edu.cn:8443/", "https://outside.example/")) {
-            assertNull(signIn(CampusReply(302, location = other + ticket), login = login, site = site))
-        }
-    }
-
     @Test fun requiresTheAcademicPasswordFormAndItsCurrentHiddenFields() {
         assertEquals("flow-test", idsFields(page, form)["execution"])
         assertThrows(IOException::class.java) { idsFields(page, form.replace("name=\"lt\"", "name=\"other\"")) }
@@ -172,7 +156,6 @@ class IdsTest {
         val query = "?ticket=ST-example%2B%2F%3D"
         assertEquals(URI(ACADEMIC_SIGN_IN_URL + query), campusCallback(ACADEMIC_CAS_SERVICE + query, CampusWebSite.ACADEMIC))
         assertEquals(URI(ENERGY_URL + query), campusCallback(ENERGY_URL + query, CampusWebSite.ENERGY))
-        assertEquals(URI(EHALL_URL + query), campusCallback(EHALL_URL + query, CampusWebSite.EHALL))
     }
 
     @Test fun rejectsMissingBlankDuplicateOrAdditionalCallbackParameters() {

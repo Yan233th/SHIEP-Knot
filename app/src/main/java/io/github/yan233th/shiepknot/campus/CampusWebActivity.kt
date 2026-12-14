@@ -133,17 +133,17 @@ internal class CampusWebActivity : ComponentActivity() {
                     signInBeforeNavigation(view, site, address, cookies, proxy)
                     return true
                 }
-                val upgraded = site.upgradeNavigation(address, request.isRedirect)
+                val upgraded = site.upgradeCallback(address)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
                     view.loadUrl(upgraded)
                     return true
                 }
-                return !site.allows(address, request.isForMainFrame)
+                return !site.allows(address)
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val address = request.url.address() ?: return blocked()
-                if (!site.allows(address, request.isForMainFrame)) return blocked()
+                if (!site.allows(address)) return blocked()
                 if (!site.needsFullDocument(address, request.isForMainFrame, request.method)) return null
                 return academicHomeDocument(cookies, proxy, request.requestHeaders["User-Agent"])
             }

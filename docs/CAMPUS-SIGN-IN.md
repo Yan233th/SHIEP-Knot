@@ -2,7 +2,8 @@
 
 Knot can open the academic portal (EAMS) in WebView or read the same student's [courses and exams](STUDENT-SCHEDULE.md) during a sync.
 Both use the university's identity service (IDS).
-The eHall and electricity shortcuts also use IDS, each with its own registered service.
+The electricity shortcut also uses IDS, but opens a different service.
+The eHall shortcut opens in the system browser, which handles sign-in and onward navigation.
 
 IDS authenticates the user and returns a callback URL.
 Following that URL establishes a session with the destination service.
@@ -11,7 +12,7 @@ Compare the **Follow callback** arrows to see which client completes sign-in.
 
 ## Hook: WebView follows the callback
 
-The EAMS, eHall and electricity shortcuts use this flow today.
+The EAMS and electricity shortcuts use this flow today.
 If the browser session is still valid, the first request goes straight to the page.
 
 ```text
@@ -35,10 +36,6 @@ WebView keeps the resulting service cookies in the account's profile.
 Knot attempts automatic sign-in at most once per opening.
 If IDS requires user interaction, WebView shows the official sign-in page.
 Once the service page loads, the user can sign out without Knot signing them straight back in.
-
-eHall registers its HTTPS root as the IDS callback.
-After sign-in it can redirect the main page to HTTP on the same host.
-Knot upgrades that navigation to HTTPS and allows the portal to load subresources from the university's UCP, Work and Light hosts.
 
 When the user taps Sign out in EAMS, WebView follows both the EAMS and IDS logout requests.
 Knot closes the shortcut when IDS redirects to its bare login page.
@@ -75,7 +72,7 @@ If IDS requires user interaction, the browser would take over at sign-in.
 
 Schedule and WebView could then use the same EAMS client implementation with separate cookie stores.
 The existing `EamsSession.login()` clears its in-memory cookies, so it cannot be used unchanged with a browser profile.
-eHall and the electricity site would each need their own session checks.
+The electricity site would need its own session checks.
 
 This removes the initial IDS navigation hook.
 In return, Knot must know how each service signals a successful login.

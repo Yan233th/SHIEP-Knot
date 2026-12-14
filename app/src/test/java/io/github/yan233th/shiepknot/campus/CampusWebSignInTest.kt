@@ -3,7 +3,6 @@ package io.github.yan233th.shiepknot.campus
 import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,42 +50,14 @@ class CampusWebSignInTest {
         )) assertFalse(site.needsFullDocument(URI(other), true, "GET"))
     }
 
-    @Test fun ehallUpgradesOnlySameHostHttpRedirects() {
-        val site = CampusWebSite.EHALL
-        val redirect = URI("http://ehall.shiep.edu.cn:80/portal/page?lang=zh%2BCN#home")
-        assertEquals("https://ehall.shiep.edu.cn/portal/page?lang=zh%2BCN#home",
-            site.upgradeNavigation(redirect, redirect = true))
-        assertNull(site.upgradeNavigation(redirect, redirect = false))
-        assertNull(site.upgradeNavigation(URI("http://ehall.shiep.edu.cn:8080/"), redirect = true))
-        assertNull(site.upgradeNavigation(URI("http://outside.example/"), redirect = true))
-        assertNull(site.upgradeNavigation(URI(EHALL_URL), redirect = true))
-        assertFalse(site.allows(redirect))
-    }
-
-    @Test fun ehallResourcesDoNotExpandSignInOrTopLevelNavigation() {
-        for (host in listOf("ucp.shiep.edu.cn", "work.shiep.edu.cn", "light.shiep.edu.cn")) {
-            val resource = URI("https://$host/widget")
-            assertTrue(CampusWebSite.EHALL.allows(resource, mainFrame = false))
-            assertFalse(CampusWebSite.EHALL.allows(resource))
-            assertFalse(CampusWebSite.EHALL.isCallback(resource))
-            assertFalse(CampusWebSite.EHALL.allows(URI("http://$host/widget"), mainFrame = false))
-            assertFalse(CampusWebSite.ACADEMIC.allows(resource, mainFrame = false))
-        }
-    }
-
     @Test fun onlyTheSelectedServicesOfficialLoginPageStartsSignIn() {
         val login = "https://ids.shiep.edu.cn/authserver/login"
         val academic = URI("$login?service=$ACADEMIC_CAS_SERVICE")
         val energy = URI("$login?renew=true&service=http%3A%2F%2F10.50.2.206%3A80%2F")
-        val ehall = URI("$login?service=https%3A%2F%2Fehall.shiep.edu.cn%2F")
-        for (site in CampusWebSite.entries) {
-            assertEquals(site == CampusWebSite.ACADEMIC, site.isIdsLogin(academic))
-            assertEquals(site == CampusWebSite.ENERGY, site.isIdsLogin(energy))
-            assertEquals(site == CampusWebSite.EHALL, site.isIdsLogin(ehall))
-        }
-        assertFalse(CampusWebSite.EHALL.isIdsLogin(URI("$ehall&renew=true")))
-        assertTrue(CampusWebSite.EHALL.allows(URI(EHALL_URL)))
-        assertFalse(CampusWebSite.EHALL.allows(academicHome))
+        assertTrue(CampusWebSite.ACADEMIC.isIdsLogin(academic))
+        assertTrue(CampusWebSite.ENERGY.isIdsLogin(energy))
+        assertFalse(CampusWebSite.ACADEMIC.isIdsLogin(energy))
+        assertFalse(CampusWebSite.ENERGY.isIdsLogin(academic))
         assertFalse(CampusWebSite.ENERGY.isIdsLogin(URI("$login?service=$ENERGY_URL")))
     }
 }
