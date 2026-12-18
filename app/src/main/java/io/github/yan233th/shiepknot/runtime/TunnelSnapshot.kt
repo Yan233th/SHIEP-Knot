@@ -5,7 +5,6 @@ import java.net.Proxy
 data class TunnelSnapshot(
     val phase: TunnelPhase,
     val detail: String,
-    val logText: String,
     val sessionId: Long,
     private val pipelineProxy: Proxy? = null,
 ) {

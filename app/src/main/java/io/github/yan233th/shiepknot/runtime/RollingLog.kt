@@ -1,5 +1,9 @@
 package io.github.yan233th.shiepknot.runtime
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
 /**
  * Bounded in-memory log. Oldest content is dropped when [maxChars] is exceeded.
  * Prefer whole-line cuts when a newline exists after the overflow point.
@@ -10,10 +14,14 @@ class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
     }
 
     private val buffer = StringBuilder()
+    // Conflate notifications, never chunks. Only readers copy the bounded buffer.
+    private val revision = MutableStateFlow(0L)
+    val snapshots: Flow<String> = revision.map { text() }
 
     @Synchronized
     fun clear() {
         buffer.setLength(0)
+        revision.value++
     }
 
     @Synchronized
@@ -24,6 +32,7 @@ class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
             buffer.append('\n')
         }
         trimToLimit()
+        revision.value++
     }
 
     @Synchronized
@@ -35,10 +44,11 @@ class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
             // Single huge chunk: keep the tail only (same idea as the prototype).
             buffer.setLength(0)
             buffer.append(chunk, chunk.length - maxChars, chunk.length)
-            return
+        } else {
+            buffer.append(chunk)
+            trimToLimit()
         }
-        buffer.append(chunk)
-        trimToLimit()
+        revision.value++
     }
 
     @Synchronized

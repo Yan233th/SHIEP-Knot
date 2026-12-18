@@ -1,11 +1,35 @@
 package io.github.yan233th.shiepknot.runtime
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RollingLogTest {
+    @Test
+    fun readersGetTheCurrentTailAndCatchUpWithoutLosingChunks() = runBlocking {
+        val log = RollingLog(maxChars = 12)
+        log.appendLine("before")
+        val reader = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(2000) { log.snapshots.take(2).toList() }
+        }
+        log.appendRaw("one")
+        log.appendRaw("two")
+        assertEquals(listOf("before\n", "onetwo"), reader.await())
+        log.appendLine("three")
+        assertEquals("onetwothree\n", log.snapshots.first())
+        log.clear()
+        assertEquals("", log.snapshots.first())
+    }
+
     @Test
     fun appendsLines() {
         val log = RollingLog(maxChars = 1024)

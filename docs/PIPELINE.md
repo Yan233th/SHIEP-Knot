@@ -35,7 +35,8 @@ These actions can use a direct connection when the VPN is off.
 Knot watches the child with `process.waitFor()` from startup through shutdown.
 Stop, permission revocation and child exit cancel pending startup and release the session's resources.
 A timeout or unexpected exit ends the session in **Failed**.
-Log updates preserve the current phase and proxy.
+Log output is independent of the tunnel state and proxy.
+The service keeps a bounded buffer; only the Logs tab subscribes to snapshots and parses ANSI colors.
 
 ## Proposed readiness notification over a Unix datagram socket
 

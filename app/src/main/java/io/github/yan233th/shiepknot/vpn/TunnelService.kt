@@ -31,7 +31,6 @@ import java.net.Proxy
 import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,13 +52,9 @@ class TunnelService : VpnService() {
     private var sessionId = 0L
 
     private val log = RollingLog()
+    val logs = log.snapshots
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val logPending = AtomicBoolean()
-    private val flushLog = Runnable {
-        logPending.set(false)
-        publish(snapshot.copy(logText = log.text()))
-    }
-    private var snapshot = TunnelSnapshot(TunnelPhase.STOPPED, "", "", 0L)
+    private var snapshot = TunnelSnapshot(TunnelPhase.STOPPED, "", 0L)
 
     external fun TProxyStartService(configPath: String, tunFd: Int)
     external fun TProxyStopService()
@@ -103,7 +98,6 @@ class TunnelService : VpnService() {
 
     override fun onDestroy() {
         scope.cancel()
-        mainHandler.removeCallbacks(flushLog)
         super.onDestroy()
     }
 
@@ -176,14 +170,14 @@ class TunnelService : VpnService() {
 
     private suspend fun runSession(config: ConnectionConfig): Int = withContext(Dispatchers.IO) {
         val port = reserveEphemeralPort()
-        appendLog(getString(R.string.log_pipeline_port, port))
+        log.appendLine(getString(R.string.log_pipeline_port, port))
         ensureActive()
         val process = PipelineProcess.start(this@TunnelService, config, port)
         try {
-            appendLog(getString(R.string.log_pipeline_started))
+            log.appendLine(getString(R.string.log_pipeline_started))
             launch { readPipelineOutput(process) }
             watchPipeline(process, port) {
-                appendLog(getString(R.string.log_pipeline_ready))
+                log.appendLine(getString(R.string.log_pipeline_ready))
                 runTunnel(port)
             }
         } finally {
@@ -199,7 +193,7 @@ class TunnelService : VpnService() {
 
     private suspend fun runTunnel(port: Int) {
         SocksSplitProxy(port).use { split ->
-            appendLog(getString(R.string.log_split_proxy_port, split.port))
+            log.appendLine(getString(R.string.log_split_proxy_port, split.port))
             currentCoroutineContext().ensureActive()
             establishTun().use { tun ->
                 val configFile = File(filesDir, "hev-session.yml")
@@ -217,7 +211,7 @@ class TunnelService : VpnService() {
         currentCoroutineContext().ensureActive()
         TProxyStartService(config.absolutePath, tunFd)
         try {
-            appendLog(getString(R.string.log_hev_started))
+            log.appendLine(getString(R.string.log_hev_started))
             withContext(Dispatchers.Main.immediate) {
                 ensureActive()
                 val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", pipelinePort))
@@ -234,7 +228,7 @@ class TunnelService : VpnService() {
         // DNS must be hev mapdns (198.18.0.2), not the Wi‑Fi resolver.
         // mapdns assigns fake IPs and restores hostnames on SOCKS CONNECT so
         // Pipeline domain whitelist rules can match (same as the working prototype).
-        appendLog(getString(R.string.log_tun_dns, HevConfig.DNS_ADDRESS))
+        log.appendLine(getString(R.string.log_tun_dns, HevConfig.DNS_ADDRESS))
         val configureIntent = PendingIntent.getActivity(
             this,
             0,
@@ -273,7 +267,6 @@ class TunnelService : VpnService() {
                     val read = reader.read(buffer)
                     if (read < 0) break
                     log.appendRaw(String(buffer, 0, read))
-                    scheduleLogPublish()
                 }
             }
         } catch (_: IOException) {
@@ -281,20 +274,8 @@ class TunnelService : VpnService() {
         }
     }
 
-    private fun appendLog(line: String) {
-        log.appendLine(line)
-        scheduleLogPublish()
-    }
-
-    private fun scheduleLogPublish() {
-        if (logPending.compareAndSet(false, true)) mainHandler.post(flushLog)
-    }
-
     private fun publish(phase: TunnelPhase, detail: String, proxy: Proxy? = null) {
-        publish(TunnelSnapshot(phase, detail, log.text(), sessionId, proxy))
-    }
-
-    private fun publish(next: TunnelSnapshot) {
+        val next = TunnelSnapshot(phase, detail, sessionId, proxy)
         snapshot = next
         listeners.forEach { listener ->
             runCatching { listener.onSnapshot(next) }

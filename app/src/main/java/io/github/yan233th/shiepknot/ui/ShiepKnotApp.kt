@@ -49,6 +49,7 @@ import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import java.net.Proxy
 import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 
 /** Shared by page content and bottom-bar chrome (one transition, one clock). */
 private const val DestinationAnimMs = 280
@@ -78,6 +79,7 @@ private val NavItems = listOf(
 internal fun ShiepKnotApp(
     destination: MainDestination,
     snapshot: TunnelSnapshot,
+    logs: Flow<String>,
     initialConfig: ConnectionConfig,
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
@@ -174,7 +176,7 @@ internal fun ShiepKnotApp(
                     onDate = { scheduleDate = it },
                 )
                 MainDestination.LOGS -> LogsPage(
-                    snapshot = snapshot,
+                    logs = logs,
                     contentPadding = innerPadding,
                 )
                 MainDestination.SETTINGS -> SettingsPage(

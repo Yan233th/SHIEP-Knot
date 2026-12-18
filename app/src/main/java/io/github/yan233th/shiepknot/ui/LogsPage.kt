@@ -46,13 +46,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
-import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.log.AnsiLog
 import io.github.yan233th.shiepknot.ui.log.LogInfoPanel
 import io.github.yan233th.shiepknot.ui.log.rememberLogEnvironmentInfo
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import io.github.yan233th.shiepknot.ui.theme.logMonoTextStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -65,15 +65,13 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun LogsPage(
-    snapshot: TunnelSnapshot,
+    logs: Flow<String>,
     contentPadding: PaddingValues,
 ) {
-    val logText = snapshot.logText
     val darkTheme = isSystemInDarkTheme()
     val panelColor = LogPanelColors.background(darkTheme)
     val logColor = LogPanelColors.text
     val logTextStyle = logMonoTextStyle(logColor)
-    val empty = logText.isEmpty()
     val envInfo = rememberLogEnvironmentInfo()
 
     val listState = rememberLazyListState()
@@ -85,15 +83,14 @@ fun LogsPage(
     var horizontalOffsetPx by remember { mutableFloatStateOf(0f) }
 
     // Parse off the UI thread; first frames only paint the terminal background.
-    val lines by produceState<List<AnnotatedString>?>(initialValue = null, logText, logColor) {
-        if (logText.isEmpty()) {
-            value = emptyList()
-            return@produceState
-        }
-        value = withContext(Dispatchers.Default) {
-            AnsiLog.toAnnotatedLines(logText, defaultColor = logColor)
+    val lines by produceState<List<AnnotatedString>?>(initialValue = null, logs, logColor) {
+        withContext(Dispatchers.Default) {
+            logs.collect { text ->
+                value = AnsiLog.toAnnotatedLines(text, defaultColor = logColor)
+            }
         }
     }
+    val empty = lines?.isEmpty() == true
 
     val showReturnToBottom by remember {
         derivedStateOf { !followBottom && listState.canScrollForward }

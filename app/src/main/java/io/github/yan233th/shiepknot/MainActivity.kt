@@ -33,6 +33,7 @@ import io.github.yan233th.shiepknot.ui.ScheduleViewModel
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
+import kotlinx.coroutines.flow.emptyFlow
 
 class MainActivity : ComponentActivity() {
     private lateinit var settings: AppSettings
@@ -43,14 +44,13 @@ class MainActivity : ComponentActivity() {
         TunnelSnapshot(
             phase = TunnelPhase.STOPPED,
             detail = "",
-            logText = "",
             sessionId = 0L,
         ),
     )
     private var savedConfig by mutableStateOf(ConnectionConfig("", CampusAccount("", "")))
     private var pendingStart: ConnectionConfig? = null
 
-    private var tunnelService: TunnelService? = null
+    private var tunnelService by mutableStateOf<TunnelService?>(null)
     private var bound by mutableStateOf(false)
     private val campusProxy by derivedStateOf { if (bound) snapshot.campusProxy else null }
 
@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 ShiepKnotApp(
                     destination = destination,
                     snapshot = snapshot,
+                    logs = tunnelService?.logs ?: emptyFlow(),
                     initialConfig = savedConfig,
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = ::handleVpnToggle,
