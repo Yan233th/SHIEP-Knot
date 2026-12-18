@@ -111,6 +111,14 @@
     <string name="credential_save_failed">Could not store the password securely</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
+    <string name="clear_web_data">Clear web data</string>
+    <string name="clear_web_data_title">Clear web data?</string>
+    <string name="clear_web_data_message">Remove cookies, site data, and cache for all accounts in Knot’s browser. Saved credentials and schedules will stay.</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="clearing">Clearing…</string>
+    <string name="web_data_cleared">Web data cleared.</string>
+    <string name="web_data_clear_failed">Could not clear all web data. Restart Knot and try again.</string>
 
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_description">Native Android client that knots SHIEP campus network access into one app.</string>

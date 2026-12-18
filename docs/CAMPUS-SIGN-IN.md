@@ -99,6 +99,16 @@ EAMS can mistake WebView's `X-Requested-With` header for a request for a page fr
 `AcademicHome.kt` fetches the full document for that top-level GET.
 Changing who signs in does not change how EAMS interprets the header.
 
+## Clearing web data
+
+Settings → Clear web data removes cookies, cache and site storage for every Knot account after confirmation.
+Saved credentials and schedules are separate, so a later visit can sign in again automatically.
+This does not sign out other browsers or apps.
+
+Knot deletes inactive account profiles directly.
+If WebView keeps a profile loaded, Knot clears its browsing data in place and waits for the completion callback.
+Before opening the next campus page, Knot retries deleting empty profiles and takes any profile it reuses off the cleanup list.
+
 ## When to reconsider
 
 Keep the hook for a shortcut when the browser already handles the service well.

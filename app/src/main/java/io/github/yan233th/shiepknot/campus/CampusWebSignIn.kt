@@ -21,6 +21,7 @@ internal suspend fun signInCampusWeb(
             connection.readTimeout = 12000
             cookies.getCookie(url.toString())?.let { connection.setRequestProperty("Cookie", it) }
             val reply = connection.campusRequest(fields, maxBytes = 512 * 1024)
+            context.ensureActive()
             for ((name, values) in connection.headerFields) {
                 if (name.equals("Set-Cookie", true)) values.forEach { cookies.setCookie(url.toString(), it) }
             }

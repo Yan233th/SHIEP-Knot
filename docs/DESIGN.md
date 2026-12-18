@@ -149,6 +149,7 @@ Do not use a custom font file unless there is a concrete product need.
 - Settings supports screenshots and screen sharing.
   The password is masked until the user chooses to reveal it.
 - Settings Save is enabled only while the form differs from the last stored credentials.
+- Clear web data is a separate, confirmed action for all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data).
 - Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.
   External links open in the system browser; About does not introduce a WebView.
 

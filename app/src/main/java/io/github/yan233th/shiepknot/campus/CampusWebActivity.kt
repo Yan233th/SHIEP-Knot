@@ -41,7 +41,6 @@ import java.io.ByteArrayInputStream
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.URI
-import java.security.MessageDigest
 import kotlin.math.roundToInt
 
 internal class CampusWebActivity : ComponentActivity() {
@@ -56,7 +55,7 @@ internal class CampusWebActivity : ComponentActivity() {
         val site = CampusWebSite.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_SITE) }
         val profile = intent.getStringExtra(EXTRA_PROFILE)
         val port = intent.getIntExtra(EXTRA_PROXY_PORT, -1)
-        if (site == null || profile == null || port !in 0..65535) {
+        if (site == null || profile == null || port !in 0..65535 || CampusWebProfiles.clearing.value) {
             finish()
             return
         }
@@ -79,6 +78,7 @@ internal class CampusWebActivity : ComponentActivity() {
         }
 
         if (epay) setRecentsScreenshotEnabled(false)
+        CampusWebProfiles.beforeOpen(this, profile)
         val web = WebView(this)
         page = web
         WebViewCompat.setProfile(web, profile)
@@ -232,7 +232,7 @@ internal class CampusWebActivity : ComponentActivity() {
             val callback = withContext(Dispatchers.IO) {
                 try {
                     val config = AppSettings(this@CampusWebActivity).load()
-                    if (profileFor(config.username) != intent.getStringExtra(EXTRA_PROFILE)) null
+                    if (CampusWebProfiles.nameFor(config.username) != intent.getStringExtra(EXTRA_PROFILE)) null
                     else signInCampusWeb(login, site, config, cookies, proxy)
                 } catch (_: java.io.IOException) { null }
                 catch (_: IllegalArgumentException) { null }
@@ -278,12 +278,7 @@ internal class CampusWebActivity : ComponentActivity() {
                 .apply { if (site == CampusWebSite.EPAY) addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY) }
                 .putExtra(EXTRA_SITE, site.name)
                 .putExtra(EXTRA_PROXY_PORT, port)
-                .putExtra(EXTRA_PROFILE, profileFor(account))
-        }
-
-        private fun profileFor(account: String): String {
-            val hash = MessageDigest.getInstance("SHA-256").digest(account.toByteArray())
-            return "campus-${java.util.HexFormat.of().formatHex(hash)}"
+                .putExtra(EXTRA_PROFILE, CampusWebProfiles.nameFor(account))
         }
     }
 }
