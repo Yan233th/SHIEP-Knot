@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                     initialConfig = savedConfig,
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = ::handleVpnToggle,
-                    schedule = schedule,
+                    schedule = { schedule },
                     onSync = { monday ->
                         tunnelService?.let { schedule.sync(savedConfig.account, monday, it::campusProxy) }
                     },

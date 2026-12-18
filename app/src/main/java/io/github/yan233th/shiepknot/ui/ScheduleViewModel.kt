@@ -14,7 +14,9 @@ import io.github.yan233th.shiepknot.campus.CampusSignInException
 import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
+import io.github.yan233th.shiepknot.schedule.RoomDay
 import io.github.yan233th.shiepknot.schedule.RoomRepository
+import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
 import io.github.yan233th.shiepknot.schedule.syncSchedule
 import java.io.IOException
@@ -27,18 +29,67 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** A user-initiated sync belongs to the activity, not the currently composed tab. */
+internal data class RoomLookup(
+    val date: LocalDate,
+    val initialPeriod: Int,
+    val day: RoomDay? = null,
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+)
+
+/** A user request belongs to the activity, not the currently composed tab. */
 internal class ScheduleViewModel(application: Application) : AndroidViewModel(application) {
     val rooms = RoomRepository(application.filesDir)
-    val store = PersonalScheduleStore(application.filesDir)
+    private val store = PersonalScheduleStore(application.filesDir)
+    private var cached: Pair<String, List<ScheduleEvent>>? = null
     var revision by mutableIntStateOf(0)
         private set
     private var job by mutableStateOf<Job?>(null)
     val syncing get() = job != null
 
+    suspend fun events(username: String): List<ScheduleEvent> {
+        cached?.takeIf { it.first == username }?.let { return it.second }
+        val version = revision
+        val events = withContext(Dispatchers.IO) { store.load(username) }
+        if (revision == version) cached = username to events
+        return events
+    }
+
+    private fun invalidateEvents() {
+        cached = null
+        revision++
+    }
+
+    private var roomJob: Job? = null
+    var lookup by mutableStateOf<RoomLookup?>(null)
+        private set
+
+    fun lookupRooms(date: LocalDate, period: Int, refresh: Boolean = false) {
+        if (!refresh && lookup?.date == date) return
+        roomJob?.cancel()
+        val request = RoomLookup(date, period, lookup?.takeIf { it.date == date }?.day)
+        lookup = request
+        roomJob = viewModelScope.launch {
+            val result = try {
+                request.copy(day = rooms.load(date, refresh), loading = false)
+            } catch (_: IOException) {
+                request.copy(loading = false, failed = true)
+            }
+            ensureActive()
+            lookup = result
+        }
+    }
+
+    fun dismissRooms() {
+        roomJob?.cancel()
+        roomJob = null
+        lookup = null
+    }
+
     fun cancelSync() {
         job?.cancel()
         job = null
+        invalidateEvents()
     }
 
     fun sync(account: CampusAccount, monday: LocalDate, route: () -> Proxy?) {
@@ -57,6 +108,7 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
                 } else {
                     val proxy = route() ?: return@launch
                     val result = withContext(Dispatchers.IO) { syncSchedule(account, proxy, term, store) }
+                    if (result.courseError == null || result.examError == null) invalidateEvents()
                     if (result.courseError == null && result.examError == null) {
                         app.getString(R.string.schedule_synced)
                     } else {
@@ -71,10 +123,7 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
             } catch (_: IOException) {
                 app.getString(R.string.schedule_sync_error)
             } finally {
-                if (job === coroutineContext.job) {
-                    job = null
-                    revision++
-                }
+                if (job === coroutineContext.job) job = null
             }
             ensureActive()
             Toast.makeText(app, message, Toast.LENGTH_LONG).show()

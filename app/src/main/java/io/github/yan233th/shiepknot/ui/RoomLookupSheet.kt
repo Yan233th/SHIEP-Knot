@@ -30,7 +30,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,9 +46,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.DailyRoom
 import io.github.yan233th.shiepknot.schedule.RoomDay
-import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.bellSchedule
-import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -59,29 +56,14 @@ private val roomDateFormat = DateTimeFormatter.ofPattern("EEE, MMM d, uuuu", Loc
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RoomLookupSheet(
-    repository: RoomRepository,
-    date: LocalDate,
-    initialPeriod: Int,
+    lookup: RoomLookup,
     onDate: (LocalDate) -> Unit,
+    onRefresh: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var day by remember(date) { mutableStateOf<RoomDay?>(null) }
-    var refresh by remember(date) { mutableIntStateOf(0) }
-    var loading by remember(date) { mutableStateOf(true) }
-    var failed by remember(date) { mutableStateOf(false) }
+    val (date, initialPeriod, day, loading, failed) = lookup
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val filters = rememberSaveableStateHolder()
-    LaunchedEffect(date, refresh) {
-        loading = true
-        failed = false
-        try {
-            day = repository.load(date, refresh > 0)
-        } catch (_: IOException) {
-            failed = true
-        } finally {
-            loading = false
-        }
-    }
     if (pickingDate) {
         ScheduleDatePicker(date, onDate) { pickingDate = false }
     }
@@ -92,7 +74,7 @@ internal fun RoomLookupSheet(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.room_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = { refresh++ }, enabled = !loading) {
+                IconButton(onClick = onRefresh, enabled = !loading) {
                     Icon(Icons.Outlined.Refresh, stringResource(R.string.room_refresh))
                 }
             }

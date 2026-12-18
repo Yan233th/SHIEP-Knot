@@ -37,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,8 +72,6 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private val dateAndWeekday = DateTimeFormatter.ofPattern("M/d/yy EEE", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
@@ -104,7 +101,7 @@ internal fun SchedulePage(
     var events by remember(username) { mutableStateOf(emptyList<ScheduleEvent>()) }
     LaunchedEffect(username, revision) {
         try {
-            events = withContext(Dispatchers.IO) { schedule.store.load(username) }
+            events = schedule.events(username)
         } catch (_: IOException) {
             Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_SHORT).show()
         }
@@ -118,9 +115,7 @@ internal fun SchedulePage(
         val next = start.plusWeeks(1)
         events.filter { it.date >= start && it.date < next }
     }
-    var roomDate by rememberSaveable { mutableStateOf<Long?>(null) }
     var pickingWeek by rememberSaveable { mutableStateOf(false) }
-    var roomPeriod by rememberSaveable { mutableIntStateOf(1) }
     var selectedEvents by remember(start, weekEvents) { mutableStateOf(emptyList<ScheduleEvent>()) }
     fun select(date: LocalDate) = onDate(date.takeUnless { it == today }?.toEpochDay())
 
@@ -180,14 +175,13 @@ internal fun SchedulePage(
                 }
             }
         }
-        PeriodGrid(secondaryInk, start, weekEvents, { date, period ->
-            roomDate = date.toEpochDay()
-            roomPeriod = period
-        }, { selectedEvents = it })
+        PeriodGrid(secondaryInk, start, weekEvents, schedule::lookupRooms, { selectedEvents = it })
     }
-    roomDate?.let { day ->
-        RoomLookupSheet(repository = repository, date = LocalDate.ofEpochDay(day), initialPeriod = roomPeriod,
-            onDate = { roomDate = it.toEpochDay() }, onDismiss = { roomDate = null })
+    schedule.lookup?.let { lookup ->
+        RoomLookupSheet(lookup,
+            onDate = { schedule.lookupRooms(it, lookup.initialPeriod) },
+            onRefresh = { schedule.lookupRooms(lookup.date, lookup.initialPeriod, refresh = true) },
+            onDismiss = schedule::dismissRooms)
     }
     if (pickingWeek) {
         ScheduleDatePicker(selectedDate, ::select) { pickingWeek = false }
