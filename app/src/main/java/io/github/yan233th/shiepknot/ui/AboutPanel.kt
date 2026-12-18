@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 
 private const val RepositoryUrl = "https://github.com/Yan233th/SHIEP-Knot"
+private const val IssuesUrl = "$RepositoryUrl/issues"
 private const val LicenseUrl = "$RepositoryUrl/blob/main/LICENSE"
 
 @Composable
@@ -81,6 +82,12 @@ fun AboutPanel(modifier: Modifier = Modifier) {
                 title = stringResource(R.string.about_source_title),
                 value = stringResource(R.string.about_source_value),
                 onClick = { openExternalLink(RepositoryUrl) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            AboutLinkRow(
+                title = stringResource(R.string.about_feedback_title),
+                value = stringResource(R.string.about_feedback_value),
+                onClick = { openExternalLink(IssuesUrl) },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             AboutLinkRow(

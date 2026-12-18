@@ -126,6 +126,8 @@
     <string name="about_disclaimer">Not affiliated with SHIEP.</string>
     <string name="about_source_title">Source code</string>
     <string name="about_source_value">github.com/Yan233th/SHIEP-Knot</string>
+    <string name="about_feedback_title">Feedback</string>
+    <string name="about_feedback_value">GitHub Issues</string>
     <string name="about_license_title">License</string>
     <string name="about_license_value">GNU AGPL v3.0 only</string>
     <string name="about_components_title">Core runtime components</string>
