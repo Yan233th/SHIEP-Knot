@@ -54,6 +54,15 @@ class IdsTest {
         assertEquals(URI(ACADEMIC_SIGN_IN_URL + ticket), signIn(CampusReply(302, location = callback + ticket)))
     }
 
+    @Test fun paymentNeverUsesTheNativePasswordOrCallbackFlow() {
+        val site = CampusWebSite.EPAY
+        for (service in listOf(site.entry, ACADEMIC_CAS_SERVICE, ENERGY_URL)) {
+            val login = URI("$ids?service=" + URLEncoder.encode(service, "UTF-8"))
+            assertNull(signIn(login = login, site = site))
+            assertNull(campusCallback(service + ticket, site))
+        }
+    }
+
     @Test fun requiredOrUnknownCaptchaStopsBeforeSubmittingCredentials() {
         for (reply in listOf(CampusReply(200, "true"), CampusReply(200, "unknown"), CampusReply(503, "false"))) {
             assertThrows(CampusSignInException::class.java) { signIn(loginForm, reply) }

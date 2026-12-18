@@ -5,6 +5,11 @@ Both use the university's identity service (IDS).
 The electricity shortcut also uses IDS, but opens a different service.
 The eHall shortcut opens in the system browser, which handles sign-in and onward navigation.
 
+The payment shortcut opens the [official ePay page](https://epay.shiep.edu.cn/plat/pay) in the account's WebView profile.
+The site can reuse a browser session, but Knot never submits a saved password for ePay or handles its IDS callback.
+The page displays and refreshes the code without passing it to native code.
+Back closes the payment view, and the toolbar's Home action reopens the payment page if sign-in lands on the portal.
+
 IDS authenticates the user and returns a callback URL.
 Following that URL establishes a session with the destination service.
 Both diagrams show a shortcut opening without an existing session.

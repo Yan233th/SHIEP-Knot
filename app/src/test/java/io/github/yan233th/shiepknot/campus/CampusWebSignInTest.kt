@@ -68,4 +68,20 @@ class CampusWebSignInTest {
         assertFalse(CampusWebSite.ENERGY.isIdsLogin(academic))
         assertFalse(CampusWebSite.ENERGY.isIdsLogin(URI("$login?service=$ENERGY_URL")))
     }
+
+    @Test fun paymentUsesOnlyTheOfficialHttpsSiteAndIds() {
+        val site = CampusWebSite.EPAY
+        assertEquals("https://epay.shiep.edu.cn/plat/pay", site.entry)
+        assertEquals(site.entry, site.home)
+        assertTrue(site.allows(URI(site.entry)))
+        assertTrue(site.allows(URI("https://epay.shiep.edu.cn/plat/loginTransit")))
+        assertTrue(site.allows(URI("https://ids.shiep.edu.cn/authserver/login")))
+        for (other in listOf(
+            "http://epay.shiep.edu.cn/", "https://epay.shiep.edu.cn:8443/",
+            "https://epay.shiep.edu.cn.example.org/", "https://user@epay.shiep.edu.cn/",
+            ACADEMIC_SIGN_IN_URL, ENERGY_URL, "file:///index.html", "javascript:void(0)",
+        )) assertFalse(site.allows(URI(other)))
+        assertFalse(CampusWebSite.ACADEMIC.allows(URI(site.entry)))
+        assertFalse(CampusWebSite.ENERGY.allows(URI(site.entry)))
+    }
 }

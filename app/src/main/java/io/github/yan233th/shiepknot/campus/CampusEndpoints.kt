@@ -26,6 +26,7 @@ internal fun campusIdsService(uri: URI, site: CampusWebSite): String? {
         when (site) {
             CampusWebSite.ACADEMIC -> it == ACADEMIC_CAS_SERVICE
             CampusWebSite.ENERGY -> it == ENERGY_URL || it == "http://$ENERGY_HOST:80/"
+            CampusWebSite.EPAY -> false // Only the official page handles payment sign-in.
         }
     }
 }

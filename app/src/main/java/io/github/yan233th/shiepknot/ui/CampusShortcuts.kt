@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
@@ -44,7 +45,15 @@ object CampusShortcuts {
     const val EHALL_URL = "https://ehall.shiep.edu.cn/"
     const val CAMPUS_HOST_URL = ENERGY_URL
 
-    val all: List<CampusShortcut> = listOf(
+    val paymentCode = CampusShortcut(
+        titleRes = R.string.shortcut_payment_code,
+        hintRes = R.string.shortcut_hint_web,
+        icon = Icons.Outlined.QrCode,
+        target = ShortcutTarget.URL,
+        url = CampusWebSite.EPAY.entry,
+    )
+
+    val grid: List<CampusShortcut> = listOf(
         CampusShortcut(
             titleRes = R.string.shortcut_e_shiep,
             hintRes = R.string.shortcut_hint_app,

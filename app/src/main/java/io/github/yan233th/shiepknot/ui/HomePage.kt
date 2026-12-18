@@ -29,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -218,27 +219,41 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 @Composable
 private fun ShortcutsSection(campusProxy: () -> Proxy?, account: String) {
     val context = LocalContext.current
-    val items = CampusShortcuts.all
+    val payment = CampusShortcuts.paymentCode
+    fun open(shortcut: CampusShortcut) = CampusShortcuts.open(context, shortcut, campusProxy(), account)
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.shortcuts_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.shortcuts_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = { open(payment) },
+                enabled = campusProxy() != null,
+                shape = ShiepControlShape,
+            ) {
+                Icon(payment.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(payment.titleRes))
+            }
+        }
         Text(
             text = stringResource(R.string.shortcuts_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items.chunked(2).forEach { row ->
+            CampusShortcuts.grid.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { shortcut ->
                         Box(modifier = Modifier.weight(1f)) {
                             ShortcutCard(
                                 shortcut = shortcut,
                                 enabled = shortcut.site == null || campusProxy() != null,
-                                onClick = { CampusShortcuts.open(context, shortcut, campusProxy(), account) },
+                                onClick = { open(shortcut) },
                             )
                         }
                     }

@@ -8,8 +8,16 @@ import org.junit.Test
 
 class CampusShortcutsTest {
     @Test
-    fun onlyAcademicAndElectricityUseTheEmbeddedBrowser() {
-        val links = CampusShortcuts.all.filter { it.target == ShortcutTarget.URL }
+    fun paymentOpensTheOfficialPageOutsideTheShortcutGrid() {
+        val payment = CampusShortcuts.paymentCode
+        assertEquals(ShortcutTarget.URL, payment.target)
+        assertEquals(CampusWebSite.EPAY, payment.site)
+        assertTrue(CampusShortcuts.grid.none { it.site == payment.site })
+    }
+
+    @Test
+    fun onlyAcademicAndElectricityUseTheEmbeddedBrowserInTheGrid() {
+        val links = CampusShortcuts.grid.filter { it.target == ShortcutTarget.URL }
         assertNull(links.single { it.url == CampusShortcuts.EHALL_URL }.site)
         assertEquals(CampusWebSite.ACADEMIC, links.single { it.url == CampusWebSite.ACADEMIC.entry }.site)
         assertEquals(CampusWebSite.ENERGY, links.single { it.url == CampusShortcuts.CAMPUS_HOST_URL }.site)
@@ -17,7 +25,7 @@ class CampusShortcutsTest {
 
     @Test
     fun catalogMatchesProductChoices() {
-        val items = CampusShortcuts.all
+        val items = CampusShortcuts.grid
         assertEquals(4, items.size)
 
         val app = items.first { it.target == ShortcutTarget.APP }

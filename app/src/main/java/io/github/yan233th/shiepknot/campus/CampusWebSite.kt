@@ -5,6 +5,7 @@ import java.net.URI
 internal enum class CampusWebSite(val entry: String, val home: String = entry) {
     ACADEMIC(ACADEMIC_SIGN_IN_URL, home = academicHome.toString()),
     ENERGY(ENERGY_URL),
+    EPAY("https://epay.shiep.edu.cn/plat/pay"),
     ;
 
     private val origin = URI(entry)
@@ -19,8 +20,11 @@ internal enum class CampusWebSite(val entry: String, val home: String = entry) {
 
     fun isIdsLogin(address: URI): Boolean = campusIdsService(address, this) != null
 
-    fun isCallback(address: URI): Boolean = isServicePage(address) &&
-        (address.rawPath == origin.rawPath || this == ENERGY && address.rawPath.isEmpty())
+    fun isCallback(address: URI): Boolean = isServicePage(address) && when (this) {
+        ACADEMIC -> address.rawPath == origin.rawPath
+        ENERGY -> address.rawPath.isEmpty() || address.rawPath == origin.rawPath
+        EPAY -> false
+    }
 
     fun upgradeCallback(address: URI): String? {
         if (this != ACADEMIC || !address.hasOrigin("http", EAMS_HOST) ||

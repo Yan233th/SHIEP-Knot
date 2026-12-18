@@ -60,18 +60,25 @@ internal class CampusWebActivity : ComponentActivity() {
             finish()
             return
         }
+        val payment = site == CampusWebSite.EPAY
         if (WebView.getCurrentWebViewPackage() == null ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site.entry)))
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(this, R.string.shortcut_open_failed, Toast.LENGTH_SHORT).show()
+            if (payment) {
+                // A browser fallback could display a different account's payment code.
+                Toast.makeText(this, R.string.payment_webview_required, Toast.LENGTH_SHORT).show()
+            } else {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site.entry)))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.shortcut_open_failed, Toast.LENGTH_SHORT).show()
+                }
             }
             finish()
             return
         }
 
+        if (payment) setRecentsScreenshotEnabled(false)
         val web = WebView(this)
         page = web
         WebViewCompat.setProfile(web, profile)
@@ -85,6 +92,7 @@ internal class CampusWebActivity : ComponentActivity() {
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            if (payment) cacheMode = WebSettings.LOAD_NO_CACHE
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -202,7 +210,7 @@ internal class CampusWebActivity : ComponentActivity() {
         }
         setContentView(root)
         onBackPressedDispatcher.addCallback(this) {
-            if (web.canGoBack()) web.goBack() else finish()
+            if (!payment && web.canGoBack()) web.goBack() else finish()
         }
         val rules = ProxyConfig.Builder().apply {
             if (port == 0) addDirect() else addProxyRule("socks5://127.0.0.1:$port")
@@ -268,6 +276,7 @@ internal class CampusWebActivity : ComponentActivity() {
             val port = if (proxy.type() == Proxy.Type.DIRECT) 0 else
                 address?.takeIf { proxy.type() == Proxy.Type.SOCKS && it.address?.isLoopbackAddress == true }?.port ?: -1
             return Intent(context, CampusWebActivity::class.java)
+                .apply { if (site == CampusWebSite.EPAY) addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY) }
                 .putExtra(EXTRA_SITE, site.name)
                 .putExtra(EXTRA_PROXY_PORT, port)
                 .putExtra(EXTRA_PROFILE, profileFor(account))
