@@ -3,6 +3,9 @@
 Lightweight native Android client.
 Prefer correct, narrow scope over framework fashion.
 
+Apply the [user intent principle](docs/DESIGN.md#user-intent) throughout the app.
+For each side effect, identify which request it serves, why it is needed now, and when it should stop.
+
 ## Identity
 
 | Item | Value |

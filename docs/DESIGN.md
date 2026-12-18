@@ -1,9 +1,21 @@
 # SHIEP Knot — design language
 
-This document is the **source of truth** for UI structure and visual rules.
-Code that contradicts it should be treated as debt, not as a new style.
+This document is the **source of truth** for Knot’s behavior and UI conventions.
+Treat deviations as debt, not precedent.
 
-Implementation lives mainly under:
+## User intent
+
+**Do nothing until necessary. Do only what is necessary.**
+
+The user chooses the outcome. Knot handles the steps required to achieve it.
+
+- Keep observation passive. Show VPN status without creating the service. Show that a password is saved without decrypting it.
+- Read what is already available. Fetch missing data only when a requested action needs it. Refresh usable data only on request.
+- Let the task determine its lifetime. Switching tabs or rotating the screen must neither cancel a timetable sync nor start another one.
+
+---
+
+## UI implementation
 
 - `app/.../ui/theme/Theme.kt` — color schemes, dynamic color
 - `app/.../ui/theme/Type.kt` — type scale, log mono metrics, log panel colors
