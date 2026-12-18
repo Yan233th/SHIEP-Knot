@@ -9,7 +9,9 @@ The campus card shortcut opens the [ePay portal](https://epay.shiep.edu.cn/plat/
 The portal itself is visible to guests, so opening its home page directly would not trigger sign-in.
 The registered callback already contains a return URL for ePay's login transit page.
 Knot checks that URL as part of the service and preserves it when passing the ticket back to WebView.
-The user can open a payment code from the portal; the website displays and refreshes it without passing it to native code.
+WebView uses its default HTTP cache policy, so it can reuse static assets.
+The ePay page separately stores a batch of time-limited payment codes in the account’s `localStorage` and handles their rotation.
+Knot does not read these codes.
 Back closes the view, and the toolbar's Home action returns to the portal without starting sign-in again.
 
 IDS authenticates the user and returns a callback URL.
