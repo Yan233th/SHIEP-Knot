@@ -53,11 +53,6 @@ class TunnelService : VpnService() {
     external fun TProxyStopService()
     external fun TProxyGetStats(): LongArray
 
-    override fun onCreate() {
-        super.onCreate()
-        createNotificationChannel()
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> requestStop()
@@ -88,8 +83,14 @@ class TunnelService : VpnService() {
             return
         }
 
-        startForegroundNow(getString(R.string.notification_starting))
         log.appendLine(getString(R.string.log_session_begin, sessionId))
+        try {
+            createNotificationChannel()
+            startForegroundNow(getString(R.string.notification_starting))
+        } catch (_: RuntimeException) {
+            finishSession(getString(R.string.start_failed))
+            return
+        }
 
         session = scope.launch(Dispatchers.Main.immediate) {
             val failure = try {
@@ -99,6 +100,8 @@ class TunnelService : VpnService() {
                 null
             } catch (_: TimeoutException) {
                 getString(R.string.pipeline_timeout)
+            } catch (_: UnsatisfiedLinkError) {
+                getString(R.string.hev_load_failed)
             } catch (error: Exception) {
                 error.message ?: getString(R.string.start_failed)
             }
@@ -158,6 +161,9 @@ class TunnelService : VpnService() {
     }
 
     private suspend fun runTunnel(port: Int) {
+        // Resolve JNI only once Pipeline is ready, before taking over any device traffic.
+        System.loadLibrary("hev-socks5-tunnel")
+        currentCoroutineContext().ensureActive()
         SocksSplitProxy(port).use { split ->
             log.appendLine(getString(R.string.log_split_proxy_port, split.port))
             currentCoroutineContext().ensureActive()
@@ -301,10 +307,6 @@ class TunnelService : VpnService() {
         const val ACTION_STOP = "io.github.yan233th.shiepknot.vpn.STOP"
         private const val CHANNEL_ID = "tunnel"
         private const val NOTIFICATION_ID = 41
-
-        init {
-            System.loadLibrary("hev-socks5-tunnel")
-        }
 
         fun startIntent(context: Context): Intent {
             return Intent(context, TunnelService::class.java).setAction(ACTION_START)

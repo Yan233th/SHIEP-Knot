@@ -139,6 +139,7 @@
     <string name="start_failed">Start failed</string>
     <string name="configure_first">Save credentials in Settings first</string>
     <string name="tun_establish_failed">Could not establish the Android VPN interface</string>
+    <string name="hev_load_failed">Could not load the native tunnel library</string>
     <string name="pipeline_exited">Pipeline exited with code %1$d</string>
 
     <string name="error_server_required">VPN server is required</string>
