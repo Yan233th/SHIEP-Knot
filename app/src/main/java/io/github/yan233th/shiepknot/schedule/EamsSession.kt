@@ -14,9 +14,11 @@ import java.net.CookiePolicy
 import java.net.Proxy
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** A single, in-memory IDS/EAMS sign-in. Call from a worker thread. */
-internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
+internal class EamsSession(private val proxy: Proxy, private val context: CoroutineContext) {
     private val cookies = listOf(IDS_HOST, EAMS_HOST).associateWith {
         CookieManager(null, CookiePolicy.ACCEPT_ORIGINAL_SERVER)
     }
@@ -41,6 +43,7 @@ internal class EamsSession(private val proxy: Proxy = Proxy.NO_PROXY) {
     }
 
     private fun exchange(uri: URI, fields: Map<String, String>?): CampusReply {
+        context.ensureActive()
         val connection = uri.toURL().openConnection(proxy) as HttpsURLConnection
         try {
             connection.connectTimeout = 10000

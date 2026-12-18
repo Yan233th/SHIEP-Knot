@@ -48,6 +48,7 @@ import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import java.net.Proxy
+import java.time.LocalDate
 
 /** Shared by page content and bottom-bar chrome (one transition, one clock). */
 private const val DestinationAnimMs = 280
@@ -74,12 +75,14 @@ private val NavItems = listOf(
 )
 
 @Composable
-fun ShiepKnotApp(
+internal fun ShiepKnotApp(
     destination: MainDestination,
     snapshot: TunnelSnapshot,
     initialConfig: ConnectionConfig,
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
+    schedule: ScheduleViewModel,
+    onSync: (LocalDate) -> Unit,
     onSaveSettings: (String, String, String) -> ConnectionConfig?,
     campusProxy: () -> Proxy?,
 ) {
@@ -161,9 +164,15 @@ fun ShiepKnotApp(
                     campusProxy = campusProxy,
                     account = initialConfig.account.username,
                 )
-                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleDate, initialConfig.account, campusProxy) {
-                    scheduleDate = it
-                }
+                MainDestination.SCHEDULE -> SchedulePage(
+                    padding = innerPadding,
+                    selectedEpochDay = scheduleDate,
+                    username = initialConfig.account.username,
+                    schedule = schedule,
+                    canSync = campusProxy() != null,
+                    onSync = onSync,
+                    onDate = { scheduleDate = it },
+                )
                 MainDestination.LOGS -> LogsPage(
                     snapshot = snapshot,
                     contentPadding = innerPadding,

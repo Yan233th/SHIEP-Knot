@@ -107,6 +107,8 @@ class TunnelService : VpnService() {
         super.onDestroy()
     }
 
+    fun campusProxy(): Proxy? = snapshot.campusProxy.takeUnless { StartRequestHolder.hasPending() }
+
     fun addListener(listener: TunnelListener): TunnelSnapshot {
         listeners.add(listener)
         return snapshot

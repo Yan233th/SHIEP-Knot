@@ -45,6 +45,7 @@ The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
 Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
 The sync action reads the displayed term from the academic system.
+Sync continues across tab changes and rotation. Changing the school account cancels the previous import.
 The date and week heading opens the date picker for jumping to another term.
 
 Do not bury logs only on Home.

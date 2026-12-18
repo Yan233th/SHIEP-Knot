@@ -39,7 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,24 +63,16 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
-import io.github.yan233th.shiepknot.campus.CampusSignInException
-import io.github.yan233th.shiepknot.model.CampusAccount
-import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
-import io.github.yan233th.shiepknot.schedule.EamsServerException
-import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
-import io.github.yan233th.shiepknot.schedule.syncSchedule
 import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.TeachingTerm
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.io.IOException
-import java.net.Proxy
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val dateAndWeekday = DateTimeFormatter.ofPattern("M/d/yy EEE", Locale.ENGLISH)
@@ -93,8 +84,10 @@ private const val gutterFraction = 0.08f
 internal fun SchedulePage(
     padding: PaddingValues,
     selectedEpochDay: Long?,
-    account: CampusAccount,
-    campusProxy: () -> Proxy?,
+    username: String,
+    schedule: ScheduleViewModel,
+    canSync: Boolean,
+    onSync: (LocalDate) -> Unit,
     onDate: (Long?) -> Unit,
 ) {
     val today = rememberToday()
@@ -105,65 +98,19 @@ internal fun SchedulePage(
     val colors = MaterialTheme.colorScheme
     val secondaryInk = colors.onSurfaceVariant.copy(alpha = 0.75f)
     val context = LocalContext.current
-    val repository = remember(context) { RoomRepository(context.filesDir) }
-    val store = remember(context) { PersonalScheduleStore(context.filesDir) }
-    val scope = rememberCoroutineScope()
-    var events by remember(account.username) { mutableStateOf(emptyList<ScheduleEvent>()) }
-    var syncing by remember { mutableStateOf(false) }
-    var calendarRevision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(store, account.username) {
+    val repository = schedule.rooms
+    val revision = schedule.revision
+    var events by remember(username) { mutableStateOf(emptyList<ScheduleEvent>()) }
+    LaunchedEffect(username, revision) {
         try {
-            events = withContext(Dispatchers.IO) { store.load(account.username) }
+            events = withContext(Dispatchers.IO) { schedule.store.load(username) }
         } catch (_: IOException) {
             Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_SHORT).show()
         }
     }
-    fun sync() {
-        if (syncing || campusProxy() == null) return
-        if (account.username.isBlank() || account.password.isBlank()) {
-            Toast.makeText(context, R.string.schedule_account_needed, Toast.LENGTH_SHORT).show()
-            return
-        }
-        syncing = true
-        scope.launch {
-            try {
-                val term = repository.teachingTerm(start, retryMissing = true)
-                if (term == null) {
-                    Toast.makeText(context, R.string.schedule_term_needed, Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-                calendarRevision++
-                val proxy = campusProxy() ?: return@launch
-                val result = withContext(Dispatchers.IO) { syncSchedule(account, proxy, term, store) }
-                if (result.courseError == null || result.examError == null) {
-                    events = try {
-                        withContext(Dispatchers.IO) { store.load(account.username) }
-                    } catch (_: IOException) {
-                        Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_LONG).show()
-                        return@launch
-                    }
-                }
-                val message = if (result.courseError == null && result.examError == null) {
-                    context.getString(R.string.schedule_synced)
-                } else {
-                    context.getString(R.string.schedule_sync_parts,
-                        context.syncStatus(result.courseError), context.syncStatus(result.examError))
-                }
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            } catch (_: CampusSignInException) {
-                Toast.makeText(context, R.string.schedule_sign_in_failed, Toast.LENGTH_LONG).show()
-            } catch (e: EamsServerException) {
-                Toast.makeText(context, context.getString(R.string.schedule_server_error, e.status), Toast.LENGTH_LONG).show()
-            } catch (_: IOException) {
-                Toast.makeText(context, R.string.schedule_sync_error, Toast.LENGTH_LONG).show()
-            } finally {
-                syncing = false
-            }
-        }
-    }
-    val currentTerm = rememberTeachingTerm(repository, thisMonday, calendarRevision)
+    val currentTerm = rememberTeachingTerm(repository, thisMonday, revision)
     val currentWeek = currentTerm?.weekInView(thisMonday)
-    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start, calendarRevision)
+    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start, revision)
     val pageWeek = pageTerm?.weekInView(start)
     val weekEvents = remember(start, events) {
         val next = start.plusWeeks(1)
@@ -192,8 +139,8 @@ internal fun SchedulePage(
                 Text(stringResource(R.string.schedule_week_summary, pageWeek?.toString() ?: "?", weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
-            IconButton(onClick = ::sync, enabled = !syncing && campusProxy() != null) {
-                if (syncing) {
+            IconButton(onClick = { onSync(start) }, enabled = !schedule.syncing && canSync) {
+                if (schedule.syncing) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
                     Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))
@@ -244,14 +191,6 @@ internal fun SchedulePage(
         ScheduleDatePicker(selectedDate, ::select) { pickingWeek = false }
     }
     if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents, events, pageTerm) { selectedEvents = emptyList() }
-}
-
-private fun Context.syncStatus(error: IOException?): String = when (error) {
-    null -> getString(R.string.schedule_status_updated)
-    is EamsServerException -> getString(R.string.schedule_status_http, error.status)
-    is CampusSignInException -> getString(R.string.schedule_status_sign_in)
-    is ScheduleSaveException -> getString(R.string.schedule_status_save_failed)
-    else -> getString(R.string.schedule_status_unavailable)
 }
 
 @Composable

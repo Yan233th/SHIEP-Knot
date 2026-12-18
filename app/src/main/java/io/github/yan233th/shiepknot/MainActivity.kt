@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,12 +29,14 @@ import io.github.yan233th.shiepknot.runtime.StartRequestHolder
 import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.ui.MainDestination
+import io.github.yan233th.shiepknot.ui.ScheduleViewModel
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
 
 class MainActivity : ComponentActivity() {
     private lateinit var settings: AppSettings
+    private val schedule by viewModels<ScheduleViewModel>()
 
     private var destination by mutableStateOf(MainDestination.HOME)
     private var snapshot by mutableStateOf(
@@ -111,6 +114,10 @@ class MainActivity : ComponentActivity() {
                     initialConfig = savedConfig,
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = ::handleVpnToggle,
+                    schedule = schedule,
+                    onSync = { monday ->
+                        tunnelService?.let { schedule.sync(savedConfig.account, monday, it::campusProxy) }
+                    },
                     onSaveSettings = ::saveSettings,
                     campusProxy = { campusProxy.takeUnless { StartRequestHolder.hasPending() } },
                 )
@@ -222,6 +229,7 @@ class MainActivity : ComponentActivity() {
         val config = validation.getOrThrow()
         return try {
             settings.save(config)
+            if (savedConfig.account != config.account) schedule.cancelSync()
             savedConfig = config
             Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             config
