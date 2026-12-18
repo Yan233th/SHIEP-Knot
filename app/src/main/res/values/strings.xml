@@ -21,15 +21,15 @@
     <string name="schedule_status_save_failed">could not save</string>
     <string name="schedule_status_unavailable">could not sync</string>
     <string name="schedule_next">Next week</string>
-    <string name="schedule_current_week">Current Week</string>
-    <string name="schedule_current_week_range">Current Week is %1$s–%2$s</string>
+    <string name="schedule_current_week">This week</string>
+    <string name="schedule_current_week_range">Now: %1$s–%2$s</string>
     <string name="schedule_week_summary">%1$s · %2$s</string>
     <string name="schedule_week">Week %1$s</string>
     <string name="schedule_winter_break">Winter Break</string>
     <string name="schedule_summer_break">Summer Break</string>
     <string name="schedule_between_terms">Between Terms</string>
     <string name="schedule_current_break">Now: %1$s</string>
-    <string name="schedule_current_week_number">Current Week is %1$d</string>
+    <string name="schedule_current_week_number">Now: Week %1$d</string>
     <string name="schedule_find_room">%1$s, Period %2$d. Find a classroom</string>
     <string name="schedule_course">Course</string>
     <string name="schedule_exam">Exam</string>
@@ -59,8 +59,8 @@
     <string name="room_any_period">Any period</string>
     <string name="room_period">Period %1$d</string>
     <string name="room_through">Through %1$d</string>
-    <string name="room_free">Rooms with unscheduled periods</string>
-    <string name="room_unlisted">Rooms missing from the term timetable</string>
+    <string name="room_free">Free periods</string>
+    <string name="room_unlisted">No timetable data</string>
     <string name="room_no_matches">No rooms match.</string>
     <string name="room_open_periods">%1$s · Periods %2$s</string>
     <string name="nav_logs">Logs</string>
@@ -70,22 +70,18 @@
     <string name="logs_title">Logs</string>
     <string name="settings_title">Settings</string>
 
-    <string name="connection_status">Connection</string>
+    <string name="connection_status">Campus VPN</string>
     <string name="status_stopped">Stopped</string>
     <string name="status_starting">Starting</string>
     <string name="status_running">Running</string>
     <string name="status_stopping">Stopping</string>
     <string name="status_failed">Failed</string>
 
-    <string name="status_detail_stopped">Tunnel is not running</string>
-    <string name="status_detail_starting">Waiting for Pipeline</string>
-    <string name="status_detail_running">Local VPN is ready</string>
-    <string name="status_detail_stopping">Stopping</string>
-
     <string name="action_start">Start</string>
     <string name="action_stop">Stop</string>
 
     <string name="shortcuts_in_knot">Open in Knot</string>
+    <string name="shortcuts_ids_sign_in">IDS auto sign-in</string>
     <string name="shortcuts_external">Open externally</string>
     <string name="shortcut_e_shiep">E上电</string>
     <string name="shortcut_ehall">一站式办事大厅</string>
@@ -100,13 +96,12 @@
     <string name="web_refresh">Refresh</string>
 
     <string name="logs_empty_title">No logs yet</string>
-    <string name="logs_empty_body">Session output appears here. It stays in a bounded in-memory buffer and is not written to disk.</string>
     <string name="logs_raw_caption">Session output</string>
-    <string name="logs_info_title">Log environment</string>
+    <string name="logs_info_title">Environment</string>
     <string name="back_to_bottom">Jump to bottom</string>
 
     <string name="settings_credentials_title">School account</string>
-    <string name="settings_credentials_body">Used for campus sign-in, schedule sync and VPN. The password is encrypted with Android Keystore.</string>
+    <string name="settings_credentials_body">For campus services, schedule sync, and VPN access.</string>
     <string name="server">VPN server (optional)</string>
     <string name="username">Username</string>
     <string name="password">Password</string>

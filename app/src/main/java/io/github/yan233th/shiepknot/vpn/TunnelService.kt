@@ -68,7 +68,7 @@ class TunnelService : VpnService() {
     }
 
     override fun onDestroy() {
-        if (session != null) publish(TunnelPhase.STOPPING, getString(R.string.status_detail_stopping))
+        if (session != null) publish(TunnelPhase.STOPPING)
         scope.cancel()
         super.onDestroy()
     }
@@ -78,7 +78,7 @@ class TunnelService : VpnService() {
         val config = tunnelState.consumeStart()
         sessionId = tunnelState.snapshots.value.sessionId
         if (config == null) {
-            publish(TunnelPhase.FAILED, getString(R.string.start_request_expired))
+            publish(TunnelPhase.FAILED, failure = getString(R.string.start_request_expired))
             stopSelf()
             return
         }
@@ -106,7 +106,7 @@ class TunnelService : VpnService() {
                 error.message ?: getString(R.string.start_failed)
             }
             if (scope.isActive) finishSession(if (isActive) failure else null)
-            else publish(TunnelPhase.STOPPED, getString(R.string.status_detail_stopped))
+            else publish(TunnelPhase.STOPPED)
         }
     }
 
@@ -118,7 +118,7 @@ class TunnelService : VpnService() {
         }
         if (!job.isActive) return
         log.appendLine(getString(R.string.log_stop_requested))
-        publish(TunnelPhase.STOPPING, getString(R.string.status_detail_stopping))
+        publish(TunnelPhase.STOPPING)
         updateNotification(getString(R.string.notification_stopping))
         job.cancel()
     }
@@ -128,9 +128,9 @@ class TunnelService : VpnService() {
         if (failure != null) log.appendLine(failure)
         log.appendLine(getString(R.string.log_session_end, sessionId))
         if (failure == null) {
-            publish(TunnelPhase.STOPPED, getString(R.string.status_detail_stopped))
+            publish(TunnelPhase.STOPPED)
         } else {
-            publish(TunnelPhase.FAILED, failure)
+            publish(TunnelPhase.FAILED, failure = failure)
             Toast.makeText(applicationContext, failure, Toast.LENGTH_LONG).show()
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -187,7 +187,7 @@ class TunnelService : VpnService() {
             withContext(Dispatchers.Main.immediate) {
                 ensureActive()
                 val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", pipelinePort))
-                publish(TunnelPhase.RUNNING, getString(R.string.status_detail_running), proxy)
+                publish(TunnelPhase.RUNNING, proxy = proxy)
                 updateNotification(getString(R.string.notification_running))
             }
             awaitCancellation()
@@ -246,8 +246,8 @@ class TunnelService : VpnService() {
         }
     }
 
-    private fun publish(phase: TunnelPhase, detail: String, proxy: Proxy? = null) {
-        tunnelState.publish(TunnelSnapshot(phase, detail, sessionId, proxy))
+    private fun publish(phase: TunnelPhase, proxy: Proxy? = null, failure: String? = null) {
+        tunnelState.publish(TunnelSnapshot(phase, sessionId, proxy, failure))
     }
 
     private fun createNotificationChannel() {

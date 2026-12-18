@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
         val config = pendingStart ?: requireConfigOrGuide() ?: return
         pendingStart = null
         try {
-            tunnelState.submit(config, getString(R.string.status_detail_starting)) {
+            tunnelState.submit(config) {
                 checkNotNull(startForegroundService(TunnelService.startIntent(this)))
             }
         } catch (_: IllegalStateException) {

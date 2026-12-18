@@ -4,9 +4,9 @@ import java.net.Proxy
 
 data class TunnelSnapshot(
     val phase: TunnelPhase,
-    val detail: String,
     val sessionId: Long,
     private val pipelineProxy: Proxy? = null,
+    val failure: String? = null,
 ) {
     /** Null pauses new campus requests. NO_PROXY explicitly allows direct access. */
     val campusProxy: Proxy?

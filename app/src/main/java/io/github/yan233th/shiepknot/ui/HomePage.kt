@@ -135,13 +135,15 @@ private fun ConnectionCard(
                     )
                 }
             }
-            Text(
-                text = snapshot.detail.ifEmpty { stringResource(R.string.status_detail_stopped) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-            )
+            snapshot.failure?.let { reason ->
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             // Start and Stop never show together — both solid filled actions.
             Button(
                 onClick = onVpnToggle,
@@ -225,6 +227,7 @@ private fun ShortcutsSection(canOpen: Boolean, campusProxy: () -> Proxy?) {
     val open: (CampusShortcut) -> Unit = { it.open(context, campusProxy()) }
     ShortcutGroup(
         title = stringResource(R.string.shortcuts_in_knot),
+        label = stringResource(R.string.shortcuts_ids_sign_in),
         shortcuts = CampusShortcut.inKnot,
         enabled = canOpen,
         onOpen = open,
@@ -240,17 +243,27 @@ private fun ShortcutsSection(canOpen: Boolean, campusProxy: () -> Proxy?) {
 private fun ShortcutGroup(
     title: String,
     shortcuts: List<CampusShortcut>,
+    label: String? = null,
     enabled: Boolean = true,
     onOpen: (CampusShortcut) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            if (label != null) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            }
+        }
         FramedPanel(modifier = Modifier.fillMaxWidth()) {
             Column {
                 shortcuts.forEachIndexed { index, shortcut ->

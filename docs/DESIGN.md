@@ -47,7 +47,9 @@ Four peer destinations (bottom navigation):
 | **Logs** | Session output (in-memory rolling buffer) |
 | **Settings** | School account, optional VPN server and app settings |
 
+The **Campus VPN** card shows the phase once. Only a failure adds a line explaining why.
 Home groups the campus card, academic portal and electricity service under **Open in Knot**.
+The shared **IDS auto sign-in** label describes a capability of all three shortcuts, not the current sign-in state.
 The **Campus network** label on the academic and electricity rows describes the service requirement, not the current connection.
 **Open externally** lists E上电 and eHall with an external-link icon on each row.
 
@@ -156,7 +158,7 @@ Do not use a custom font file unless there is a concrete product need.
   Prefer loading a system mono **file** (`/system/fonts/DroidSansMono.ttf`, …) via [SystemMono] when the platform `monospace` / `Typeface.MONOSPACE` alias is broken (some OEMs map it to proportional metrics while still shipping DroidSansMono).
   Fall back to the alias only if no usable file is found.
   ANSI bold = color brighten, not weight.
-- Logs **Log environment** panel shows concise version, device, network, DNS, and typeface information, sampled once when the panel is first composed (not on each log line).
+- The **Environment** panel in Logs shows concise version, device, network, DNS, and typeface information, sampled once when the panel is first composed (not on each log line).
   It is static and omits session state and low-value diagnostic detail.
 - **Jump to bottom** keeps that copy.
   It is an opaque terminal chip (fill + hairline), not a transparent text button sitting on the log stream.

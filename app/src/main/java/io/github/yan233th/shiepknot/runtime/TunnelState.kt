@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.flow
 internal val tunnelState = TunnelState()
 
 internal class TunnelState {
-    private val current = MutableStateFlow(TunnelSnapshot(TunnelPhase.STOPPED, "", 0))
+    private val current = MutableStateFlow(TunnelSnapshot(TunnelPhase.STOPPED, 0))
     val snapshots = current.asStateFlow()
     val log by lazy { RollingLog() }
     val logs = flow { emitAll(log.snapshots) }
@@ -20,11 +20,11 @@ internal class TunnelState {
 
     // Block new campus requests before Android delivers the start intent.
     @MainThread
-    fun submit(config: ConnectionConfig, detail: String, start: () -> Unit) {
+    fun submit(config: ConnectionConfig, start: () -> Unit) {
         val previous = current.value
         if (previous.phase != TunnelPhase.STOPPED && previous.phase != TunnelPhase.FAILED) return
         pending = config
-        current.value = TunnelSnapshot(TunnelPhase.STARTING, detail, previous.sessionId + 1)
+        current.value = TunnelSnapshot(TunnelPhase.STARTING, previous.sessionId + 1)
         try {
             start()
         } catch (error: RuntimeException) {

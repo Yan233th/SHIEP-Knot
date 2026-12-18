@@ -12,13 +12,13 @@ class TunnelSnapshotTest {
     @Test
     fun onlyAnInactiveVpnAllowsDirectCampusAccess() {
         for (phase in TunnelPhase.entries) {
-            val snapshot = TunnelSnapshot(phase, "", 1, proxy)
+            val snapshot = TunnelSnapshot(phase, 1, proxy)
             when (phase) {
                 TunnelPhase.STOPPED, TunnelPhase.FAILED -> assertSame(Proxy.NO_PROXY, snapshot.campusProxy)
                 TunnelPhase.STARTING, TunnelPhase.STOPPING -> assertNull(snapshot.campusProxy)
                 TunnelPhase.RUNNING -> assertSame(proxy, snapshot.campusProxy)
             }
         }
-        assertNull(TunnelSnapshot(TunnelPhase.RUNNING, "", 1).campusProxy)
+        assertNull(TunnelSnapshot(TunnelPhase.RUNNING, 1).campusProxy)
     }
 }
