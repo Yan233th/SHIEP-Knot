@@ -63,9 +63,10 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.schedule.CampusWeek
 import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
-import io.github.yan233th.shiepknot.schedule.TeachingTerm
+import io.github.yan233th.shiepknot.schedule.SchoolBreak
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.io.IOException
@@ -107,10 +108,9 @@ internal fun SchedulePage(
         }
     }
     val calendarRevision by repository.calendarRevision.collectAsState()
-    val currentTerm = rememberTeachingTerm(repository, thisMonday, calendarRevision)
-    val currentWeek = currentTerm?.weekInView(thisMonday)
-    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start, calendarRevision)
-    val pageWeek = pageTerm?.weekInView(start)
+    val current = rememberCampusWeek(repository, today, calendarRevision)
+    val currentWeek = current.term?.week(today)
+    val page = if (selectedDate == today) current else rememberCampusWeek(repository, selectedDate, calendarRevision)
     val weekEvents = remember(start, events) {
         val next = start.plusWeeks(1)
         events.filter { it.date >= start && it.date < next }
@@ -127,13 +127,17 @@ internal fun SchedulePage(
             Column(Modifier.weight(1f).clickable(role = Role.Button,
                 onClickLabel = stringResource(R.string.schedule_choose_week)) { pickingWeek = true }) {
                 Text(selectedDate.format(dateAndWeekday), style = type.titleMedium)
+                val period = page.schoolBreak?.let { breakLabel(it) }
+                    ?: stringResource(R.string.schedule_week, page.term?.week(selectedDate)?.toString() ?: "?")
                 val weekSummary = when {
                     start == thisMonday -> stringResource(R.string.schedule_current_week)
                     currentWeek != null -> stringResource(R.string.schedule_current_week_number, currentWeek)
+                    current.schoolBreak != null && current.schoolBreak != page.schoolBreak ->
+                        stringResource(R.string.schedule_current_break, breakLabel(current.schoolBreak))
                     else -> stringResource(R.string.schedule_current_week_range,
                         thisMonday.format(numericDate), thisMonday.plusDays(6).format(numericDate))
                 }
-                Text(stringResource(R.string.schedule_week_summary, pageWeek?.toString() ?: "?", weekSummary), style = type.bodySmall,
+                Text(stringResource(R.string.schedule_week_summary, period, weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
             IconButton(onClick = { onSync(start) }, enabled = !schedule.syncing && canSync) {
@@ -186,16 +190,23 @@ internal fun SchedulePage(
     if (pickingWeek) {
         ScheduleDatePicker(selectedDate, ::select) { pickingWeek = false }
     }
-    if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents, events, pageTerm) { selectedEvents = emptyList() }
+    if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents, events, page.term) { selectedEvents = emptyList() }
 }
 
 @Composable
-private fun rememberTeachingTerm(repository: RoomRepository, date: LocalDate, revision: Int): TeachingTerm? {
-    var term by remember(repository, date) { mutableStateOf<TeachingTerm?>(null) }
+private fun breakLabel(period: SchoolBreak): String = stringResource(when (period) {
+    SchoolBreak.WINTER -> R.string.schedule_winter_break
+    SchoolBreak.SUMMER -> R.string.schedule_summer_break
+    SchoolBreak.BETWEEN_TERMS -> R.string.schedule_between_terms
+})
+
+@Composable
+private fun rememberCampusWeek(repository: RoomRepository, date: LocalDate, revision: Int): CampusWeek {
+    var week by remember(repository, date) { mutableStateOf(CampusWeek(null, null)) }
     LaunchedEffect(repository, date, revision) {
-        term = repository.cachedTerm(date)
+        week = repository.cachedWeek(date)
     }
-    return term
+    return week
 }
 
 @Composable

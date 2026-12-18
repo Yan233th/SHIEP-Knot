@@ -34,8 +34,12 @@ internal class RoomRepository(filesDir: File, private val fetch: (String) -> Byt
     val calendarRevision = calendarChanges.asStateFlow()
 
     // Display never needs the remote index, even when the local calendar is missing.
-    suspend fun cachedTerm(monday: LocalDate): TeachingTerm? = withContext(Dispatchers.IO) {
-        localCalendar(directory, monday).find { it.weekInView(monday) != null }
+    suspend fun cachedWeek(date: LocalDate): CampusWeek = withContext(Dispatchers.IO) {
+        candidateYears(date).asSequence().mapNotNull { year ->
+            cached(File(directory, "calendar/$year.json")) { doc ->
+                AcademicCalendar(parseCalendar(doc, year), parseBreaks(doc))
+            }
+        }.weekAt(date)
     }
 
     suspend fun ensureTerm(monday: LocalDate): TeachingTerm? = withContext(Dispatchers.IO) {
@@ -229,6 +233,25 @@ private fun validatedYear(value: String): String {
 
 private fun JSONObject.termId() = TermId(validatedYear(text("academicYear")), intIn("termNumber", 1..2))
 private fun JSONObject.roomId() = RoomId(text("campus"), text("name"))
+
+private fun parseBreaks(doc: JSONObject): Map<SchoolBreak, ClosedRange<LocalDate>> = buildMap {
+    val events = doc.optJSONArray("events") ?: return@buildMap
+    for (i in 0 until events.length()) {
+        val event = events.optJSONObject(i) ?: continue
+        val kind = when (event.optString("title")) {
+            "寒假" -> SchoolBreak.WINTER
+            "暑假" -> SchoolBreak.SUMMER
+            else -> continue
+        }
+        try {
+            val start = LocalDate.parse(event.optString("startDate"))
+            val end = LocalDate.parse(event.optString("endDate"))
+            if (start <= end) put(kind, start..end)
+        } catch (_: DateTimeException) {
+            // An optional event must not invalidate the teaching calendar.
+        }
+    }
+}
 
 private fun parseCalendar(doc: JSONObject, year: String): List<TeachingTerm> {
     require(doc.text("academicYear") == year)

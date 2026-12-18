@@ -52,6 +52,10 @@ The **Campus network** label on the academic and electricity rows describes the 
 **Open externally** lists E上电 and eHall with an external-link icon on each row.
 
 Schedule opens the current week with the account's saved courses and exams.
+The heading follows the selected date, even when a break starts or ends midweek.
+Name winter and summer breaks only for dates explicitly marked in the saved calendar.
+Use **Between Terms** for other dates bracketed by two known terms and **Week ?** when coverage is unknown.
+These labels never hide or reschedule courses or exams.
 Course cards use the same hue for the same course name across weeks.
 The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
