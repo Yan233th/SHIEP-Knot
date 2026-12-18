@@ -5,7 +5,7 @@ import java.net.URI
 internal enum class CampusWebSite(val entry: String, val home: String = entry) {
     ACADEMIC(ACADEMIC_SIGN_IN_URL, home = academicHome.toString()),
     ENERGY(ENERGY_URL),
-    EPAY(EPAY_URL),
+    EPAY(EPAY_CAS_LOGIN, home = EPAY_HOME),
     ;
 
     private val origin = URI(entry)
@@ -19,10 +19,6 @@ internal enum class CampusWebSite(val entry: String, val home: String = entry) {
         this == ACADEMIC && mainFrame && method == "GET" && address == academicHome
 
     fun isIdsLogin(address: URI): Boolean = campusIdsService(address, this) != null
-
-    // The ePay SPA can finish loading /plat/pay before it asks the browser to sign in.
-    fun endsInitialSignIn(address: URI): Boolean = isServicePage(address) &&
-        !(this == EPAY && (address == origin || address == epayLoginChoice))
 
     fun callbackQuery(address: URI): String? {
         if (!isServicePage(address)) return null

@@ -8,8 +8,8 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
@@ -45,10 +45,10 @@ object CampusShortcuts {
     const val EHALL_URL = "https://ehall.shiep.edu.cn/"
     const val CAMPUS_HOST_URL = ENERGY_URL
 
-    val paymentCode = CampusShortcut(
-        titleRes = R.string.shortcut_payment_code,
+    val epay = CampusShortcut(
+        titleRes = R.string.shortcut_epay,
         hintRes = R.string.shortcut_hint_web,
-        icon = Icons.Outlined.QrCode,
+        icon = Icons.Outlined.CreditCard,
         target = ShortcutTarget.URL,
         url = CampusWebSite.EPAY.entry,
     )

@@ -18,15 +18,15 @@ Do not reintroduce `ec-android` or `io.github.yan233.ecandroid` names.
 
 Navigation: Home / Schedule / Logs / Settings.
 
-- Home: VPN control + real campus shortcuts (E上电 app; ehall / jw / energy web).
+- Home: VPN control + real campus shortcuts (E上电 app; ePay / ehall / jw / energy web).
 - Schedule: week view.
 - Logs: full-bleed session/Pipeline output.
 - Settings: credentials (password in Keystore).
 
 UI rules: [docs/DESIGN.md](docs/DESIGN.md).
 English chrome copy.
-The academic, electricity and payment shortcuts use the system WebView with an account-specific profile.
-Reuse the shared IDS flow for ePay and leave payment codes to the official page.
+The academic, electricity and campus card shortcuts use the system WebView with an account-specific profile.
+Open the ePay portal via shared IDS sign-in and leave payment codes to the official page.
 Other web links open in the system browser.
 
 ## Data plane

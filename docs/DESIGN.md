@@ -30,7 +30,7 @@ Four peer destinations (bottom navigation):
 
 | Tab | Role |
 |-----|------|
-| **Home** | Tunnel start/stop, status, payment code action and shortcut grid |
+| **Home** | Tunnel start/stop, status, campus card action and shortcut grid |
 | **Schedule** | Weekly timetable with weekdays across and class periods down. Tap an event for its time and location. Tap an empty cell to find classrooms with no scheduled class that day and period. |
 | **Logs** | Session output (in-memory rolling buffer) |
 | **Settings** | Credentials and essentials |

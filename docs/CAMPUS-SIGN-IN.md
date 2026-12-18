@@ -5,13 +5,12 @@ Both use the university's identity service (IDS).
 The electricity shortcut also uses IDS, but opens a different service.
 The eHall shortcut opens in the system browser, which handles sign-in and onward navigation.
 
-The payment shortcut opens the [official ePay page](https://epay.shiep.edu.cn/plat/pay) in the account's WebView profile.
-If ePay redirects to its H5 login chooser, Knot waits for WebView to commit that page before selecting the official IDS link once.
-Starting earlier leaves the payment page's scripts running, so a second redirect can cancel the pending sign-in.
+The campus card shortcut opens the [ePay portal](https://epay.shiep.edu.cn/plat/) through its official CAS sign-in link.
+The portal itself is visible to guests, so opening its home page directly would not trigger sign-in.
 The registered callback already contains a return URL for ePay's login transit page.
 Knot checks that URL as part of the service and preserves it when passing the ticket back to WebView.
-The page displays and refreshes the code without passing it to native code.
-Back closes the payment view, and the toolbar's Home action reopens the payment page if sign-in lands on the portal.
+The user can open a payment code from the portal; the website displays and refreshes it without passing it to native code.
+Back closes the view, and the toolbar's Home action returns to the portal without starting sign-in again.
 
 IDS authenticates the user and returns a callback URL.
 Following that URL establishes a session with the destination service.
@@ -43,7 +42,6 @@ WebView keeps the resulting service cookies in the account's profile.
 
 Knot attempts automatic sign-in at most once per opening.
 If IDS requires user interaction, WebView shows the official sign-in page.
-Loading the initial ePay page shell is not proof of sign-in: its scripts may still redirect to the login chooser.
 Once the service takes over, the user can sign out without Knot signing them straight back in.
 
 When the user taps Sign out in EAMS, WebView follows both the EAMS and IDS logout requests.

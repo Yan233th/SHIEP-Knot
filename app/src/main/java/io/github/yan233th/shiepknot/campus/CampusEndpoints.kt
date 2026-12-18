@@ -15,9 +15,8 @@ internal const val ACADEMIC_SIGN_IN_URL = "https://$ACADEMIC_SIGN_IN"
 internal const val ACADEMIC_CAS_SERVICE = "http://$ACADEMIC_SIGN_IN"
 
 private const val EPAY = "https://epay.shiep.edu.cn"
-internal const val EPAY_URL = "$EPAY/plat/pay"
-internal val epayLoginChoice = URI("$EPAY/plat/login?synAccessSource=h5&loginFrom=h5&type=login")
-private const val EPAY_TRANSIT = "$EPAY/plat/?name=loginTransit"
+internal const val EPAY_HOME = "$EPAY/plat/"
+private const val EPAY_TRANSIT = "$EPAY_HOME?name=loginTransit"
 internal const val EPAY_CAS_LOGIN = "$EPAY/berserker-auth/cas/login/wisedu?targetUrl=$EPAY_TRANSIT"
 // The registered ePay service already has a query. IDS appends the ticket to it.
 internal val epayCasService = URI("$EPAY/berserker-auth/cas/callback/wisedu?redirectUrl=" +

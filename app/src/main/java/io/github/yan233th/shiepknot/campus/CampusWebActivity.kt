@@ -60,13 +60,13 @@ internal class CampusWebActivity : ComponentActivity() {
             finish()
             return
         }
-        val payment = site == CampusWebSite.EPAY
+        val epay = site == CampusWebSite.EPAY
         if (WebView.getCurrentWebViewPackage() == null ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            if (payment) {
-                // A browser fallback could display a different account's payment code.
-                Toast.makeText(this, R.string.payment_webview_required, Toast.LENGTH_SHORT).show()
+            if (epay) {
+                // A browser fallback could open a different account's campus card.
+                Toast.makeText(this, R.string.epay_webview_required, Toast.LENGTH_SHORT).show()
             } else {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site.entry)))
@@ -78,7 +78,7 @@ internal class CampusWebActivity : ComponentActivity() {
             return
         }
 
-        if (payment) setRecentsScreenshotEnabled(false)
+        if (epay) setRecentsScreenshotEnabled(false)
         val web = WebView(this)
         page = web
         WebViewCompat.setProfile(web, profile)
@@ -92,7 +92,7 @@ internal class CampusWebActivity : ComponentActivity() {
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            if (payment) cacheMode = WebSettings.LOAD_NO_CACHE
+            if (epay) cacheMode = WebSettings.LOAD_NO_CACHE
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -135,7 +135,6 @@ internal class CampusWebActivity : ComponentActivity() {
         }
         web.webViewClient = object : WebViewClient() {
             private var pageFailed = false
-            private var paymentLoginSelected = false
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val address = request.url.address()
@@ -188,15 +187,6 @@ internal class CampusWebActivity : ComponentActivity() {
                 toolbar.title = "${address.scheme}://${address.host}"
             }
 
-            override fun onPageCommitVisible(view: WebView, url: String) {
-                // The previous /plat/pay document can redirect again and cancel IDS until the chooser commits.
-                if (!payment || !allowInitialSignIn || paymentLoginSelected) return
-                if (pageFailed || isFinishing || isDestroyed || view.url != url) return
-                if (Uri.parse(url).address() != epayLoginChoice) return
-                paymentLoginSelected = true
-                view.loadUrl(EPAY_CAS_LOGIN)
-            }
-
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) pageFailed = true
             }
@@ -214,12 +204,12 @@ internal class CampusWebActivity : ComponentActivity() {
                 if (pageFailed || view.url != url || isFinishing || isDestroyed) return
                 val address = Uri.parse(url).address() ?: return
                 // The service now owns subsequent navigation, including sign-out.
-                if (site.endsInitialSignIn(address)) allowInitialSignIn = false
+                if (site.isServicePage(address)) allowInitialSignIn = false
             }
         }
         setContentView(root)
         onBackPressedDispatcher.addCallback(this) {
-            if (!payment && web.canGoBack()) web.goBack() else finish()
+            if (!epay && web.canGoBack()) web.goBack() else finish()
         }
         val rules = ProxyConfig.Builder().apply {
             if (port == 0) addDirect() else addProxyRule("socks5://127.0.0.1:$port")

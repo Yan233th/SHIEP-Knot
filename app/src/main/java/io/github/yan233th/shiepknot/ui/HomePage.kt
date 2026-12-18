@@ -219,7 +219,7 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 @Composable
 private fun ShortcutsSection(campusProxy: () -> Proxy?, account: String) {
     val context = LocalContext.current
-    val payment = CampusShortcuts.paymentCode
+    val epay = CampusShortcuts.epay
     fun open(shortcut: CampusShortcut) = CampusShortcuts.open(context, shortcut, campusProxy(), account)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -231,13 +231,13 @@ private fun ShortcutsSection(campusProxy: () -> Proxy?, account: String) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(
-                onClick = { open(payment) },
+                onClick = { open(epay) },
                 enabled = campusProxy() != null,
                 shape = ShiepControlShape,
             ) {
-                Icon(payment.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(epay.icon, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(payment.titleRes))
+                Text(stringResource(epay.titleRes))
             }
         }
         Text(

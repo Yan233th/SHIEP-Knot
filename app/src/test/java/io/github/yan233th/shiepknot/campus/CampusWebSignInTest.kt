@@ -69,10 +69,8 @@ class CampusWebSignInTest {
         assertFalse(CampusWebSite.ENERGY.isIdsLogin(URI("$login?service=$ENERGY_URL")))
     }
 
-    @Test fun paymentUsesOnlyTheOfficialHttpsSiteAndIds() {
+    @Test fun epayUsesOnlyTheOfficialHttpsSiteAndIds() {
         val site = CampusWebSite.EPAY
-        assertEquals("https://epay.shiep.edu.cn/plat/pay", site.entry)
-        assertEquals(site.entry, site.home)
         assertTrue(site.allows(URI(site.entry)))
         assertTrue(site.allows(URI("https://epay.shiep.edu.cn/plat/loginTransit")))
         assertTrue(site.allows(URI("https://ids.shiep.edu.cn/authserver/login")))
@@ -85,14 +83,15 @@ class CampusWebSignInTest {
         assertFalse(CampusWebSite.ENERGY.allows(URI(site.entry)))
     }
 
-    @Test fun paymentSignInRemainsOpenThroughThePageShellAndLoginChoice() {
+    @Test fun epayStartsAtSingleSignOnAndHomeReturnsToThePortal() {
         val site = CampusWebSite.EPAY
-        assertFalse(site.endsInitialSignIn(URI(site.entry)))
-        assertFalse(site.endsInitialSignIn(epayLoginChoice))
-        assertTrue(site.allows(URI(EPAY_CAS_LOGIN)))
-        assertTrue(site.endsInitialSignIn(URI("https://epay.shiep.edu.cn/plat/?name=loginTransit")))
-        assertTrue(site.endsInitialSignIn(URI("https://epay.shiep.edu.cn/plat/shouyeUser")))
-        assertTrue(CampusWebSite.ACADEMIC.endsInitialSignIn(academicHome))
-        assertTrue(CampusWebSite.ENERGY.endsInitialSignIn(URI(ENERGY_URL)))
+        assertEquals(
+            "https://epay.shiep.edu.cn/berserker-auth/cas/login/wisedu" +
+                "?targetUrl=https://epay.shiep.edu.cn/plat/?name=loginTransit",
+            site.entry,
+        )
+        assertEquals("https://epay.shiep.edu.cn/plat/", site.home)
+        assertFalse(site.isIdsLogin(URI(site.entry)))
+        assertTrue(site.isServicePage(URI("https://epay.shiep.edu.cn/plat/pay")))
     }
 }

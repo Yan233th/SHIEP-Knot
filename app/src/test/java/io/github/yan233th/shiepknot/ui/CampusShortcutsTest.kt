@@ -8,11 +8,11 @@ import org.junit.Test
 
 class CampusShortcutsTest {
     @Test
-    fun paymentOpensTheOfficialPageOutsideTheShortcutGrid() {
-        val payment = CampusShortcuts.paymentCode
-        assertEquals(ShortcutTarget.URL, payment.target)
-        assertEquals(CampusWebSite.EPAY, payment.site)
-        assertTrue(CampusShortcuts.grid.none { it.site == payment.site })
+    fun epayOpensTheCampusCardPortalOutsideTheShortcutGrid() {
+        val epay = CampusShortcuts.epay
+        assertEquals(ShortcutTarget.URL, epay.target)
+        assertEquals(CampusWebSite.EPAY, epay.site)
+        assertTrue(CampusShortcuts.grid.none { it.site == epay.site })
     }
 
     @Test
