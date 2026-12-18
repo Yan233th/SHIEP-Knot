@@ -153,16 +153,9 @@ internal class CampusWebActivity : ComponentActivity() {
                     view.loadUrl(address.toASCIIString())
                     return true
                 }
-                if (allowInitialSignIn && request.isForMainFrame && request.method == "GET") {
-                    if (payment && !paymentLoginSelected && address == epayLoginChoice) {
-                        paymentLoginSelected = true
-                        view.loadUrl(EPAY_CAS_LOGIN)
-                        return true
-                    }
-                    if (site.isIdsLogin(address)) {
-                        signInBeforeNavigation(view, site, address, cookies, proxy)
-                        return true
-                    }
+                if (allowInitialSignIn && request.isForMainFrame && request.method == "GET" && site.isIdsLogin(address)) {
+                    signInBeforeNavigation(view, site, address, cookies, proxy)
+                    return true
                 }
                 val upgraded = site.upgradeCallback(address)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
@@ -193,6 +186,15 @@ internal class CampusWebActivity : ComponentActivity() {
                     view.setInitialScale(if (address == academicHome) (scale * 100).roundToInt() else 0)
                 }
                 toolbar.title = "${address.scheme}://${address.host}"
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                // The previous /plat/pay document can redirect again and cancel IDS until the chooser commits.
+                if (!payment || !allowInitialSignIn || paymentLoginSelected) return
+                if (pageFailed || isFinishing || isDestroyed || view.url != url) return
+                if (Uri.parse(url).address() != epayLoginChoice) return
+                paymentLoginSelected = true
+                view.loadUrl(EPAY_CAS_LOGIN)
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

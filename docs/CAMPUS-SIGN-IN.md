@@ -6,7 +6,8 @@ The electricity shortcut also uses IDS, but opens a different service.
 The eHall shortcut opens in the system browser, which handles sign-in and onward navigation.
 
 The payment shortcut opens the [official ePay page](https://epay.shiep.edu.cn/plat/pay) in the account's WebView profile.
-If ePay redirects to its H5 login chooser, Knot selects the official IDS sign-in link once.
+If ePay redirects to its H5 login chooser, Knot waits for WebView to commit that page before selecting the official IDS link once.
+Starting earlier leaves the payment page's scripts running, so a second redirect can cancel the pending sign-in.
 The registered callback already contains a return URL for ePay's login transit page.
 Knot checks that URL as part of the service and preserves it when passing the ticket back to WebView.
 The page displays and refreshes the code without passing it to native code.
