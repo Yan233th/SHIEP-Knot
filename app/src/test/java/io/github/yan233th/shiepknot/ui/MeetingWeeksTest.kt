@@ -13,7 +13,7 @@ import org.junit.Test
 class MeetingWeeksTest {
     private val monday = LocalDate.of(2024, 9, 2)
     private val term = TeachingTerm(TermId("2024-2025", 1), monday.minusDays(2), monday, monday.plusWeeks(8).minusDays(1))
-    private val course = ScheduleEvent(ScheduleKind.Course, "Course (1234567.01)", monday,
+    private val course = ScheduleEvent(term.id, ScheduleKind.Course, "Course (1234567.01)", monday,
         LocalTime.of(8, 20), LocalTime.of(9, 55), "Room A", "Instructor A")
     private fun week(n: Int) = course.copy(date = monday.plusWeeks(n.toLong() - 1))
 
@@ -23,7 +23,7 @@ class MeetingWeeksTest {
             changed.copy(title = "Course (1234567.02)"), changed.copy(location = "Room B"),
             changed.copy(instructor = "Instructor B"), changed.copy(date = changed.date.plusDays(1)),
             changed.copy(start = changed.start.plusMinutes(5)), changed.copy(end = changed.end.plusMinutes(5)),
-            changed.copy(kind = ScheduleKind.Exam), week(9))
+            changed.copy(kind = ScheduleKind.Exam), week(9), week(5).copy(term = TermId("2023-2024", 2)))
         assertEquals("1–3, 6, 8", meetingWeeks(course, events, term))
     }
 

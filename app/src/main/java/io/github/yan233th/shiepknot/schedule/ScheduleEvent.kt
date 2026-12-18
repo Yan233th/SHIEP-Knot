@@ -7,6 +7,8 @@ internal enum class ScheduleKind { Course, Exam }
 
 /** One occurrence, in campus local time. The interval includes its start and excludes its end. */
 internal data class ScheduleEvent(
+    /** The term queried in EAMS, even for a make-up exam held in a later term. */
+    val term: TermId,
     val kind: ScheduleKind,
     val title: String,
     val date: LocalDate,

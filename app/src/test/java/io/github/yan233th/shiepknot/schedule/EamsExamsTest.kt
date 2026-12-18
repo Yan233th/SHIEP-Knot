@@ -8,6 +8,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class EamsExamsTest {
+    private val term = TermId("2025-2026", 1)
+
     private fun row(vararg cells: String): String =
         cells.joinToString("", "<tr>", "</tr>") { "<td>$it</td>" }
 
@@ -20,19 +22,19 @@ class EamsExamsTest {
         val undated = """<tr><td>00000</td><td>Sample B</td><td>期末考试</td><td colspan="5">请咨询任课教师时间地点</td></tr>"""
         val arranged = row("00001", "Example A &amp; B", "期末考试", "<font>2026-03-09</font>",
             "08:30~10:30", "See instructor", "正常", "")
-        val exam = parseEamsExams(result(undated, arranged)).single()
-        assertEquals(ScheduleEvent(ScheduleKind.Exam, "Example A & B", LocalDate.of(2026, 3, 9),
+        val exam = parseEamsExams(term, result(undated, arranged)).single()
+        assertEquals(ScheduleEvent(term, ScheduleKind.Exam, "Example A & B", LocalDate.of(2026, 3, 9),
             LocalTime.of(8, 30), LocalTime.of(10, 30), "See instructor"), exam)
     }
 
     @Test fun onlyTheRecognizedEmptyExamTableCanReplaceAnExistingTerm() {
-        assertEquals(emptyList<ScheduleEvent>(), parseEamsExams(result()))
-        assertThrows(IOException::class.java) { parseEamsExams("<form>Login</form>") }
+        assertEquals(emptyList<ScheduleEvent>(), parseEamsExams(term, result()))
+        assertThrows(IOException::class.java) { parseEamsExams(term, "<form>Login</form>") }
         assertThrows(IOException::class.java) {
-            parseEamsExams(result(row("00000", "Example", "期末考试", "2026-03-10", "TBA", "A", "", "")))
+            parseEamsExams(term, result(row("00000", "Example", "期末考试", "2026-03-10", "TBA", "A", "", "")))
         }
         assertThrows(IOException::class.java) {
-            parseEamsExams(result("<tr><td>Unexpected partial row"))
+            parseEamsExams(term, result("<tr><td>Unexpected partial row"))
         }
     }
 }

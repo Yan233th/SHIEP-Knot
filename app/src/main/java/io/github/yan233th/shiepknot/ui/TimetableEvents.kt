@@ -193,12 +193,11 @@ private fun EventRecord(event: ScheduleEvent, allEvents: List<ScheduleEvent>, te
     val type = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     val title = timetableTitle(event.title)
-    val week = term?.week(event.date)
+    val week = term?.takeIf { it.id == event.term }?.week(event.date)
     val kind = stringResource(if (event.kind == ScheduleKind.Exam) R.string.schedule_exam else R.string.schedule_course)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, Modifier.semantics { heading() }, style = type.titleLarge, color = colors.onSurface)
-        val subtitle = if (term != null && week != null)
-            stringResource(R.string.detail_term, kind, term.id.year, term.id.number) else kind
+        val subtitle = stringResource(R.string.detail_term, kind, event.term.year, event.term.number)
         Text(subtitle, style = type.labelMedium, color = colors.onSurfaceVariant)
     }
     val date = event.date.format(detailDate)

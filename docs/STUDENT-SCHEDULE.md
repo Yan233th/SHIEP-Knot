@@ -40,6 +40,7 @@ For an empty term, the page renders the same grid with zero activities.
 Open `教学管理系统 → 我的考试`.
 SHIEP publishes personal exam times and locations there.
 Makeup and deferred exams are published for a particular academic term and can appear after the term ends.
+Knot places each exam on its actual date but shows its original term in the details, even across semesters.
 The venue can be an instruction to contact the department or instructor.
 Preserve that text as a note when there is no room.
 Published dates can change.

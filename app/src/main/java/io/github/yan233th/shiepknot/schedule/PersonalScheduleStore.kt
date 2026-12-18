@@ -25,12 +25,12 @@ internal class PersonalScheduleStore(filesDir: File) {
         return Files.newDirectoryStream(directory, "*.events").use { paths ->
             buildList {
                 for (path in paths) {
-                    val kind = when (path.fileName.toString().substringAfterLast('_')) {
-                        "Course.events" -> ScheduleKind.Course
-                        "Exam.events" -> ScheduleKind.Exam
-                        else -> throw IOException("Unknown timetable file")
-                    }
-                    addAll(read(path, kind))
+                    // Both on-disk formats already identify the source term in the file name.
+                    val match = snapshotName.matchEntire(path.fileName.toString())
+                        ?: throw IOException("Unknown timetable file")
+                    val (year, number, kind) = match.destructured
+                    if (!validYear(year)) throw IOException("Invalid timetable year")
+                    addAll(read(path, TermId(year, number.toInt()), ScheduleKind.valueOf(kind)))
                 }
             }
         }.sortedWith(compareBy({ it.date }, { it.start }, { it.end }, { it.kind }, { it.title }, { it.location }))
@@ -38,7 +38,7 @@ internal class PersonalScheduleStore(filesDir: File) {
 
     fun replace(account: String, term: TermId, kind: ScheduleKind, events: List<ScheduleEvent>) {
         require(account.isNotBlank())
-        require(term.year.matches(academicYear) && term.year.takeLast(4).toInt() == term.year.take(4).toInt() + 1)
+        require(validYear(term.year))
         require(term.number in 1..2 && events.size <= maxEvents)
         val directory = Files.createDirectories(directory(account))
         val destination = directory.resolve("${term.year}_${term.number}_${kind.name}.events")
@@ -48,7 +48,7 @@ internal class PersonalScheduleStore(filesDir: File) {
                 output.writeInt(version2)
                 output.writeInt(events.size)
                 for (event in events) {
-                    require(event.kind == kind && event.title.length <= maxText &&
+                    require(event.term == term && event.kind == kind && event.title.length <= maxText &&
                         event.location.length <= maxText && event.instructor.length <= maxText)
                     output.writeLong(event.date.toEpochDay())
                     output.writeLong(event.start.toNanoOfDay())
@@ -69,7 +69,7 @@ internal class PersonalScheduleStore(filesDir: File) {
         return root.resolve(Base64.getUrlEncoder().withoutPadding().encodeToString(digest))
     }
 
-    private fun read(path: Path, kind: ScheduleKind): List<ScheduleEvent> = try {
+    private fun read(path: Path, term: TermId, kind: ScheduleKind): List<ScheduleEvent> = try {
         DataInputStream(Files.newInputStream(path).buffered()).use { input ->
             val header = input.readInt()
             val count = if (header == version2) input.readInt() else header
@@ -82,7 +82,7 @@ internal class PersonalScheduleStore(filesDir: File) {
                 val location = input.readUTF()
                 val instructor = if (header == version2) input.readUTF() else ""
                 require(title.length <= maxText && location.length <= maxText && instructor.length <= maxText)
-                ScheduleEvent(kind, title, date, start, end, location, instructor)
+                ScheduleEvent(term, kind, title, date, start, end, location, instructor)
             }.also { require(input.read() == -1) }
         }
     } catch (e: IllegalArgumentException) {
@@ -95,6 +95,8 @@ internal class PersonalScheduleStore(filesDir: File) {
         // The original format starts with a nonnegative event count.
         const val version2 = -2
         val academicYear = Regex("""\d{4}-\d{4}""")
+        val snapshotName = Regex("""($academicYear)_([12])_(Course|Exam)\.events""")
+        fun validYear(year: String) = academicYear.matches(year) && year.takeLast(4).toInt() == year.take(4).toInt() + 1
         const val maxEvents = 4096
         const val maxText = 512
     }

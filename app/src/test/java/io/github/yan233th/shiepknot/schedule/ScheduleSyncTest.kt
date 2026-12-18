@@ -14,7 +14,7 @@ import org.junit.rules.TemporaryFolder
 class ScheduleSyncTest {
     @get:Rule val files = TemporaryFolder()
     private val term = TermId("2026-2027", 1)
-    private val course = ScheduleEvent(ScheduleKind.Course, "Test course", LocalDate.of(2026, 10, 1),
+    private val course = ScheduleEvent(term, ScheduleKind.Course, "Test course", LocalDate.of(2026, 10, 1),
         LocalTime.of(8, 20), LocalTime.of(9, 5))
     private val exam = course.copy(kind = ScheduleKind.Exam, title = "Test exam")
 

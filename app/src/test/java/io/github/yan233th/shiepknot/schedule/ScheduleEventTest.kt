@@ -8,7 +8,7 @@ import org.junit.Test
 
 class ScheduleEventTest {
     private fun periods(start: String, end: String) = ScheduleEvent(
-        ScheduleKind.Exam, "Exam", LocalDate.of(2026, 12, 4), LocalTime.parse(start), LocalTime.parse(end),
+        TermId("2026-2027", 1), ScheduleKind.Exam, "Exam", LocalDate.of(2026, 12, 4), LocalTime.parse(start), LocalTime.parse(end),
     ).periods
 
     @Test fun periodProjectionUsesTheClockIntervalWithoutCountingTouchingSlots() {

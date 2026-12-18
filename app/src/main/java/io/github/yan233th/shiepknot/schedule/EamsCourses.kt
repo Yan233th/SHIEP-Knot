@@ -113,7 +113,7 @@ internal fun parseEamsCourses(html: String, term: TeachingTerm): List<ScheduleEv
                     if (weeks[bit] != '1' || week !in 1..lastWeek) continue
                     val date = term.monday.plusWeeks((week - 1).toLong()).plusDays(day.toLong())
                     if (date < term.start || date > term.end) continue
-                    events += ScheduleEvent(ScheduleKind.Course, title, date,
+                    events += ScheduleEvent(term.id, ScheduleKind.Course, title, date,
                         LocalTime.parse(bellSchedule[first].start), LocalTime.parse(bellSchedule[last].end),
                         location, instructor)
                 }

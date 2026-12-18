@@ -21,7 +21,7 @@ internal fun syncSchedule(
     return store.updateSchedule(account.username, term.id) { kind ->
         when (kind) {
             ScheduleKind.Course -> session.courses(term, ::semesterId)
-            ScheduleKind.Exam -> session.exams(::semesterId)
+            ScheduleKind.Exam -> session.exams(term.id, ::semesterId)
         }
     }
 }

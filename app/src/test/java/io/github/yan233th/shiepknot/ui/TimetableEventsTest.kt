@@ -2,6 +2,7 @@ package io.github.yan233th.shiepknot.ui
 
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.ScheduleKind
+import io.github.yan233th.shiepknot.schedule.TermId
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import java.time.LocalDate
 import java.time.LocalTime
@@ -17,7 +18,8 @@ class TimetableEventsTest {
 
     @Test fun overlapsShareOneTargetAndEveryOtherPeriodKeepsItsOwnTarget() {
         val date = LocalDate.of(2026, 11, 30)
-        fun event(name: String, first: Int, last: Int) = ScheduleEvent(ScheduleKind.Course, name, date,
+        fun event(name: String, first: Int, last: Int) = ScheduleEvent(
+            TermId("2026-2027", 1), ScheduleKind.Course, name, date,
             LocalTime.parse(bellSchedule[first - 1].start), LocalTime.parse(bellSchedule[last - 1].end))
         val course = event("A", 2, 3)
         val exam = event("B", 3, 4).copy(kind = ScheduleKind.Exam)

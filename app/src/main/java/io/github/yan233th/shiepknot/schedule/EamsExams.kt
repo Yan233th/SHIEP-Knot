@@ -7,11 +7,11 @@ import java.time.LocalTime
 
 private const val examResultPath = "/eams/stdExamTable!examTable.action"
 
-internal fun EamsSession.exams(semesterId: (String) -> String): List<ScheduleEvent> {
+internal fun EamsSession.exams(term: TermId, semesterId: (String) -> String): List<ScheduleEvent> {
     val form = get("/eams/stdExamTable.action")
     if ("semesterForm" !in form || "stdExamTable!examTable.action?semester.id=" !in form) examFormatChanged()
     val id = semesterId(form)
-    return parseEamsExams(get("$examResultPath?semester.id=$id"))
+    return parseEamsExams(term, get("$examResultPath?semester.id=$id"))
 }
 
 private fun examFormatChanged(): Nothing = throw IOException("Academic exam table format changed")
@@ -48,7 +48,7 @@ private fun cellText(html: String): String {
     return whitespace.replace(plain, " ").trim()
 }
 
-internal fun parseEamsExams(html: String): List<ScheduleEvent> {
+internal fun parseEamsExams(term: TermId, html: String): List<ScheduleEvent> {
     val content = table.findAll(html).singleOrNull()?.groupValues?.get(1) ?: examFormatChanged()
     val rows = row.findAll(content).map { match -> cell.findAll(match.groupValues[1]).toList() }.toList()
     if (rows.size != rowStart.findAll(content).count() ||
@@ -65,7 +65,7 @@ internal fun parseEamsExams(html: String): List<ScheduleEvent> {
             val start = LocalTime.parse(times.groupValues[1])
             val end = LocalTime.parse(times.groupValues[2])
             if (end <= start) examFormatChanged()
-            ScheduleEvent(ScheduleKind.Exam, values[1], date, start, end, values[5].ifBlank { values[7] })
+            ScheduleEvent(term, ScheduleKind.Exam, values[1], date, start, end, values[5].ifBlank { values[7] })
         } catch (_: DateTimeException) {
             examFormatChanged()
         }

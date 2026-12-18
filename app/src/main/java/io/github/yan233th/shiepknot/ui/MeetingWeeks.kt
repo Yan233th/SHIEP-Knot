@@ -5,11 +5,11 @@ import io.github.yan233th.shiepknot.schedule.ScheduleKind
 import io.github.yan233th.shiepknot.schedule.TeachingTerm
 
 internal fun meetingWeeks(event: ScheduleEvent, allEvents: List<ScheduleEvent>, term: TeachingTerm): String? {
-    if (event.kind != ScheduleKind.Course) return null
+    if (event.kind != ScheduleKind.Course || event.term != term.id) return null
     val selectedWeek = term.week(event.date) ?: return null
     val weeks = sortedSetOf(selectedWeek)
     for (other in allEvents) {
-        if (other.kind == event.kind && other.title == event.title &&
+        if (other.term == event.term && other.kind == event.kind && other.title == event.title &&
             other.date.dayOfWeek == event.date.dayOfWeek && other.start == event.start && other.end == event.end &&
             other.location == event.location && other.instructor == event.instructor) {
             term.week(other.date)?.let(weeks::add)

@@ -14,13 +14,13 @@ class PersonalScheduleStoreTest {
     @get:Rule val files = TemporaryFolder()
     private val autumn = TermId("2026-2027", 1)
     private val spring = TermId("2026-2027", 2)
-    private val course = ScheduleEvent(ScheduleKind.Course, "Test\n课", LocalDate.of(2026, 10, 1),
+    private val course = ScheduleEvent(autumn, ScheduleKind.Course, "Test\n课", LocalDate.of(2026, 10, 1),
         LocalTime.of(8, 20), LocalTime.of(9, 5), "Room A", "Instructor A, Instructor B")
     private val exam = course.copy(kind = ScheduleKind.Exam, date = course.date.plusMonths(2), instructor = "")
 
     @Test fun replacingOneTermAndKindPreservesTheOtherSnapshotsAndAccounts() {
         val store = PersonalScheduleStore(files.root)
-        val nextCourse = course.copy(date = course.date.plusMonths(6))
+        val nextCourse = course.copy(term = spring, date = course.date.plusMonths(6))
         store.replace("first", autumn, ScheduleKind.Course, listOf(course))
         store.replace("first", autumn, ScheduleKind.Course, listOf(course))
         store.replace("first", autumn, ScheduleKind.Exam, listOf(exam))
@@ -33,6 +33,18 @@ class PersonalScheduleStoreTest {
         assertEquals(listOf(exam, nextCourse), store.load("first"))
         assertEquals(listOf(course), store.load("../second"))
         assertEquals(emptyList<ScheduleEvent>(), store.load("other"))
+    }
+
+    @Test fun aDeferredExamKeepsItsSourceTermWhenItFallsInSpring() {
+        val store = PersonalScheduleStore(files.root)
+        val deferred = exam.copy(date = LocalDate.of(2027, 3, 15))
+        store.replace("first", autumn, ScheduleKind.Exam, listOf(deferred))
+        store.replace("first", spring, ScheduleKind.Exam, emptyList())
+        assertEquals(deferred, store.load("first").single())
+        assertThrows(IllegalArgumentException::class.java) {
+            store.replace("first", spring, ScheduleKind.Exam, listOf(deferred))
+        }
+        assertEquals(deferred, store.load("first").single())
     }
 
     @Test fun anIncompleteReplacementLeavesThePreviousSnapshotReadable() {
