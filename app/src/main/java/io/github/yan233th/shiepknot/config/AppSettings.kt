@@ -2,6 +2,7 @@ package io.github.yan233th.shiepknot.config
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 
 class AppSettings internal constructor(
@@ -22,24 +23,19 @@ class AppSettings internal constructor(
         val identity = if (KEY_SERVER in record) record else legacySettings.all
         return ConnectionConfig(
             server = identity[KEY_SERVER] as? String ?: "",
-            username = identity[KEY_USERNAME] as? String ?: "",
-            password = passwordStore.load(record),
+            account = CampusAccount(
+                username = identity[KEY_USERNAME] as? String ?: "",
+                password = passwordStore.load(record),
+            ),
         )
     }
 
     fun save(config: ConnectionConfig) {
         val editor = credentials.edit()
             .putString(KEY_SERVER, config.server)
-            .putString(KEY_USERNAME, config.username)
-        passwordStore.writeTo(editor, config.password)
+            .putString(KEY_USERNAME, config.account.username)
+        passwordStore.writeTo(editor, config.account.password)
         editor.apply()
-    }
-
-    fun hasCompleteConfig(): Boolean {
-        val config = load()
-        return config.server.isNotEmpty() &&
-            config.username.isNotEmpty() &&
-            config.password.isNotEmpty()
     }
 
     private companion object {

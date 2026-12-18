@@ -1,6 +1,7 @@
 package io.github.yan233th.shiepknot.config
 
 import android.content.SharedPreferences
+import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -18,12 +19,12 @@ class AppSettingsTest {
         key
     }
     private val settings = AppSettings(credentials, legacy, passwords)
-    private val old = ConnectionConfig("old.example", "old-user", "old value")
-    private val new = ConnectionConfig("new.example", "new-user", "new value")
+    private val old = ConnectionConfig("old.example", CampusAccount("old-user", "old value"))
+    private val new = ConnectionConfig("new.example", CampusAccount("new-user", "new value"))
 
     private fun seedLegacyPassword() {
         val editor = credentials.edit()
-        passwords.writeTo(editor, old.password)
+        passwords.writeTo(editor, old.account.password)
         editor.apply()
     }
 
@@ -38,6 +39,13 @@ class AppSettingsTest {
     }
 
     @Test
+    fun emptyServerDoesNotRestoreTheLegacyIdentity() {
+        val accountOnly = new.copy(server = "")
+        settings.save(accountOnly)
+        assertEquals(accountOnly, settings.load())
+    }
+
+    @Test
     fun failedEncryptionPreservesBothLegacyAndUpgradedRecords() {
         seedLegacyPassword()
         for (prior in listOf(old, new)) {
@@ -45,7 +53,7 @@ class AppSettingsTest {
             val before = credentials.all
             keyAvailable = false
             assertThrows(KeyStoreException::class.java) {
-                settings.save(ConnectionConfig("third.example", "third-user", "third value"))
+                settings.save(ConnectionConfig("third.example", CampusAccount("third-user", "third value")))
             }
             assertEquals(before, credentials.all)
             keyAvailable = true
@@ -57,7 +65,7 @@ class AppSettingsTest {
     fun transientKeyFailureLeavesPasswordAvailableForRetry() {
         seedLegacyPassword()
         keyAvailable = false
-        assertEquals(old.copy(password = ""), settings.load())
+        assertEquals(old.copy(account = old.account.copy(password = "")), settings.load())
         keyAvailable = true
         assertEquals(old, settings.load())
     }

@@ -51,14 +51,16 @@ fun SettingsPage(
     onSave: (String, String, String) -> ConnectionConfig?,
 ) {
     var server by rememberSaveable { mutableStateOf(initialConfig.server) }
-    var username by rememberSaveable { mutableStateOf(initialConfig.username) }
-    var password by remember { mutableStateOf(initialConfig.password) }
+    var username by rememberSaveable { mutableStateOf(initialConfig.account.username) }
+    var password by remember {
+        mutableStateOf(if (username.trim() == initialConfig.account.username) initialConfig.account.password else "")
+    }
     var passwordVisible by remember { mutableStateOf(false) }
     var stored by remember { mutableStateOf(initialConfig) }
     val dirty =
         server != stored.server ||
-            username != stored.username ||
-            password != stored.password
+            username != stored.account.username ||
+            password != stored.account.password
 
     Column(
         modifier = Modifier
@@ -89,17 +91,14 @@ fun SettingsPage(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OutlinedTextField(
-                        value = server,
-                        onValueChange = { server = it },
-                        label = { Text(stringResource(R.string.server)) },
-                        singleLine = true,
-                        shape = ShiepControlShape,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
                         value = username,
-                        onValueChange = { username = it },
+                        onValueChange = {
+                            if (it.trim() != stored.account.username && password == stored.account.password) {
+                                password = ""
+                                passwordVisible = false
+                            }
+                            username = it
+                        },
                         label = { Text(stringResource(R.string.username)) },
                         singleLine = true,
                         shape = ShiepControlShape,
@@ -139,13 +138,24 @@ fun SettingsPage(
                     )
                 }
             }
+            FramedPanel(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = server,
+                    onValueChange = { server = it },
+                    label = { Text(stringResource(R.string.server)) },
+                    singleLine = true,
+                    shape = ShiepControlShape,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                )
+            }
 
             Button(
                 onClick = {
                     onSave(server, username, password)?.let { saved ->
                         server = saved.server
-                        username = saved.username
-                        password = saved.password
+                        username = saved.account.username
+                        password = saved.account.password
                         stored = saved
                     }
                 },

@@ -11,6 +11,11 @@ Connect to the campus VPN, open campus services, and view your weekly timetable.
 | ABI | `arm64-v8a` only |
 | License | AGPL-3.0-only |
 
+## School account
+
+Save your school username and password in Settings for campus sign-in and timetable sync.
+The VPN server is only required to start the tunnel.
+
 ## Schedule
 
 Choose a week and tap Sync to import your courses and exams for that semester from the university's academic system.

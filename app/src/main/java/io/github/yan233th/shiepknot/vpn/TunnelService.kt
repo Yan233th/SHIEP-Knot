@@ -128,7 +128,6 @@ class TunnelService : VpnService() {
         startForegroundNow(getString(R.string.notification_starting))
         sessionId++
         log.appendLine(getString(R.string.log_session_begin, sessionId))
-        log.appendLine(getString(R.string.log_config_loaded, config.server, config.username))
         publish(TunnelPhase.STARTING, getString(R.string.status_detail_starting))
 
         session = scope.launch(Dispatchers.Main.immediate) {

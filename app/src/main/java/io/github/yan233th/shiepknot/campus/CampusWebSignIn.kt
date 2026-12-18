@@ -1,7 +1,7 @@
 package io.github.yan233th.shiepknot.campus
 
 import android.webkit.CookieManager
-import io.github.yan233th.shiepknot.model.ConnectionConfig
+import io.github.yan233th.shiepknot.model.CampusAccount
 import java.net.Proxy
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
@@ -10,10 +10,10 @@ import kotlinx.coroutines.ensureActive
 
 /** Continue the current WebView profile's IDS transaction. Call on an IO dispatcher. */
 internal suspend fun signInCampusWeb(
-    page: URI, site: CampusWebSite, config: ConnectionConfig, cookies: CookieManager, proxy: Proxy,
+    page: URI, site: CampusWebSite, account: CampusAccount, cookies: CookieManager, proxy: Proxy,
 ): URI? {
     val context = currentCoroutineContext()
-    return signInWithIds(page, config.username, config.password, site) { url, fields ->
+    return signInWithIds(page, account.username, account.password, site) { url, fields ->
         context.ensureActive()
         val connection = url.toURL().openConnection(proxy) as HttpsURLConnection
         try {

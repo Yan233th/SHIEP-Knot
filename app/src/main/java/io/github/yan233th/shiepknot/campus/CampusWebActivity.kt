@@ -230,9 +230,9 @@ internal class CampusWebActivity : ComponentActivity() {
         signIn = lifecycleScope.launch {
             val callback = withContext(Dispatchers.IO) {
                 try {
-                    val config = AppSettings(this@CampusWebActivity).load()
-                    if (CampusWebProfiles.nameFor(config.username) != intent.getStringExtra(EXTRA_PROFILE)) null
-                    else signInCampusWeb(login, site, config, cookies, proxy)
+                    val account = AppSettings(this@CampusWebActivity).load().account
+                    if (CampusWebProfiles.nameFor(account.username) != intent.getStringExtra(EXTRA_PROFILE)) null
+                    else signInCampusWeb(login, site, account, cookies, proxy)
                 } catch (_: java.io.IOException) { null }
                 catch (_: IllegalArgumentException) { null }
             }

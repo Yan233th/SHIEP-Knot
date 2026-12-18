@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import io.github.yan233th.shiepknot.config.AppSettings
+import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.model.ConnectionValidator
 import io.github.yan233th.shiepknot.runtime.StartRequestHolder
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
             sessionId = 0L,
         ),
     )
-    private var savedConfig by mutableStateOf(ConnectionConfig("", "", ""))
+    private var savedConfig by mutableStateOf(ConnectionConfig("", CampusAccount("", "")))
     private var pendingStart: ConnectionConfig? = null
 
     private var tunnelService: TunnelService? = null
@@ -199,12 +200,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requireConfigOrGuide(): ConnectionConfig? {
-        val loaded = settings.load()
-        val validation = ConnectionValidator.validate(
-            loaded.server,
-            loaded.username,
-            loaded.password,
-        )
+        val validation = ConnectionValidator.forVpn(settings.load())
         validation.onFailure { error ->
             Toast.makeText(
                 this,
@@ -218,7 +214,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveSettings(server: String, username: String, password: String): ConnectionConfig? {
-        val validation = ConnectionValidator.validate(server, username, password)
+        val validation = ConnectionValidator.forSettings(server, username, password)
         validation.onFailure { error ->
             Toast.makeText(this, error.message, Toast.LENGTH_SHORT).show()
             return null

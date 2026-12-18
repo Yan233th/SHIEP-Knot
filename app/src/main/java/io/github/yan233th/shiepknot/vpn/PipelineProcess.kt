@@ -31,14 +31,14 @@ object PipelineProcess {
         val command = listOf(
             binary.absolutePath,
             "--server", config.server,
-            "--username", config.username,
+            "--username", config.account.username,
             "--bind", "127.0.0.1:$socksPort",
         )
         val builder = ProcessBuilder(command)
             .redirectErrorStream(true)
             .directory(context.filesDir)
         val environment = builder.environment()
-        environment[ENV_PASSWORD] = config.password
+        environment[ENV_PASSWORD] = config.account.password
         // Pipeline uses anstream: force ANSI even when stdout/stderr is a pipe.
         environment["CLICOLOR_FORCE"] = "1"
         environment.remove("NO_COLOR")

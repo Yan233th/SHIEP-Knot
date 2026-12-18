@@ -159,9 +159,9 @@ fun ShiepKnotApp(
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
                     campusProxy = campusProxy,
-                    account = initialConfig.username,
+                    account = initialConfig.account.username,
                 )
-                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleDate, initialConfig, campusProxy) {
+                MainDestination.SCHEDULE -> SchedulePage(innerPadding, scheduleDate, initialConfig.account, campusProxy) {
                     scheduleDate = it
                 }
                 MainDestination.LOGS -> LogsPage(

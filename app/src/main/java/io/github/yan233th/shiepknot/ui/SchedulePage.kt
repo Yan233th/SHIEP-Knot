@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.CampusSignInException
-import io.github.yan233th.shiepknot.model.ConnectionConfig
+import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
 import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
@@ -93,7 +93,7 @@ private const val gutterFraction = 0.08f
 internal fun SchedulePage(
     padding: PaddingValues,
     selectedEpochDay: Long?,
-    config: ConnectionConfig,
+    account: CampusAccount,
     campusProxy: () -> Proxy?,
     onDate: (Long?) -> Unit,
 ) {
@@ -108,19 +108,19 @@ internal fun SchedulePage(
     val repository = remember(context) { RoomRepository(context.filesDir) }
     val store = remember(context) { PersonalScheduleStore(context.filesDir) }
     val scope = rememberCoroutineScope()
-    var events by remember(config.username) { mutableStateOf(emptyList<ScheduleEvent>()) }
+    var events by remember(account.username) { mutableStateOf(emptyList<ScheduleEvent>()) }
     var syncing by remember { mutableStateOf(false) }
     var calendarRevision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(store, config.username) {
+    LaunchedEffect(store, account.username) {
         try {
-            events = withContext(Dispatchers.IO) { store.load(config.username) }
+            events = withContext(Dispatchers.IO) { store.load(account.username) }
         } catch (_: IOException) {
             Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_SHORT).show()
         }
     }
     fun sync() {
         if (syncing || campusProxy() == null) return
-        if (config.username.isBlank() || config.password.isBlank()) {
+        if (account.username.isBlank() || account.password.isBlank()) {
             Toast.makeText(context, R.string.schedule_account_needed, Toast.LENGTH_SHORT).show()
             return
         }
@@ -134,10 +134,10 @@ internal fun SchedulePage(
                 }
                 calendarRevision++
                 val proxy = campusProxy() ?: return@launch
-                val result = withContext(Dispatchers.IO) { syncSchedule(config, proxy, term, store) }
+                val result = withContext(Dispatchers.IO) { syncSchedule(account, proxy, term, store) }
                 if (result.courseError == null || result.examError == null) {
                     events = try {
-                        withContext(Dispatchers.IO) { store.load(config.username) }
+                        withContext(Dispatchers.IO) { store.load(account.username) }
                     } catch (_: IOException) {
                         Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_LONG).show()
                         return@launch

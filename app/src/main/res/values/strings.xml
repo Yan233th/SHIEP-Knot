@@ -100,9 +100,9 @@
     <string name="logs_info_title">Log environment</string>
     <string name="back_to_bottom">Jump to bottom</string>
 
-    <string name="settings_credentials_title">Credentials</string>
-    <string name="settings_credentials_body">Used to start Pipeline. The password is encrypted with Android Keystore. Changes apply on the next start.</string>
-    <string name="server">VPN server</string>
+    <string name="settings_credentials_title">School account</string>
+    <string name="settings_credentials_body">Used for campus sign-in, schedule sync and VPN. The password is encrypted with Android Keystore.</string>
+    <string name="server">VPN server (optional)</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
     <string name="save">Save</string>
@@ -151,7 +151,6 @@
 
     <string name="log_session_begin">session %1$d begin</string>
     <string name="log_session_end">session %1$d end</string>
-    <string name="log_config_loaded">config server=%1$s user=%2$s</string>
     <string name="log_pipeline_port">pipeline socks port %1$d</string>
     <string name="log_pipeline_started">pipeline process started</string>
     <string name="log_pipeline_ready">pipeline listener ready</string>

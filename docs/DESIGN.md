@@ -33,7 +33,7 @@ Four peer destinations (bottom navigation):
 | **Home** | Tunnel start/stop, status and shortcuts grouped by where they open |
 | **Schedule** | Weekly timetable with weekdays across and class periods down. Tap an event for its time and location. Tap an empty cell to find classrooms with no scheduled class that day and period. |
 | **Logs** | Session output (in-memory rolling buffer) |
-| **Settings** | Credentials and essentials |
+| **Settings** | School account, optional VPN server and app settings |
 
 Home groups the campus card, academic portal and electricity service under **Open in Knot**.
 The **Campus network** label on the academic and electricity rows describes the service requirement, not the current connection.
