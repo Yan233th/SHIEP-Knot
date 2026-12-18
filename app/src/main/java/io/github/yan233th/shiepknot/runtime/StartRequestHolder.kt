@@ -1,34 +1,26 @@
 package io.github.yan233th.shiepknot.runtime
 
 import io.github.yan233th.shiepknot.model.ConnectionConfig
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * One-shot in-memory handoff of a start request.
  * Avoids putting the password into Intent extras.
  */
 object StartRequestHolder {
-    private val lock = Any()
-    private var pending: ConnectionConfig? = null
+    private val pending = AtomicReference<ConnectionConfig?>()
 
-    fun put(config: ConnectionConfig) {
-        synchronized(lock) {
-            pending = config
+    fun submit(config: ConnectionConfig, start: () -> Unit) {
+        if (!pending.compareAndSet(null, config)) return
+        try {
+            start()
+        } catch (error: RuntimeException) {
+            pending.compareAndSet(config, null)
+            throw error
         }
     }
 
-    fun hasPending(): Boolean = synchronized(lock) { pending != null }
+    fun hasPending(): Boolean = pending.get() != null
 
-    fun consume(): ConnectionConfig? {
-        synchronized(lock) {
-            val value = pending
-            pending = null
-            return value
-        }
-    }
-
-    fun clear() {
-        synchronized(lock) {
-            pending = null
-        }
-    }
+    fun consume(): ConnectionConfig? = pending.getAndSet(null)
 }

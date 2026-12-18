@@ -16,7 +16,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -51,8 +50,6 @@ class MainActivity : ComponentActivity() {
     private var pendingStart: ConnectionConfig? = null
 
     private var tunnelService by mutableStateOf<TunnelService?>(null)
-    private var bound by mutableStateOf(false)
-    private val campusProxy by derivedStateOf { if (bound) snapshot.campusProxy else null }
 
     private val tunnelListener = TunnelService.TunnelListener { next ->
         snapshot = next
@@ -63,14 +60,12 @@ class MainActivity : ComponentActivity() {
             val binder = service as? TunnelService.LocalBinder ?: return
             val tunnel = binder.getService()
             tunnelService = tunnel
-            bound = true
             snapshot = tunnel.addListener(tunnelListener)
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             tunnelService?.removeListener(tunnelListener)
             tunnelService = null
-            bound = false
         }
     }
 
@@ -87,7 +82,6 @@ class MainActivity : ComponentActivity() {
             launchTunnelService()
         } else {
             pendingStart = null
-            StartRequestHolder.clear()
             Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
         }
     }
@@ -120,7 +114,9 @@ class MainActivity : ComponentActivity() {
                         tunnelService?.let { schedule.sync(savedConfig.account, monday, it::campusProxy) }
                     },
                     onSaveSettings = ::saveSettings,
-                    campusProxy = { campusProxy.takeUnless { StartRequestHolder.hasPending() } },
+                    campusProxy = {
+                        snapshot.campusProxy.takeUnless { tunnelService == null || StartRequestHolder.hasPending() }
+                    },
                 )
             }
         }
@@ -136,12 +132,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        if (bound) {
-            tunnelService?.removeListener(tunnelListener)
-            unbindService(connection)
-            bound = false
-            tunnelService = null
-        }
+        // Pair with onStart even if onServiceConnected hasn't arrived yet.
+        tunnelService?.removeListener(tunnelListener)
+        tunnelService = null
+        unbindService(connection)
         super.onStop()
     }
 
@@ -166,6 +160,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleVpnToggle() {
+        if (tunnelService == null || pendingStart != null || StartRequestHolder.hasPending()) return
         val active = snapshot.phase == TunnelPhase.STARTING ||
             snapshot.phase == TunnelPhase.RUNNING ||
             snapshot.phase == TunnelPhase.STOPPING
@@ -203,8 +198,15 @@ class MainActivity : ComponentActivity() {
     private fun launchTunnelService() {
         val config = pendingStart ?: requireConfigOrGuide() ?: return
         pendingStart = null
-        StartRequestHolder.put(config)
-        startForegroundService(TunnelService.startIntent(this))
+        try {
+            StartRequestHolder.submit(config) {
+                checkNotNull(startForegroundService(TunnelService.startIntent(this)))
+            }
+        } catch (_: IllegalStateException) {
+            Toast.makeText(this, R.string.start_failed, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun requireConfigOrGuide(): ConnectionConfig? {
