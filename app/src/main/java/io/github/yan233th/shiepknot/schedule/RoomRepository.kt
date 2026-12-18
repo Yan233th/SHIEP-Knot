@@ -13,6 +13,8 @@ import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -23,20 +25,26 @@ import org.json.JSONObject
 private const val origin = "https://yan233th.github.io/SHIEP-Knot/data/"
 private const val maxBytes = 4 * 1024 * 1024
 
-internal class RoomRepository(filesDir: File) {
+internal class RoomRepository(filesDir: File, private val fetch: (String) -> ByteArray = ::download) {
     private val directory = File(filesDir, "room-data-v1")
     private val lock = Mutex()
     private val checkedFiles = mutableSetOf<File>()
     private var last: TermRooms? = null
+    private val calendarChanges = MutableStateFlow(0)
+    val calendarRevision = calendarChanges.asStateFlow()
 
-    suspend fun teachingTerm(monday: LocalDate, retryMissing: Boolean = false): TeachingTerm? = withContext(Dispatchers.IO) {
+    // Display never needs the remote index, even when the local calendar is missing.
+    suspend fun cachedTerm(monday: LocalDate): TeachingTerm? = withContext(Dispatchers.IO) {
+        localCalendar(directory, monday).find { it.weekInView(monday) != null }
+    }
+
+    suspend fun ensureTerm(monday: LocalDate): TeachingTerm? = withContext(Dispatchers.IO) {
         lock.withLock {
-            last?.term?.takeIf { it.weekInView(monday) != null }?.let { return@withLock it }
-            if (retryMissing) checkedFiles.remove(File(directory, "calendar/index.json"))
-            val read = Documents(directory, checkedFiles, refresh = false)
+            checkedFiles.remove(File(directory, "calendar/index.json"))
+            val read = Documents(directory, checkedFiles, fetch, refresh = false)
             val term = read.calendarFor(monday).find { it.weekInView(monday) != null }
             currentCoroutineContext().ensureActive()
-            read.save()
+            save(read)
             term
         }
     }
@@ -44,12 +52,12 @@ internal class RoomRepository(filesDir: File) {
     suspend fun load(date: LocalDate, refresh: Boolean = false): RoomDay = withContext(Dispatchers.IO) {
         lock.withLock {
             last?.takeIf { !refresh && it.term.week(date) != null }?.let { return@withLock it.day(date) }
-            val read = Documents(directory, checkedFiles, refresh)
+            val read = Documents(directory, checkedFiles, fetch, refresh)
             val terms = read.calendarFor(date)
             val term = terms.find { it.week(date) != null }
             val data = if (term != null && term.week(date) != 0) read.roomTerm(term) else null
             currentCoroutineContext().ensureActive()
-            read.save()
+            save(read)
             if (refresh || data != null) last = data
             when {
                 data != null -> data.day(date)
@@ -59,23 +67,45 @@ internal class RoomRepository(filesDir: File) {
             }
         }
     }
+
+    private fun save(read: Documents) {
+        if (read.save()) calendarChanges.value++
+    }
 }
 
-private class Documents(private val directory: File, private val checkedFiles: MutableSet<File>, private val refresh: Boolean) {
+private fun candidateYears(date: LocalDate): List<String> {
+    val years = listOf(date.year - 1, date.year).map { "$it-${it + 1}" }
+    return if (date.monthValue >= 9) years.reversed() else years
+}
+
+private fun localCalendar(directory: File, date: LocalDate): List<TeachingTerm> {
+    for (year in candidateYears(date)) {
+        val terms = cached(File(directory, "calendar/$year.json")) { parseCalendar(it, year) } ?: continue
+        if (date >= terms.first().start.weekStart() && date <= terms.last().end) return terms
+    }
+    return emptyList()
+}
+
+private class Documents(
+    private val directory: File,
+    private val checkedFiles: MutableSet<File>,
+    private val fetch: (String) -> ByteArray,
+    private val refresh: Boolean,
+) {
     private val pending = mutableMapOf<File, ByteArray>()
 
     fun calendarFor(date: LocalDate): List<TeachingTerm> {
-        val candidates = listOf(date.year - 1, date.year).map { "$it-${it + 1}" }
+        if (!refresh) localCalendar(directory, date).takeIf { it.isNotEmpty() }?.let { return it }
+        val candidates = candidateYears(date)
         val years = read("calendar/index.json", missing = { !it.containsAll(candidates) }) { obj ->
             obj.getJSONArray("academicYears").strings().onEach { validatedYear(it) }.toSet()
         }
-        val closestFirst = if (date.monthValue >= 9) candidates.reversed() else candidates
         val terms = mutableListOf<TeachingTerm>()
-        for (year in closestFirst) {
+        for (year in candidates) {
             if (year !in years) continue
             val pair = read("calendar/$year.json") { parseCalendar(it, year) }
             terms += pair
-            if (date >= pair.first().start && date <= pair.last().end) break
+            if (date >= pair.first().start.weekStart() && date <= pair.last().end) break
         }
         return terms
     }
@@ -113,31 +143,18 @@ private class Documents(private val directory: File, private val checkedFiles: M
 
     private fun <T : Any> read(path: String, missing: (T) -> Boolean = { false }, parse: (JSONObject) -> T): T {
         val file = File(directory, path)
-        fun decode(bytes: ByteArray): T = try {
-            val doc = JSONObject(String(bytes, Charsets.UTF_8))
-            require(doc.get("schemaVersion") == 1)
-            parse(doc)
-        } catch (e: JSONException) {
-            throw IOException("Invalid $path", e)
-        } catch (e: IllegalArgumentException) {
-            throw IOException("Invalid $path", e)
-        } catch (e: DateTimeException) {
-            throw IOException("Invalid $path", e)
-        }
-        val cached = if (!refresh && file.isFile && file.length() <= maxBytes) {
-            try { decode(file.readBytes()) } catch (_: IOException) { null }
-        } else null
+        val cached = if (refresh) null else cached(file, parse)
         if (cached != null && (file in checkedFiles || !missing(cached))) return cached
         return try {
-            val bytes = download(path)
-            decode(bytes).also { pending[file] = bytes }
+            val bytes = fetch(path)
+            decode(bytes, parse).also { pending[file] = bytes }
         } catch (e: IOException) {
             cached ?: throw e
         }
     }
 
     // Stage the validated downloads until all files required by this query have been read.
-    fun save() {
+    fun save(): Boolean {
         for ((file, bytes) in pending) {
             val parent = Files.createDirectories(file.toPath().parent)
             val temp = Files.createTempFile(parent, ".room-", ".tmp")
@@ -149,7 +166,25 @@ private class Documents(private val directory: File, private val checkedFiles: M
                 Files.deleteIfExists(temp)
             }
         }
+        return pending.keys.any { it.parentFile?.name == "calendar" && it.name != "index.json" }
     }
+}
+
+private fun <T> cached(file: File, parse: (JSONObject) -> T): T? {
+    if (!file.isFile || file.length() > maxBytes) return null
+    return try { decode(file.readBytes(), parse) } catch (_: IOException) { null }
+}
+
+private fun <T> decode(bytes: ByteArray, parse: (JSONObject) -> T): T = try {
+    val doc = JSONObject(String(bytes, Charsets.UTF_8))
+    require(doc.get("schemaVersion") == 1)
+    parse(doc)
+} catch (e: JSONException) {
+    throw IOException("Invalid campus data", e)
+} catch (e: IllegalArgumentException) {
+    throw IOException("Invalid campus data", e)
+} catch (e: DateTimeException) {
+    throw IOException("Invalid campus data", e)
 }
 
 private fun download(path: String): ByteArray {

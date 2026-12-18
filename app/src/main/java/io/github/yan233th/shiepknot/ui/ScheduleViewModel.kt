@@ -51,7 +51,7 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             job = coroutineContext.job
             val message = try {
-                val term = rooms.teachingTerm(monday, retryMissing = true)
+                val term = rooms.ensureTerm(monday)
                 if (term == null) {
                     app.getString(R.string.schedule_term_needed)
                 } else {

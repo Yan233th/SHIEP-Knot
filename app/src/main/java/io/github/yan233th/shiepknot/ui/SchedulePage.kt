@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -108,9 +109,10 @@ internal fun SchedulePage(
             Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_SHORT).show()
         }
     }
-    val currentTerm = rememberTeachingTerm(repository, thisMonday, revision)
+    val calendarRevision by repository.calendarRevision.collectAsState()
+    val currentTerm = rememberTeachingTerm(repository, thisMonday, calendarRevision)
     val currentWeek = currentTerm?.weekInView(thisMonday)
-    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start, revision)
+    val pageTerm = if (start == thisMonday) currentTerm else rememberTeachingTerm(repository, start, calendarRevision)
     val pageWeek = pageTerm?.weekInView(start)
     val weekEvents = remember(start, events) {
         val next = start.plusWeeks(1)
@@ -197,7 +199,7 @@ internal fun SchedulePage(
 private fun rememberTeachingTerm(repository: RoomRepository, date: LocalDate, revision: Int): TeachingTerm? {
     var term by remember(repository, date) { mutableStateOf<TeachingTerm?>(null) }
     LaunchedEffect(repository, date, revision) {
-        term = try { repository.teachingTerm(date) } catch (_: IOException) { null }
+        term = repository.cachedTerm(date)
     }
     return term
 }
