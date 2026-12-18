@@ -135,6 +135,7 @@ internal class CampusWebActivity : ComponentActivity() {
         }
         web.webViewClient = object : WebViewClient() {
             private var pageFailed = false
+            private var paymentLoginSelected = false
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val address = request.url.address()
@@ -152,10 +153,16 @@ internal class CampusWebActivity : ComponentActivity() {
                     view.loadUrl(address.toASCIIString())
                     return true
                 }
-                if (allowInitialSignIn && request.isForMainFrame && request.method == "GET" &&
-                    site.isIdsLogin(address)) {
-                    signInBeforeNavigation(view, site, address, cookies, proxy)
-                    return true
+                if (allowInitialSignIn && request.isForMainFrame && request.method == "GET") {
+                    if (payment && !paymentLoginSelected && address == epayLoginChoice) {
+                        paymentLoginSelected = true
+                        view.loadUrl(EPAY_CAS_LOGIN)
+                        return true
+                    }
+                    if (site.isIdsLogin(address)) {
+                        signInBeforeNavigation(view, site, address, cookies, proxy)
+                        return true
+                    }
                 }
                 val upgraded = site.upgradeCallback(address)
                 if (upgraded != null && request.isForMainFrame && request.method == "GET") {
@@ -205,7 +212,7 @@ internal class CampusWebActivity : ComponentActivity() {
                 if (pageFailed || view.url != url || isFinishing || isDestroyed) return
                 val address = Uri.parse(url).address() ?: return
                 // The service now owns subsequent navigation, including sign-out.
-                if (site.isServicePage(address)) allowInitialSignIn = false
+                if (site.endsInitialSignIn(address)) allowInitialSignIn = false
             }
         }
         setContentView(root)

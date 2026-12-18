@@ -54,12 +54,38 @@ class IdsTest {
         assertEquals(URI(ACADEMIC_SIGN_IN_URL + ticket), signIn(CampusReply(302, location = callback + ticket)))
     }
 
-    @Test fun paymentNeverUsesTheNativePasswordOrCallbackFlow() {
+    @Test fun paymentUsesTheSharedIdsFlowAndPreservesTheTransitUrl() {
         val site = CampusWebSite.EPAY
-        for (service in listOf(site.entry, ACADEMIC_CAS_SERVICE, ENERGY_URL)) {
+        val service = "https://epay.shiep.edu.cn/berserker-auth/cas/callback/wisedu" +
+            "?redirectUrl=https%3A%2F%2Fepay.shiep.edu.cn%2Fplat%2F%3Fname%3DloginTransit"
+        val paymentQuery = "?service=" + URLEncoder.encode(service, "UTF-8")
+        val login = URI("$ids$paymentQuery")
+        val entry = CampusReply(200, form.replace(query, paymentQuery))
+        val result = service + "&" + ticket.removePrefix("?")
+        val redirect = CampusReply(302, location = result)
+        assertEquals(URI(result), signIn(redirect, login = login, site = site))
+        assertEquals(URI(result), signIn(entry, noCaptcha, redirect, login = login, site = site))
+        assertThrows(IOException::class.java) { idsFields(login, form, site) }
+        assertThrows(CampusSignInException::class.java) {
+            signIn(entry, CampusReply(200, "true"), login = login, site = site)
+        }
+        assertNull(signIn(login = login, site = CampusWebSite.ACADEMIC))
+        assertNull(signIn(login = login, site = CampusWebSite.ENERGY))
+    }
+
+    @Test fun paymentRejectsOtherCallbacksAndModifiedReturnDestinations() {
+        val site = CampusWebSite.EPAY
+        val registered = epayCasService.toString()
+        for (service in listOf(
+            site.entry, ACADEMIC_CAS_SERVICE, ENERGY_URL, registered.substringBefore('?'),
+            registered.replaceFirst("https:", "http:"), registered.replace("/wisedu", "/other"),
+            registered.replace("loginTransit", "other"), registered.replace("epay.shiep.edu.cn%2F", "example.org%2F"),
+            "$registered&extra=1", "$registered&${epayCasService.rawQuery}",
+        )) {
             val login = URI("$ids?service=" + URLEncoder.encode(service, "UTF-8"))
             assertNull(signIn(login = login, site = site))
-            assertNull(campusCallback(service + ticket, site))
+            val separator = if ('?' in service) '&' else '?'
+            assertNull(campusCallback("$service${separator}ticket=ST-test", site))
         }
     }
 
@@ -171,7 +197,10 @@ class IdsTest {
         for (site in CampusWebSite.entries) {
             for (query in listOf("", "?", "?ticket=", "?ticket=%20", "?other=ST-example",
                 "?ticket=x&ticket=y", "?extra=1&ticket=x", "?ticket=x&extra=1", "?ticket=x;extra=1", "?ticket=x&")) {
-                assertNull(campusCallback(site.entry + query, site))
+                val callback = if (site == CampusWebSite.EPAY) {
+                    "$epayCasService&" + query.removePrefix("?")
+                } else site.entry + query
+                assertNull(campusCallback(callback, site))
             }
         }
     }

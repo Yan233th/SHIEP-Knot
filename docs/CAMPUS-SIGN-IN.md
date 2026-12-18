@@ -6,7 +6,9 @@ The electricity shortcut also uses IDS, but opens a different service.
 The eHall shortcut opens in the system browser, which handles sign-in and onward navigation.
 
 The payment shortcut opens the [official ePay page](https://epay.shiep.edu.cn/plat/pay) in the account's WebView profile.
-The site can reuse a browser session, but Knot never submits a saved password for ePay or handles its IDS callback.
+If ePay redirects to its H5 login chooser, Knot selects the official IDS sign-in link once.
+The registered callback already contains a return URL for ePay's login transit page.
+Knot checks that URL as part of the service and preserves it when passing the ticket back to WebView.
 The page displays and refreshes the code without passing it to native code.
 Back closes the payment view, and the toolbar's Home action reopens the payment page if sign-in lands on the portal.
 
@@ -17,7 +19,7 @@ Compare the **Follow callback** arrows to see which client completes sign-in.
 
 ## Hook: WebView follows the callback
 
-The EAMS and electricity shortcuts use this flow today.
+The EAMS, electricity and ePay shortcuts use this flow today.
 If the browser session is still valid, the first request goes straight to the page.
 
 ```text
@@ -40,7 +42,8 @@ WebView keeps the resulting service cookies in the account's profile.
 
 Knot attempts automatic sign-in at most once per opening.
 If IDS requires user interaction, WebView shows the official sign-in page.
-Once the service page loads, the user can sign out without Knot signing them straight back in.
+Loading the initial ePay page shell is not proof of sign-in: its scripts may still redirect to the login chooser.
+Once the service takes over, the user can sign out without Knot signing them straight back in.
 
 When the user taps Sign out in EAMS, WebView follows both the EAMS and IDS logout requests.
 Knot closes the shortcut when IDS redirects to its bare login page.

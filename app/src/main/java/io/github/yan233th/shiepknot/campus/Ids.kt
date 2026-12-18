@@ -69,9 +69,9 @@ internal fun idsFields(page: URI, html: String, site: CampusWebSite = CampusWebS
 internal fun campusCallback(location: String, site: CampusWebSite): URI? {
     val uri = try { URI(location) } catch (_: java.net.URISyntaxException) { return null }
     if (uri.rawUserInfo != null || uri.rawFragment != null) return null
-    val query = uri.rawQuery ?: return null
+    val target = site.upgradeCallback(uri)?.let(::URI) ?: uri
+    val query = site.callbackQuery(target) ?: return null
     if (!query.startsWith("ticket=") || '&' in query || ';' in query ||
         URLDecoder.decode(query.substringAfter('='), "UTF-8").isBlank()) return null
-    val target = site.upgradeCallback(uri)?.let(::URI) ?: uri
-    return target.takeIf(site::isCallback)
+    return target
 }

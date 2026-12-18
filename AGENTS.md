@@ -26,7 +26,7 @@ Navigation: Home / Schedule / Logs / Settings.
 UI rules: [docs/DESIGN.md](docs/DESIGN.md).
 English chrome copy.
 The academic, electricity and payment shortcuts use the system WebView with an account-specific profile.
-Leave payment sign-in and code generation to the official ePay page.
+Reuse the shared IDS flow for ePay and leave payment codes to the official page.
 Other web links open in the system browser.
 
 ## Data plane

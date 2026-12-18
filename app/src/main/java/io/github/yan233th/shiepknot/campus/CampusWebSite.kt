@@ -5,7 +5,7 @@ import java.net.URI
 internal enum class CampusWebSite(val entry: String, val home: String = entry) {
     ACADEMIC(ACADEMIC_SIGN_IN_URL, home = academicHome.toString()),
     ENERGY(ENERGY_URL),
-    EPAY("https://epay.shiep.edu.cn/plat/pay"),
+    EPAY(EPAY_URL),
     ;
 
     private val origin = URI(entry)
@@ -20,10 +20,20 @@ internal enum class CampusWebSite(val entry: String, val home: String = entry) {
 
     fun isIdsLogin(address: URI): Boolean = campusIdsService(address, this) != null
 
-    fun isCallback(address: URI): Boolean = isServicePage(address) && when (this) {
-        ACADEMIC -> address.rawPath == origin.rawPath
-        ENERGY -> address.rawPath.isEmpty() || address.rawPath == origin.rawPath
-        EPAY -> false
+    // The ePay SPA can finish loading /plat/pay before it asks the browser to sign in.
+    fun endsInitialSignIn(address: URI): Boolean = isServicePage(address) &&
+        !(this == EPAY && (address == origin || address == epayLoginChoice))
+
+    fun callbackQuery(address: URI): String? {
+        if (!isServicePage(address)) return null
+        val query = address.rawQuery ?: return null
+        return when (this) {
+            ACADEMIC -> query.takeIf { address.rawPath == origin.rawPath }
+            ENERGY -> query.takeIf { address.rawPath.isEmpty() || address.rawPath == origin.rawPath }
+            EPAY -> query.takeIf {
+                address.rawPath == epayCasService.rawPath && it.startsWith("${epayCasService.rawQuery}&")
+            }?.substringAfter('&')
+        }
     }
 
     fun upgradeCallback(address: URI): String? {

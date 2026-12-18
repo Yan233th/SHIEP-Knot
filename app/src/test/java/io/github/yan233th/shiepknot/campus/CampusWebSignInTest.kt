@@ -84,4 +84,15 @@ class CampusWebSignInTest {
         assertFalse(CampusWebSite.ACADEMIC.allows(URI(site.entry)))
         assertFalse(CampusWebSite.ENERGY.allows(URI(site.entry)))
     }
+
+    @Test fun paymentSignInRemainsOpenThroughThePageShellAndLoginChoice() {
+        val site = CampusWebSite.EPAY
+        assertFalse(site.endsInitialSignIn(URI(site.entry)))
+        assertFalse(site.endsInitialSignIn(epayLoginChoice))
+        assertTrue(site.allows(URI(EPAY_CAS_LOGIN)))
+        assertTrue(site.endsInitialSignIn(URI("https://epay.shiep.edu.cn/plat/?name=loginTransit")))
+        assertTrue(site.endsInitialSignIn(URI("https://epay.shiep.edu.cn/plat/shouyeUser")))
+        assertTrue(CampusWebSite.ACADEMIC.endsInitialSignIn(academicHome))
+        assertTrue(CampusWebSite.ENERGY.endsInitialSignIn(URI(ENERGY_URL)))
+    }
 }
