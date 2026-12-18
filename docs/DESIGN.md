@@ -36,6 +36,7 @@ Four peer destinations (bottom navigation):
 | **Settings** | Credentials and essentials |
 
 Home groups the campus card, academic portal and electricity service under **Open in Knot**.
+The **Campus network** label on the academic and electricity rows describes the service requirement, not the current connection.
 **Open externally** lists E上电 and eHall with an external-link icon on each row.
 
 Schedule opens the current week with the account's saved courses and exams.

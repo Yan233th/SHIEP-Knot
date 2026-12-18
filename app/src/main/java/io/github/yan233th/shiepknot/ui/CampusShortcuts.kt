@@ -23,10 +23,11 @@ internal enum class CampusShortcut(
     @param:StringRes val titleRes: Int,
     val icon: ImageVector,
     val site: CampusWebSite? = null,
+    val requiresCampusNetwork: Boolean = false,
 ) {
     EPAY(R.string.shortcut_epay, Icons.Outlined.CreditCard, CampusWebSite.EPAY),
-    ACADEMIC(R.string.shortcut_jw, Icons.Outlined.School, CampusWebSite.ACADEMIC),
-    ENERGY(R.string.shortcut_campus_host, Icons.Outlined.Bolt, CampusWebSite.ENERGY),
+    ACADEMIC(R.string.shortcut_jw, Icons.Outlined.School, CampusWebSite.ACADEMIC, requiresCampusNetwork = true),
+    ENERGY(R.string.shortcut_campus_host, Icons.Outlined.Bolt, CampusWebSite.ENERGY, requiresCampusNetwork = true),
     E_SHIEP(R.string.shortcut_e_shiep, Icons.Outlined.Apps),
     EHALL(R.string.shortcut_ehall, Icons.Outlined.Language);
 

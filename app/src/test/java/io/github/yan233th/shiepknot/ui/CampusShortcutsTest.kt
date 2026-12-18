@@ -22,6 +22,14 @@ class CampusShortcutsTest {
     }
 
     @Test
+    fun onlyAcademicAndEnergyRequireTheCampusNetwork() {
+        assertEquals(
+            listOf(CampusShortcut.ACADEMIC, CampusShortcut.ENERGY),
+            CampusShortcut.entries.filter { it.requiresCampusNetwork },
+        )
+    }
+
+    @Test
     fun externalContainsOnlyTheCampusAppAndEhall() {
         assertEquals(listOf(CampusShortcut.E_SHIEP, CampusShortcut.EHALL), CampusShortcut.external)
         CampusShortcut.external.forEach { assertNull(it.site) }

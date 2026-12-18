@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
@@ -295,6 +296,15 @@ private fun ShortcutRow(shortcut: CampusShortcut, enabled: Boolean, onClick: () 
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f),
         )
+        if (shortcut.requiresCampusNetwork) {
+            Text(
+                text = stringResource(R.string.shortcut_campus_network),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (shortcut.site == null) {
             Icon(
                 Icons.AutoMirrored.Outlined.OpenInNew,
