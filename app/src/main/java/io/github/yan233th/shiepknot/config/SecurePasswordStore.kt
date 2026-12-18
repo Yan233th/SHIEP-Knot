@@ -26,6 +26,9 @@ internal class SecurePasswordStore(
             .putString(KEY_IV, Base64.getEncoder().encodeToString(cipher.iv))
     }
 
+    fun isStored(record: Map<String, *>): Boolean =
+        !(record[KEY_CIPHERTEXT] as? String).isNullOrBlank() && !(record[KEY_IV] as? String).isNullOrBlank()
+
     fun load(record: Map<String, *>): String {
         val ciphertextB64 = record[KEY_CIPHERTEXT] as? String ?: return ""
         val ivB64 = record[KEY_IV] as? String ?: return ""

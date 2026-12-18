@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.CampusWebActivity
 import io.github.yan233th.shiepknot.campus.CampusWebSite
+import io.github.yan233th.shiepknot.config.AppSettings
 import java.net.Proxy
 
 /** The same destination determines both the Home section and how the shortcut opens. */
@@ -38,9 +39,11 @@ internal enum class CampusShortcut(
         val external = entries.filter { it.site == null }
     }
 
-    fun open(context: Context, proxy: Proxy?, account: String) {
+    fun open(context: Context, proxy: Proxy?) {
         if (site != null) {
-            if (proxy != null) context.startActivity(CampusWebActivity.intent(context, site, proxy, account))
+            if (proxy == null) return
+            val account = AppSettings(context).readProfile().username
+            context.startActivity(CampusWebActivity.intent(context, site, proxy, account))
             return
         }
         val launch = when (this) {

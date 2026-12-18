@@ -7,38 +7,38 @@ import org.junit.Test
 class ConnectionValidatorTest {
     @Test
     fun acceptsTrimmedFields() {
-        val result = ConnectionValidator.forSettings("  vpn.example.edu  ", "  user  ", "  secret  ")
+        val result = ConnectionValidator.forSettings("  vpn.example.edu  ", "  user  ", true)
         assertTrue(result.isSuccess)
         val config = result.getOrThrow()
         assertEquals("vpn.example.edu", config.server)
-        assertEquals("user", config.account.username)
-        assertEquals("secret", config.account.password)
+        assertEquals("user", config.username)
+        assertTrue(config.hasPassword)
     }
 
     @Test
     fun onlyStartingTheVpnRequiresAServer() {
-        val saved = ConnectionValidator.forSettings("  ", "user", "secret").getOrThrow()
+        val saved = ConnectionValidator.forSettings("  ", "user", true).getOrThrow()
         assertEquals("", saved.server)
         assertTrue(ConnectionValidator.forVpn(saved).isFailure)
         assertTrue(ConnectionValidator.forVpn(saved.copy(server = "vpn.example.edu")).isSuccess)
-        assertTrue("secret" !in saved.toString())
+        assertTrue("user" !in saved.toString())
     }
 
     @Test
     fun rejectsServerWithWhitespace() {
-        val result = ConnectionValidator.forSettings("vpn example.edu", "user", "secret")
+        val result = ConnectionValidator.forSettings("vpn example.edu", "user", true)
         assertTrue(result.isFailure)
     }
 
     @Test
     fun rejectsBlankUsername() {
-        val result = ConnectionValidator.forSettings("vpn.example.edu", "", "secret")
+        val result = ConnectionValidator.forSettings("vpn.example.edu", "", true)
         assertTrue(result.isFailure)
     }
 
     @Test
-    fun rejectsBlankPassword() {
-        val result = ConnectionValidator.forSettings("vpn.example.edu", "user", "   ")
+    fun rejectsMissingPassword() {
+        val result = ConnectionValidator.forSettings("vpn.example.edu", "user", false)
         assertTrue(result.isFailure)
     }
 }

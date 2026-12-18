@@ -1,6 +1,8 @@
 package io.github.yan233th.shiepknot.vpn
 
 import android.content.Context
+import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.config.AppSettings
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import java.io.File
 
@@ -31,14 +33,16 @@ object PipelineProcess {
         val command = listOf(
             binary.absolutePath,
             "--server", config.server,
-            "--username", config.account.username,
+            "--username", config.username,
             "--bind", "127.0.0.1:$socksPort",
         )
         val builder = ProcessBuilder(command)
             .redirectErrorStream(true)
             .directory(context.filesDir)
         val environment = builder.environment()
-        environment[ENV_PASSWORD] = config.account.password
+        val password = AppSettings(context).readPassword(config.username)
+        check(password.isNotBlank()) { context.getString(R.string.credential_read_failed) }
+        environment[ENV_PASSWORD] = password
         // Pipeline uses anstream: force ANSI even when stdout/stderr is a pipe.
         environment["CLICOLOR_FORCE"] = "1"
         environment.remove("NO_COLOR")

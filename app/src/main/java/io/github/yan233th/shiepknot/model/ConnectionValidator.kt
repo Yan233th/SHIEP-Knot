@@ -5,14 +5,12 @@ object ConnectionValidator {
         if (config.server.isBlank()) {
             return Result.failure(IllegalArgumentException("VPN server is required"))
         }
-        return forSettings(config.server, config.account.username, config.account.password)
+        return forSettings(config.server, config.username, config.hasPassword)
     }
 
-    fun forSettings(server: String, username: String, password: String): Result<ConnectionConfig> {
+    fun forSettings(server: String, username: String, hasPassword: Boolean): Result<ConnectionConfig> {
         val normalizedServer = server.trim()
         val normalizedUsername = username.trim()
-        // Password is only trimmed at the edges; interior spaces are kept.
-        val normalizedPassword = password.trim()
 
         if (normalizedServer.contains(Regex("\\s"))) {
             return Result.failure(IllegalArgumentException("Server must not contain whitespace"))
@@ -20,9 +18,9 @@ object ConnectionValidator {
         if (normalizedUsername.isEmpty()) {
             return Result.failure(IllegalArgumentException("Username is required"))
         }
-        if (normalizedPassword.isEmpty()) {
+        if (!hasPassword) {
             return Result.failure(IllegalArgumentException("Password is required"))
         }
-        return Result.success(ConnectionConfig(normalizedServer, CampusAccount(normalizedUsername, normalizedPassword)))
+        return Result.success(ConnectionConfig(normalizedServer, normalizedUsername, hasPassword))
     }
 }

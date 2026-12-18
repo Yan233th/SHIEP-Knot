@@ -1,7 +1,6 @@
 package io.github.yan233th.shiepknot.config
 
 import android.content.SharedPreferences
-import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -14,50 +13,55 @@ class AppSettingsTest {
     private val legacy = StringPreferences(mapOf("server" to "old.example", "username" to "old-user"))
     private val key = KeyGenerator.getInstance("AES").generateKey()
     private var keyAvailable = true
+    private var keyAccesses = 0
     private val passwords = SecurePasswordStore {
+        keyAccesses++
         if (!keyAvailable) throw KeyStoreException("Temporarily unavailable")
         key
     }
     private val settings = AppSettings(credentials, legacy, passwords)
-    private val old = ConnectionConfig("old.example", CampusAccount("old-user", "old value"))
-    private val new = ConnectionConfig("new.example", CampusAccount("new-user", "new value"))
+    private val old = ConnectionConfig("old.example", "old-user", true)
+    private val new = ConnectionConfig("new.example", "new-user", true)
 
     private fun seedLegacyPassword() {
         val editor = credentials.edit()
-        passwords.writeTo(editor, old.account.password)
+        passwords.writeTo(editor, "old value")
         editor.apply()
     }
 
     @Test
     fun firstSaveUpgradesLegacyCredentialsInOneEdit() {
         seedLegacyPassword()
-        assertEquals(old, settings.load())
-        settings.save(new)
+        assertEquals(old, settings.readProfile())
+        assertEquals("old value", settings.readPassword(old.username))
+        settings.save(new.server, new.username, "  new value  ")
         assertEquals(2, credentials.appliedEdits)
         assertEquals(0, legacy.appliedEdits)
-        assertEquals(new, settings.load())
+        assertEquals(new, settings.readProfile())
+        assertEquals("new value", settings.readPassword(new.username))
     }
 
     @Test
     fun emptyServerDoesNotRestoreTheLegacyIdentity() {
         val accountOnly = new.copy(server = "")
-        settings.save(accountOnly)
-        assertEquals(accountOnly, settings.load())
+        settings.save(accountOnly.server, accountOnly.username, "new value")
+        assertEquals(accountOnly, settings.readProfile())
     }
 
     @Test
     fun failedEncryptionPreservesBothLegacyAndUpgradedRecords() {
         seedLegacyPassword()
         for (prior in listOf(old, new)) {
-            if (prior == new) settings.save(new)
+            if (prior == new) settings.save(new.server, new.username, "new value")
             val before = credentials.all
             keyAvailable = false
             assertThrows(KeyStoreException::class.java) {
-                settings.save(ConnectionConfig("third.example", CampusAccount("third-user", "third value")))
+                settings.save("third.example", "third-user", "third value")
             }
             assertEquals(before, credentials.all)
             keyAvailable = true
-            assertEquals(prior, settings.load())
+            assertEquals(prior, settings.readProfile())
+            assertEquals(if (prior == old) "old value" else "new value", settings.readPassword(prior.username))
         }
     }
 
@@ -65,9 +69,39 @@ class AppSettingsTest {
     fun transientKeyFailureLeavesPasswordAvailableForRetry() {
         seedLegacyPassword()
         keyAvailable = false
-        assertEquals(old.copy(account = old.account.copy(password = "")), settings.load())
+        assertEquals("", settings.readPassword(old.username))
         keyAvailable = true
-        assertEquals(old, settings.load())
+        assertEquals("old value", settings.readPassword(old.username))
+    }
+
+    @Test
+    fun profileAndServerEditsLeaveTheKeyAndEncryptedPasswordAlone() {
+        seedLegacyPassword()
+        val encrypted = credentials.all
+        keyAccesses = 0
+        keyAvailable = false
+        assertEquals(old, settings.readProfile())
+        settings.save(new.server, old.username, null)
+        settings.save("", old.username, null)
+        assertEquals(old.copy(server = ""), settings.readProfile())
+        assertEquals(0, keyAccesses)
+        assertEquals(encrypted, credentials.all.filterKeys { it in encrypted })
+        keyAvailable = true
+        assertEquals("old value", settings.readPassword(old.username))
+    }
+
+    @Test
+    fun changingAccountsCannotReuseOrRevealThePreviousPassword() {
+        seedLegacyPassword()
+        keyAccesses = 0
+        for (password in listOf(null, "   ")) {
+            assertThrows(IllegalArgumentException::class.java) { settings.save("", new.username, password) }
+        }
+        assertEquals("", settings.readPassword(new.username))
+        assertEquals(0, keyAccesses)
+        assertEquals(old, settings.readProfile())
+        settings.save("", new.username, "new value")
+        assertEquals("", settings.readPassword(old.username))
     }
 }
 

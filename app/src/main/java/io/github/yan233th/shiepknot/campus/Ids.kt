@@ -9,10 +9,10 @@ internal class CampusSignInException(message: String) : IOException(message)
 
 /** Authenticate once and leave the validated service callback to the caller. */
 internal fun signInWithIds(
-    page: URI, username: String, password: String, site: CampusWebSite,
+    page: URI, username: String, readPassword: () -> String, site: CampusWebSite,
     request: (URI, Map<String, String>?) -> CampusReply,
 ): URI? {
-    if (username.isBlank() || password.isBlank() || !site.isIdsLogin(page)) return null
+    if (username.isBlank() || !site.isIdsLogin(page)) return null
 
     fun callback(reply: CampusReply): URI? {
         if (reply.status != 302 && reply.status != 303) return null
@@ -27,6 +27,7 @@ internal fun signInWithIds(
     if (challenge.status != 200 || challenge.body.trim() != "false") {
         throw CampusSignInException("The school requires additional verification")
     }
+    val password = readPassword().takeIf { it.isNotBlank() } ?: return null
     return callback(request(page, form + mapOf("username" to username, "password" to password)))
 }
 

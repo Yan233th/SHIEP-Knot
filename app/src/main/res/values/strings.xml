@@ -105,9 +105,11 @@
     <string name="server">VPN server (optional)</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
+    <string name="password_saved">Password (saved)</string>
     <string name="save">Save</string>
     <string name="settings_saved">Settings saved</string>
     <string name="credential_save_failed">Could not store the password securely</string>
+    <string name="credential_read_failed">Could not read the saved password</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="clear_web_data">Clear web data</string>

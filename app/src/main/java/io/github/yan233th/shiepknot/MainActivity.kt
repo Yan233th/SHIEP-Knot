@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import io.github.yan233th.shiepknot.config.AppSettings
-import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.model.ConnectionValidator
 import io.github.yan233th.shiepknot.runtime.StartRequestHolder
@@ -35,7 +34,7 @@ import io.github.yan233th.shiepknot.vpn.TunnelService
 import kotlinx.coroutines.flow.emptyFlow
 
 class MainActivity : ComponentActivity() {
-    private lateinit var settings: AppSettings
+    private val settings by lazy { AppSettings(applicationContext) }
     private val schedule by viewModels<ScheduleViewModel>()
 
     private var destination by mutableStateOf(MainDestination.HOME)
@@ -46,7 +45,6 @@ class MainActivity : ComponentActivity() {
             sessionId = 0L,
         ),
     )
-    private var savedConfig by mutableStateOf(ConnectionConfig("", CampusAccount("", "")))
     private var pendingStart: ConnectionConfig? = null
 
     private var tunnelService by mutableStateOf<TunnelService?>(null)
@@ -89,8 +87,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        settings = AppSettings(this)
-        savedConfig = settings.load()
         destination = savedInstanceState?.getString(STATE_DESTINATION)
             ?.let { name -> runCatching { MainDestination.valueOf(name) }.getOrNull() }
             ?: MainDestination.HOME
@@ -106,12 +102,13 @@ class MainActivity : ComponentActivity() {
                     destination = destination,
                     snapshot = snapshot,
                     logs = tunnelService?.logs ?: emptyFlow(),
-                    initialConfig = savedConfig,
+                    readProfile = { settings.readProfile() },
+                    readPassword = { settings.readPassword(it) },
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = ::handleVpnToggle,
                     schedule = { schedule },
                     onSync = { monday ->
-                        tunnelService?.let { schedule.sync(savedConfig.account, monday, it::campusProxy) }
+                        tunnelService?.let { schedule.sync(settings, monday, it::campusProxy) }
                     },
                     onSaveSettings = ::saveSettings,
                     campusProxy = {
@@ -210,7 +207,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requireConfigOrGuide(): ConnectionConfig? {
-        val validation = ConnectionValidator.forVpn(settings.load())
+        val validation = ConnectionValidator.forVpn(settings.readProfile())
         validation.onFailure { error ->
             Toast.makeText(
                 this,
@@ -223,19 +220,15 @@ class MainActivity : ComponentActivity() {
         return validation.getOrThrow()
     }
 
-    private fun saveSettings(server: String, username: String, password: String): ConnectionConfig? {
-        val validation = ConnectionValidator.forSettings(server, username, password)
-        validation.onFailure { error ->
-            Toast.makeText(this, error.message, Toast.LENGTH_SHORT).show()
-            return null
-        }
-        val config = validation.getOrThrow()
+    private fun saveSettings(server: String, username: String, password: String?): ConnectionConfig? {
         return try {
-            settings.save(config)
-            if (savedConfig.account != config.account) schedule.cancelSync()
-            savedConfig = config
+            val config = settings.save(server, username, password)
+            if (password != null) schedule.cancelSync()
             Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             config
+        } catch (error: IllegalArgumentException) {
+            Toast.makeText(this, error.message, Toast.LENGTH_SHORT).show()
+            null
         } catch (_: Exception) {
             Toast.makeText(this, R.string.credential_save_failed, Toast.LENGTH_SHORT).show()
             null

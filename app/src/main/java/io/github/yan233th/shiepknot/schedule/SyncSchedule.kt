@@ -1,6 +1,5 @@
 package io.github.yan233th.shiepknot.schedule
 
-import io.github.yan233th.shiepknot.model.CampusAccount
 import java.io.IOException
 import java.net.Proxy
 import kotlinx.coroutines.currentCoroutineContext
@@ -10,17 +9,18 @@ internal data class ScheduleSync(val courseError: IOException?, val examError: I
 internal class ScheduleSaveException : IOException("Could not save the schedule")
 
 internal suspend fun syncSchedule(
-    account: CampusAccount,
+    username: String,
     proxy: Proxy,
     term: TeachingTerm,
     store: PersonalScheduleStore,
+    readPassword: () -> String,
 ): ScheduleSync {
     val session = EamsSession(proxy, currentCoroutineContext())
-    session.login(account.username, account.password)
+    session.login(username, readPassword)
     var resolvedSemester: String? = null
     fun semesterId(form: String): String =
         resolvedSemester ?: session.semesterId(form, term).also { resolvedSemester = it }
-    return store.updateSchedule(account.username, term.id) { kind ->
+    return store.updateSchedule(username, term.id) { kind ->
         when (kind) {
             ScheduleKind.Course -> session.courses(term, ::semesterId)
             ScheduleKind.Exam -> session.exams(term.id, ::semesterId)

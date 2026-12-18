@@ -23,10 +23,10 @@ internal class EamsSession(private val proxy: Proxy, private val context: Corout
         CookieManager(null, CookiePolicy.ACCEPT_ORIGINAL_SERVER)
     }
 
-    fun login(username: String, password: String) {
+    fun login(username: String, readPassword: () -> String) {
         cookies.values.forEach { it.cookieStore.removeAll() }
         val result = requestEams(URI(ACADEMIC_SIGN_IN_URL), ::exchange) { page ->
-            signInWithIds(page, username, password, CampusWebSite.ACADEMIC, ::exchange)
+            signInWithIds(page, username, readPassword, CampusWebSite.ACADEMIC, ::exchange)
                 ?: throw CampusSignInException("Academic sign-in did not complete")
         }
         if (!result.isHome()) throw CampusSignInException("Academic sign-in did not complete")

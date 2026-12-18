@@ -1,6 +1,5 @@
 package io.github.yan233th.shiepknot.runtime
 
-import io.github.yan233th.shiepknot.model.CampusAccount
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -11,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StartRequestHolderTest {
-    private val config = ConnectionConfig("vpn.example", CampusAccount("student", "test"))
+    private val config = ConnectionConfig("vpn.example", "student", true)
 
     @After fun clearPendingRequest() {
         StartRequestHolder.consume()

@@ -48,19 +48,18 @@ import kotlinx.coroutines.launch
 fun SettingsPage(
     initialConfig: ConnectionConfig,
     contentPadding: PaddingValues,
-    onSave: (String, String, String) -> ConnectionConfig?,
+    readPassword: (String) -> String,
+    onSave: (String, String, String?) -> ConnectionConfig?,
 ) {
+    val context = LocalContext.current
     var server by rememberSaveable { mutableStateOf(initialConfig.server) }
-    var username by rememberSaveable { mutableStateOf(initialConfig.account.username) }
-    var password by remember {
-        mutableStateOf(if (username.trim() == initialConfig.account.username) initialConfig.account.password else "")
-    }
+    var username by rememberSaveable { mutableStateOf(initialConfig.username) }
+    var replacement by remember { mutableStateOf<String?>(null) }
+    var revealed by remember { mutableStateOf<String?>(null) }
     var passwordVisible by remember { mutableStateOf(false) }
     var stored by remember { mutableStateOf(initialConfig) }
-    val dirty =
-        server != stored.server ||
-            username != stored.account.username ||
-            password != stored.account.password
+    val useStored = replacement == null && stored.hasPassword && username.trim() == stored.username
+    val dirty = server != stored.server || username != stored.username || replacement != null
 
     Column(
         modifier = Modifier
@@ -93,8 +92,9 @@ fun SettingsPage(
                     OutlinedTextField(
                         value = username,
                         onValueChange = {
-                            if (it.trim() != stored.account.username && password == stored.account.password) {
-                                password = ""
+                            if (username.trim() == stored.username && it.trim() != stored.username) {
+                                revealed = null
+                                if (stored.hasPassword) replacement = null
                                 passwordVisible = false
                             }
                             username = it
@@ -105,9 +105,15 @@ fun SettingsPage(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text(stringResource(R.string.password)) },
+                        value = replacement ?: revealed.orEmpty(),
+                        onValueChange = {
+                            replacement = it.ifEmpty { null }
+                            revealed = null
+                            if (it.isEmpty()) passwordVisible = false
+                        },
+                        label = {
+                            Text(stringResource(if (useStored && !passwordVisible) R.string.password_saved else R.string.password))
+                        },
                         singleLine = true,
                         shape = ShiepControlShape,
                         visualTransformation = if (passwordVisible) {
@@ -117,7 +123,19 @@ fun SettingsPage(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            IconButton(onClick = {
+                                if (useStored && !passwordVisible) {
+                                    val password = readPassword(stored.username)
+                                    if (password.isBlank()) {
+                                        Toast.makeText(context, R.string.credential_read_failed, Toast.LENGTH_SHORT).show()
+                                        return@IconButton
+                                    }
+                                    revealed = password
+                                } else {
+                                    revealed = null
+                                }
+                                passwordVisible = !passwordVisible
+                            }) {
                                 Icon(
                                     imageVector = if (passwordVisible) {
                                         Icons.Outlined.VisibilityOff
@@ -152,10 +170,12 @@ fun SettingsPage(
 
             Button(
                 onClick = {
-                    onSave(server, username, password)?.let { saved ->
+                    onSave(server, username, replacement)?.let { saved ->
                         server = saved.server
-                        username = saved.account.username
-                        password = saved.account.password
+                        username = saved.username
+                        replacement = null
+                        revealed = null
+                        passwordVisible = false
                         stored = saved
                     }
                 },

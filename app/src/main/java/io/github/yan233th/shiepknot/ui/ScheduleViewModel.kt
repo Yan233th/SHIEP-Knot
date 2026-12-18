@@ -11,7 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.CampusSignInException
-import io.github.yan233th.shiepknot.model.CampusAccount
+import io.github.yan233th.shiepknot.config.AppSettings
 import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
 import io.github.yan233th.shiepknot.schedule.RoomDay
@@ -39,8 +39,8 @@ internal data class RoomLookup(
 
 /** A user request belongs to the activity, not the currently composed tab. */
 internal class ScheduleViewModel(application: Application) : AndroidViewModel(application) {
-    val rooms = RoomRepository(application.filesDir)
-    private val store = PersonalScheduleStore(application.filesDir)
+    val rooms by lazy { RoomRepository(application.filesDir) }
+    private val store by lazy { PersonalScheduleStore(application.filesDir) }
     private var cached: Pair<String, List<ScheduleEvent>>? = null
     var revision by mutableIntStateOf(0)
         private set
@@ -92,10 +92,11 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
         invalidateEvents()
     }
 
-    fun sync(account: CampusAccount, monday: LocalDate, route: () -> Proxy?) {
+    fun sync(settings: AppSettings, monday: LocalDate, route: () -> Proxy?) {
         if (syncing || route() == null) return
         val app = getApplication<Application>()
-        if (account.username.isBlank() || account.password.isBlank()) {
+        val account = settings.readProfile()
+        if (account.username.isBlank() || !account.hasPassword) {
             Toast.makeText(app, R.string.schedule_account_needed, Toast.LENGTH_SHORT).show()
             return
         }
@@ -107,7 +108,9 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
                     app.getString(R.string.schedule_term_needed)
                 } else {
                     val proxy = route() ?: return@launch
-                    val result = withContext(Dispatchers.IO) { syncSchedule(account, proxy, term, store) }
+                    val result = withContext(Dispatchers.IO) {
+                        syncSchedule(account.username, proxy, term, store) { settings.readPassword(account.username) }
+                    }
                     if (result.courseError == null || result.examError == null) invalidateEvents()
                     if (result.courseError == null && result.examError == null) {
                         app.getString(R.string.schedule_synced)

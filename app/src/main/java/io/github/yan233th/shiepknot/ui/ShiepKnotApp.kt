@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -80,12 +81,13 @@ internal fun ShiepKnotApp(
     destination: MainDestination,
     snapshot: TunnelSnapshot,
     logs: Flow<String>,
-    initialConfig: ConnectionConfig,
+    readProfile: () -> ConnectionConfig,
+    readPassword: (String) -> String,
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
     schedule: () -> ScheduleViewModel,
     onSync: (LocalDate) -> Unit,
-    onSaveSettings: (String, String, String) -> ConnectionConfig?,
+    onSaveSettings: (String, String, String?) -> ConnectionConfig?,
     campusProxy: () -> Proxy?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -164,12 +166,11 @@ internal fun ShiepKnotApp(
                     contentPadding = innerPadding,
                     onVpnToggle = onVpnToggle,
                     campusProxy = campusProxy,
-                    account = initialConfig.account.username,
                 )
                 MainDestination.SCHEDULE -> SchedulePage(
                     padding = innerPadding,
                     selectedEpochDay = scheduleDate,
-                    username = initialConfig.account.username,
+                    username = remember { readProfile().username },
                     schedule = schedule(),
                     canSync = campusProxy() != null,
                     onSync = onSync,
@@ -180,7 +181,8 @@ internal fun ShiepKnotApp(
                     contentPadding = innerPadding,
                 )
                 MainDestination.SETTINGS -> SettingsPage(
-                    initialConfig = initialConfig,
+                    initialConfig = remember { readProfile() },
+                    readPassword = readPassword,
                     contentPadding = innerPadding,
                     onSave = onSaveSettings,
                 )

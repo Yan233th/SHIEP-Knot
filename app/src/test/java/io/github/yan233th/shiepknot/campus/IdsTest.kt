@@ -37,7 +37,10 @@ class IdsTest {
             ),
         )
         var count = 0
-        val result = signInWithIds(login, "test+user", "test password", site) { uri, fields ->
+        val result = signInWithIds(login, "test+user", {
+            assertEquals(2, count)
+            "test password"
+        }, site) { uri, fields ->
             assertEquals(expected[count], uri to fields)
             replies[count++]
         }
@@ -51,7 +54,12 @@ class IdsTest {
     }
 
     @Test fun anExistingSessionNeedsOnlyTheInitialRequest() {
-        assertEquals(URI(ACADEMIC_SIGN_IN_URL + ticket), signIn(CampusReply(302, location = callback + ticket)))
+        val result = signInWithIds(page, "test", { error("Unnecessary password read") }, CampusWebSite.ACADEMIC) { uri, fields ->
+            assertEquals(page, uri)
+            assertNull(fields)
+            CampusReply(302, location = callback + ticket)
+        }
+        assertEquals(URI(ACADEMIC_SIGN_IN_URL + ticket), result)
     }
 
     @Test fun paymentUsesTheSharedIdsFlowAndPreservesTheTransitUrl() {

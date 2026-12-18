@@ -35,7 +35,7 @@ class EamsSessionTest {
             }
         }
         val result = requestEams(entry, ::exchange) { page ->
-            checkNotNull(signInWithIds(page, "test", "test", CampusWebSite.ACADEMIC, ::exchange))
+            checkNotNull(signInWithIds(page, "test", { "test" }, CampusWebSite.ACADEMIC, ::exchange))
         }
         assertTrue(result.isHome())
         assertEquals(listOf(entry, URI(login), URI("$entry$ticket"), home), requests)
