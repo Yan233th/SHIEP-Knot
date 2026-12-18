@@ -10,19 +10,16 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.net.VpnService
-import android.os.Binder
 import android.os.Handler
-import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.widget.Toast
 import io.github.yan233th.shiepknot.MainActivity
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
-import io.github.yan233th.shiepknot.runtime.RollingLog
-import io.github.yan233th.shiepknot.runtime.StartRequestHolder
 import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+import io.github.yan233th.shiepknot.runtime.tunnelState
 import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
@@ -45,76 +42,46 @@ import kotlinx.coroutines.withContext
 
 /** Session state and notifications belong to the main thread. Each job owns its I/O resources. */
 class TunnelService : VpnService() {
-    private val binder = LocalBinder()
-    private val listeners = mutableSetOf<TunnelListener>()
     private val scope = MainScope()
     private var session: Job? = null
     private var sessionId = 0L
 
-    private val log = RollingLog()
-    val logs = log.snapshots
+    private val log get() = tunnelState.log
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var snapshot = TunnelSnapshot(TunnelPhase.STOPPED, "", 0L)
 
     external fun TProxyStartService(configPath: String, tunFd: Int)
     external fun TProxyStopService()
     external fun TProxyGetStats(): LongArray
 
-    inner class LocalBinder : Binder() {
-        fun getService(): TunnelService = this@TunnelService
-    }
-
-    fun interface TunnelListener {
-        fun onSnapshot(snapshot: TunnelSnapshot)
-    }
-
-    override fun onBind(intent: Intent?): IBinder? {
-        return if (intent?.action == SERVICE_INTERFACE) {
-            super.onBind(intent)
-        } else {
-            binder
-        }
-    }
-
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        publish(TunnelPhase.STOPPED, getString(R.string.status_detail_stopped))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> requestStop()
             ACTION_START -> handleStart()
-            else -> Unit
+            else -> if (session == null) stopSelf(startId)
         }
         return Service.START_NOT_STICKY
     }
 
     override fun onRevoke() {
         // Android may revoke the VPN on a binder thread.
-        mainHandler.post { requestStop() }
+        mainHandler.post { if (scope.isActive) requestStop() }
     }
 
     override fun onDestroy() {
+        if (session != null) publish(TunnelPhase.STOPPING, getString(R.string.status_detail_stopping))
         scope.cancel()
         super.onDestroy()
     }
 
-    fun campusProxy(): Proxy? = snapshot.campusProxy.takeUnless { StartRequestHolder.hasPending() }
-
-    fun addListener(listener: TunnelListener): TunnelSnapshot {
-        listeners.add(listener)
-        return snapshot
-    }
-
-    fun removeListener(listener: TunnelListener) {
-        listeners.remove(listener)
-    }
-
     private fun handleStart() {
-        val config = StartRequestHolder.consume()
         if (session != null) return
+        val config = tunnelState.consumeStart()
+        sessionId = tunnelState.snapshots.value.sessionId
         if (config == null) {
             publish(TunnelPhase.FAILED, getString(R.string.start_request_expired))
             stopSelf()
@@ -122,9 +89,7 @@ class TunnelService : VpnService() {
         }
 
         startForegroundNow(getString(R.string.notification_starting))
-        sessionId++
         log.appendLine(getString(R.string.log_session_begin, sessionId))
-        publish(TunnelPhase.STARTING, getString(R.string.status_detail_starting))
 
         session = scope.launch(Dispatchers.Main.immediate) {
             val failure = try {
@@ -138,6 +103,7 @@ class TunnelService : VpnService() {
                 error.message ?: getString(R.string.start_failed)
             }
             if (scope.isActive) finishSession(if (isActive) failure else null)
+            else publish(TunnelPhase.STOPPED, getString(R.string.status_detail_stopped))
         }
     }
 
@@ -275,11 +241,7 @@ class TunnelService : VpnService() {
     }
 
     private fun publish(phase: TunnelPhase, detail: String, proxy: Proxy? = null) {
-        val next = TunnelSnapshot(phase, detail, sessionId, proxy)
-        snapshot = next
-        listeners.forEach { listener ->
-            runCatching { listener.onSnapshot(next) }
-        }
+        tunnelState.publish(TunnelSnapshot(phase, detail, sessionId, proxy))
     }
 
     private fun createNotificationChannel() {

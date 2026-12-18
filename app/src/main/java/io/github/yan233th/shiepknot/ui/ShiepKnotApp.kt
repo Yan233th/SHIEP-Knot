@@ -172,7 +172,7 @@ internal fun ShiepKnotApp(
                     selectedEpochDay = scheduleDate,
                     username = remember { readProfile().username },
                     schedule = schedule(),
-                    canSync = campusProxy() != null,
+                    canSync = snapshot.campusProxy != null,
                     onSync = onSync,
                     onDate = { scheduleDate = it },
                 )

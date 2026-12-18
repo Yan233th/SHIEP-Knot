@@ -1,15 +1,10 @@
 package io.github.yan233th.shiepknot
 
 import android.Manifest
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.VpnService
 import android.os.Bundle
-import android.os.IBinder
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,52 +15,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.yan233th.shiepknot.config.AppSettings
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.model.ConnectionValidator
-import io.github.yan233th.shiepknot.runtime.StartRequestHolder
 import io.github.yan233th.shiepknot.runtime.TunnelPhase
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
+import io.github.yan233th.shiepknot.runtime.tunnelState
 import io.github.yan233th.shiepknot.ui.MainDestination
 import io.github.yan233th.shiepknot.ui.ScheduleViewModel
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
-import kotlinx.coroutines.flow.emptyFlow
 
 class MainActivity : ComponentActivity() {
     private val settings by lazy { AppSettings(applicationContext) }
     private val schedule by viewModels<ScheduleViewModel>()
 
     private var destination by mutableStateOf(MainDestination.HOME)
-    private var snapshot by mutableStateOf(
-        TunnelSnapshot(
-            phase = TunnelPhase.STOPPED,
-            detail = "",
-            sessionId = 0L,
-        ),
-    )
     private var pendingStart: ConnectionConfig? = null
-
-    private var tunnelService by mutableStateOf<TunnelService?>(null)
-
-    private val tunnelListener = TunnelService.TunnelListener { next ->
-        snapshot = next
-    }
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            val binder = service as? TunnelService.LocalBinder ?: return
-            val tunnel = binder.getService()
-            tunnelService = tunnel
-            snapshot = tunnel.addListener(tunnelListener)
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            tunnelService?.removeListener(tunnelListener)
-            tunnelService = null
-        }
-    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -92,48 +60,26 @@ class MainActivity : ComponentActivity() {
             ?: MainDestination.HOME
         updateSystemBarIcons(destination)
 
-        if (snapshot.detail.isEmpty()) {
-            snapshot = snapshot.copy(detail = getString(R.string.status_detail_stopped))
-        }
-
         setContent {
             ShiepKnotTheme {
+                val snapshot = tunnelState.snapshots.collectAsStateWithLifecycle().value
                 ShiepKnotApp(
                     destination = destination,
                     snapshot = snapshot,
-                    logs = tunnelService?.logs ?: emptyFlow(),
+                    logs = tunnelState.logs,
                     readProfile = { settings.readProfile() },
                     readPassword = { settings.readPassword(it) },
                     onDestinationSelected = ::showDestination,
-                    onVpnToggle = ::handleVpnToggle,
+                    onVpnToggle = { handleVpnToggle(snapshot) },
                     schedule = { schedule },
                     onSync = { monday ->
-                        tunnelService?.let { schedule.sync(settings, monday, it::campusProxy) }
+                        schedule.sync(settings, monday) { tunnelState.snapshots.value.campusProxy }
                     },
                     onSaveSettings = ::saveSettings,
-                    campusProxy = {
-                        snapshot.campusProxy.takeUnless { tunnelService == null || StartRequestHolder.hasPending() }
-                    },
+                    campusProxy = { tunnelState.snapshots.value.campusProxy },
                 )
             }
         }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        bindService(
-            Intent(this, TunnelService::class.java),
-            connection,
-            Context.BIND_AUTO_CREATE,
-        )
-    }
-
-    override fun onStop() {
-        // Pair with onStart even if onServiceConnected hasn't arrived yet.
-        tunnelService?.removeListener(tunnelListener)
-        tunnelService = null
-        unbindService(connection)
-        super.onStop()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -156,16 +102,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun handleVpnToggle() {
-        if (tunnelService == null || pendingStart != null || StartRequestHolder.hasPending()) return
-        val active = snapshot.phase == TunnelPhase.STARTING ||
-            snapshot.phase == TunnelPhase.RUNNING ||
-            snapshot.phase == TunnelPhase.STOPPING
-        if (active) {
-            startService(TunnelService.stopIntent(this))
-            return
+    private fun handleVpnToggle(snapshot: TunnelSnapshot) {
+        if (pendingStart != null || snapshot != tunnelState.snapshots.value) return
+        when (snapshot.phase) {
+            TunnelPhase.STARTING, TunnelPhase.RUNNING -> startService(TunnelService.stopIntent(this))
+            TunnelPhase.STOPPED, TunnelPhase.FAILED -> beginStart()
+            TunnelPhase.STOPPING -> Unit
         }
-        beginStart()
     }
 
     private fun beginStart() {
@@ -196,7 +139,7 @@ class MainActivity : ComponentActivity() {
         val config = pendingStart ?: requireConfigOrGuide() ?: return
         pendingStart = null
         try {
-            StartRequestHolder.submit(config) {
+            tunnelState.submit(config, getString(R.string.status_detail_starting)) {
                 checkNotNull(startForegroundService(TunnelService.startIntent(this)))
             }
         } catch (_: IllegalStateException) {

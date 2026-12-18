@@ -82,7 +82,7 @@ fun HomePage(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             ConnectionCard(snapshot = snapshot, onVpnToggle = onVpnToggle)
-            ShortcutsSection(campusProxy)
+            ShortcutsSection(snapshot.campusProxy != null, campusProxy)
         }
     }
 }
@@ -220,13 +220,13 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 }
 
 @Composable
-private fun ShortcutsSection(campusProxy: () -> Proxy?) {
+private fun ShortcutsSection(canOpen: Boolean, campusProxy: () -> Proxy?) {
     val context = LocalContext.current
     val open: (CampusShortcut) -> Unit = { it.open(context, campusProxy()) }
     ShortcutGroup(
         title = stringResource(R.string.shortcuts_in_knot),
         shortcuts = CampusShortcut.inKnot,
-        enabled = campusProxy() != null,
+        enabled = canOpen,
         onOpen = open,
     )
     ShortcutGroup(

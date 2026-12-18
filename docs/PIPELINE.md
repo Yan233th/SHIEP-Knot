@@ -6,6 +6,10 @@ The two Unix socket designs below are independent proposals for upstream.
 
 ## Current behavior with Pipeline v3.1.0
 
+Home observes process-local tunnel state without starting or binding the VPN service.
+An accepted Start request enters **Starting** before Android delivers the service intent.
+If launching the service fails, Knot restores the previous state.
+
 Knot picks a free loopback port, releases it and starts Pipeline.
 Pipeline binds that port only after setting up the tunnel.
 The [pinned release](../native/versions.env) has no readiness signal.
@@ -36,7 +40,8 @@ Knot watches the child with `process.waitFor()` from startup through shutdown.
 Stop, permission revocation and child exit cancel pending startup and release the session's resources.
 A timeout or unexpected exit ends the session in **Failed**.
 Log output is independent of the tunnel state and proxy.
-The service keeps a bounded buffer; only the Logs tab subscribes to snapshots and parses ANSI colors.
+The process keeps a bounded in-memory buffer after the service stops.
+Only the visible Logs tab subscribes to snapshots and parses ANSI colors.
 
 ## Proposed readiness notification over a Unix datagram socket
 

@@ -45,6 +45,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.ui.log.AnsiLog
 import io.github.yan233th.shiepknot.ui.log.LogInfoPanel
@@ -83,10 +86,13 @@ fun LogsPage(
     var horizontalOffsetPx by remember { mutableFloatStateOf(0f) }
 
     // Parse off the UI thread; first frames only paint the terminal background.
-    val lines by produceState<List<AnnotatedString>?>(initialValue = null, logs, logColor) {
-        withContext(Dispatchers.Default) {
-            logs.collect { text ->
-                value = AnsiLog.toAnnotatedLines(text, defaultColor = logColor)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lines by produceState<List<AnnotatedString>?>(initialValue = null, logs, logColor, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            withContext(Dispatchers.Default) {
+                logs.collect { text ->
+                    value = AnsiLog.toAnnotatedLines(text, defaultColor = logColor)
+                }
             }
         }
     }
