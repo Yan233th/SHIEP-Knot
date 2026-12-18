@@ -30,10 +30,13 @@ Four peer destinations (bottom navigation):
 
 | Tab | Role |
 |-----|------|
-| **Home** | Tunnel start/stop, status, campus card action and shortcut grid |
+| **Home** | Tunnel start/stop, status and shortcuts grouped by where they open |
 | **Schedule** | Weekly timetable with weekdays across and class periods down. Tap an event for its time and location. Tap an empty cell to find classrooms with no scheduled class that day and period. |
 | **Logs** | Session output (in-memory rolling buffer) |
 | **Settings** | Credentials and essentials |
+
+Home groups the campus card, academic portal and electricity service under **Open in Knot**.
+**Open externally** lists E上电 and eHall with an external-link icon on each row.
 
 Schedule opens the current week with the account's saved courses and exams.
 Course cards use the same hue for the same course name across weeks.
@@ -56,7 +59,7 @@ Borrow the *structural* habits of calm store-style UIs (e.g. framed chips and ca
 
 | Rule | Practice |
 |------|----------|
-| Borders define objects | Panels, shortcut tiles, icon wells, and the bottom bar use a **1.dp** edge |
+| Borders define objects | Panels, shortcut groups, icon wells, and the bottom bar use a **1.dp** edge |
 | Fills stay quiet | Prefer `surfaceContainer*` over saturated full-card fills |
 | Small radii | Panels ~**12.dp**, controls/wells ~**6–8.dp** — not large soft pills everywhere |
 | Icon wells | Square well: light fill **+** stroke; icon inside — not a floating tinted glyph |

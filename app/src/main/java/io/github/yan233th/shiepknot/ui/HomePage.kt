@@ -23,13 +23,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
@@ -219,47 +222,48 @@ private fun trafficLampColor(phase: TunnelPhase): Color = when (phase) {
 @Composable
 private fun ShortcutsSection(campusProxy: () -> Proxy?, account: String) {
     val context = LocalContext.current
-    val epay = CampusShortcuts.epay
-    fun open(shortcut: CampusShortcut) = CampusShortcuts.open(context, shortcut, campusProxy(), account)
+    val open: (CampusShortcut) -> Unit = { it.open(context, campusProxy(), account) }
+    ShortcutGroup(
+        title = stringResource(R.string.shortcuts_in_knot),
+        shortcuts = CampusShortcut.inKnot,
+        enabled = campusProxy() != null,
+        onOpen = open,
+    )
+    ShortcutGroup(
+        title = stringResource(R.string.shortcuts_external),
+        shortcuts = CampusShortcut.external,
+        onOpen = open,
+    )
+}
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.shortcuts_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                onClick = { open(epay) },
-                enabled = campusProxy() != null,
-                shape = ShiepControlShape,
-            ) {
-                Icon(epay.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(epay.titleRes))
-            }
-        }
+@Composable
+private fun ShortcutGroup(
+    title: String,
+    shortcuts: List<CampusShortcut>,
+    enabled: Boolean = true,
+    onOpen: (CampusShortcut) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = stringResource(R.string.shortcuts_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            CampusShortcuts.grid.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { shortcut ->
-                        Box(modifier = Modifier.weight(1f)) {
-                            ShortcutCard(
-                                shortcut = shortcut,
-                                enabled = shortcut.site == null || campusProxy() != null,
-                                onClick = { open(shortcut) },
-                            )
-                        }
+        FramedPanel(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                shortcuts.forEachIndexed { index, shortcut ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(
+                                start = 16.dp + ShiepDimens.shortcutWellSize + 12.dp,
+                                end = 16.dp,
+                            ),
+                            color = colors.outlineVariant,
+                        )
                     }
-                    if (row.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                    ShortcutRow(shortcut, enabled) { onOpen(shortcut) }
                 }
             }
         }
@@ -267,51 +271,37 @@ private fun ShortcutsSection(campusProxy: () -> Proxy?, account: String) {
 }
 
 @Composable
-private fun ShortcutCard(
-    shortcut: CampusShortcut,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
+private fun ShortcutRow(shortcut: CampusShortcut, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    FramedPanel(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(88.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            IconWell(
-                size = ShiepDimens.shortcutWellSize,
-                radius = ShiepDimens.wellRadiusSmall,
-                border = colors.primary.copy(alpha = 0.22f),
-            ) {
-                Icon(
-                    imageVector = shortcut.icon,
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(shortcut.titleRes),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(shortcut.hintRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
+        IconWell(size = ShiepDimens.shortcutWellSize, radius = ShiepDimens.wellRadiusSmall) {
+            Icon(
+                shortcut.icon,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = stringResource(shortcut.titleRes),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+        if (shortcut.site == null) {
+            Icon(
+                Icons.AutoMirrored.Outlined.OpenInNew,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

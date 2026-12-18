@@ -8,101 +8,45 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.yan233th.shiepknot.R
-import io.github.yan233th.shiepknot.campus.ACADEMIC_SIGN_IN_URL
 import io.github.yan233th.shiepknot.campus.CampusWebActivity
 import io.github.yan233th.shiepknot.campus.CampusWebSite
-import io.github.yan233th.shiepknot.campus.ENERGY_URL
 import java.net.Proxy
 
-/**
- * Fixed Home shortcuts. Keep the list small and explicit — no remote catalog.
- */
-enum class ShortcutTarget {
-    APP,
-    URL,
-}
-
-data class CampusShortcut(
+/** The same destination determines both the Home section and how the shortcut opens. */
+internal enum class CampusShortcut(
     @param:StringRes val titleRes: Int,
-    @param:StringRes val hintRes: Int,
     val icon: ImageVector,
-    val target: ShortcutTarget,
-    /** Package name when [target] is [ShortcutTarget.APP]. */
-    val packageName: String? = null,
-    /** http(s) URL when [target] is [ShortcutTarget.URL]. */
-    val url: String? = null,
+    val site: CampusWebSite? = null,
 ) {
-    internal val site: CampusWebSite?
-        get() = CampusWebSite.entries.firstOrNull { it.entry == url }
-}
+    EPAY(R.string.shortcut_epay, Icons.Outlined.CreditCard, CampusWebSite.EPAY),
+    ACADEMIC(R.string.shortcut_jw, Icons.Outlined.School, CampusWebSite.ACADEMIC),
+    ENERGY(R.string.shortcut_campus_host, Icons.Outlined.Bolt, CampusWebSite.ENERGY),
+    E_SHIEP(R.string.shortcut_e_shiep, Icons.Outlined.Apps),
+    EHALL(R.string.shortcut_ehall, Icons.Outlined.Language);
 
-object CampusShortcuts {
-    const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
-    const val EHALL_URL = "https://ehall.shiep.edu.cn/"
-    const val CAMPUS_HOST_URL = ENERGY_URL
-
-    val epay = CampusShortcut(
-        titleRes = R.string.shortcut_epay,
-        hintRes = R.string.shortcut_hint_web,
-        icon = Icons.Outlined.CreditCard,
-        target = ShortcutTarget.URL,
-        url = CampusWebSite.EPAY.entry,
-    )
-
-    val grid: List<CampusShortcut> = listOf(
-        CampusShortcut(
-            titleRes = R.string.shortcut_e_shiep,
-            hintRes = R.string.shortcut_hint_app,
-            icon = Icons.Outlined.Apps,
-            target = ShortcutTarget.APP,
-            packageName = E_SHIEP_PACKAGE,
-        ),
-        CampusShortcut(
-            titleRes = R.string.shortcut_ehall,
-            hintRes = R.string.shortcut_hint_web,
-            icon = Icons.Outlined.Link,
-            target = ShortcutTarget.URL,
-            url = EHALL_URL,
-        ),
-        CampusShortcut(
-            titleRes = R.string.shortcut_jw,
-            hintRes = R.string.shortcut_hint_web,
-            icon = Icons.Outlined.Link,
-            target = ShortcutTarget.URL,
-            url = ACADEMIC_SIGN_IN_URL,
-        ),
-        CampusShortcut(
-            titleRes = R.string.shortcut_campus_host,
-            hintRes = R.string.shortcut_hint_web,
-            icon = Icons.Outlined.Link,
-            target = ShortcutTarget.URL,
-            url = CAMPUS_HOST_URL,
-        ),
-    )
-
-    fun open(context: Context, shortcut: CampusShortcut, proxy: Proxy?, account: String) {
-        when (shortcut.target) {
-            ShortcutTarget.APP -> openApp(context, shortcut.packageName.orEmpty())
-            ShortcutTarget.URL -> {
-                val url = shortcut.url ?: return
-                val site = shortcut.site
-                if (site != null) {
-                    if (proxy == null) return
-                    context.startActivity(CampusWebActivity.intent(context, site, proxy, account))
-                } else {
-                    openUrl(context, url)
-                }
-            }
-        }
+    companion object {
+        const val E_SHIEP_PACKAGE = "cn.edu.shiep.iportal"
+        const val EHALL_URL = "https://ehall.shiep.edu.cn/"
+        val inKnot = entries.filter { it.site != null }
+        val external = entries.filter { it.site == null }
     }
 
-    private fun openApp(context: Context, packageName: String) {
-        if (packageName.isEmpty()) return
-        val launch = context.packageManager.getLaunchIntentForPackage(packageName)
+    fun open(context: Context, proxy: Proxy?, account: String) {
+        if (site != null) {
+            if (proxy != null) context.startActivity(CampusWebActivity.intent(context, site, proxy, account))
+            return
+        }
+        val launch = when (this) {
+            E_SHIEP -> context.packageManager.getLaunchIntentForPackage(E_SHIEP_PACKAGE)
+            EHALL -> Intent(Intent.ACTION_VIEW, Uri.parse(EHALL_URL))
+            else -> return
+        }
         if (launch == null) {
             Toast.makeText(context, R.string.shortcut_app_missing, Toast.LENGTH_SHORT).show()
             return
@@ -111,19 +55,8 @@ object CampusShortcuts {
         try {
             context.startActivity(launch)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.shortcut_app_missing, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun openUrl(context: Context, url: String) {
-        if (url.isEmpty()) return
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        try {
-            context.startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.shortcut_open_failed, Toast.LENGTH_SHORT).show()
+            val message = if (this == E_SHIEP) R.string.shortcut_app_missing else R.string.shortcut_open_failed
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 }

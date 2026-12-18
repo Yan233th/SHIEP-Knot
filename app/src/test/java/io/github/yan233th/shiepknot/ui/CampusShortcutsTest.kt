@@ -3,38 +3,29 @@ package io.github.yan233th.shiepknot.ui
 import io.github.yan233th.shiepknot.campus.CampusWebSite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusShortcutsTest {
     @Test
-    fun epayOpensTheCampusCardPortalOutsideTheShortcutGrid() {
-        val epay = CampusShortcuts.epay
-        assertEquals(ShortcutTarget.URL, epay.target)
-        assertEquals(CampusWebSite.EPAY, epay.site)
-        assertTrue(CampusShortcuts.grid.none { it.site == epay.site })
+    fun inKnotContainsExactlyTheAccountScopedSites() {
+        assertEquals(
+            listOf(CampusWebSite.EPAY, CampusWebSite.ACADEMIC, CampusWebSite.ENERGY),
+            CampusShortcut.inKnot.map { it.site },
+        )
     }
 
     @Test
-    fun onlyAcademicAndElectricityUseTheEmbeddedBrowserInTheGrid() {
-        val links = CampusShortcuts.grid.filter { it.target == ShortcutTarget.URL }
-        assertNull(links.single { it.url == CampusShortcuts.EHALL_URL }.site)
-        assertEquals(CampusWebSite.ACADEMIC, links.single { it.url == CampusWebSite.ACADEMIC.entry }.site)
-        assertEquals(CampusWebSite.ENERGY, links.single { it.url == CampusShortcuts.CAMPUS_HOST_URL }.site)
+    fun inKnotShortcutsKeepTheirPortalDestinations() {
+        assertEquals("https://epay.shiep.edu.cn/plat/", CampusShortcut.EPAY.site?.home)
+        assertEquals("https://jw.shiep.edu.cn/eams/login.action", CampusShortcut.ACADEMIC.site?.entry)
+        assertEquals("http://10.50.2.206/", CampusShortcut.ENERGY.site?.entry)
     }
 
     @Test
-    fun catalogMatchesProductChoices() {
-        val items = CampusShortcuts.grid
-        assertEquals(4, items.size)
-
-        val app = items.first { it.target == ShortcutTarget.APP }
-        assertEquals(CampusShortcuts.E_SHIEP_PACKAGE, app.packageName)
-
-        val urls = items.filter { it.target == ShortcutTarget.URL }.map { it.url }
-        assertTrue(urls.contains("https://ehall.shiep.edu.cn/"))
-        assertTrue(urls.contains(CampusShortcuts.CAMPUS_HOST_URL))
-        assertTrue(urls.contains("https://jw.shiep.edu.cn/eams/login.action"))
-        assertTrue(CampusShortcuts.CAMPUS_HOST_URL.startsWith("http://10.50.2.206"))
+    fun externalContainsOnlyTheCampusAppAndEhall() {
+        assertEquals(listOf(CampusShortcut.E_SHIEP, CampusShortcut.EHALL), CampusShortcut.external)
+        CampusShortcut.external.forEach { assertNull(it.site) }
+        assertEquals("cn.edu.shiep.iportal", CampusShortcut.E_SHIEP_PACKAGE)
+        assertEquals("https://ehall.shiep.edu.cn/", CampusShortcut.EHALL_URL)
     }
 }
