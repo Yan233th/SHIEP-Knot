@@ -112,8 +112,40 @@
     <string name="credential_read_failed">Could not read the saved password</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
-    <string name="clear_web_data">Clear web data</string>
-    <string name="clear_web_data_title">Clear web data?</string>
+    <string name="local_data">Local data</string>
+    <string name="local_data_read_failed">Could not read saved data.</string>
+    <string name="local_data_clear_failed">Could not clear all selected data.</string>
+    <string name="personal_schedule">Personal schedule</string>
+    <string name="saved_semester">%1$s · Semester %2$d</string>
+    <plurals name="saved_courses">
+        <item quantity="one">%d course</item>
+        <item quantity="other">%d courses</item>
+    </plurals>
+    <plurals name="saved_exams">
+        <item quantity="one">%d exam</item>
+        <item quantity="other">%d exams</item>
+    </plurals>
+    <string name="other_schedules">Other accounts</string>
+    <string name="other_schedules_detail">Saved courses and exams</string>
+    <string name="campus_data">Campus data</string>
+    <string name="academic_calendars">Academic calendars</string>
+    <string name="classroom_schedules">Classroom schedules</string>
+    <plurals name="saved_years">
+        <item quantity="one">%d academic year</item>
+        <item quantity="other">%d academic years</item>
+    </plurals>
+    <plurals name="saved_semesters">
+        <item quantity="one">%d semester</item>
+        <item quantity="other">%d semesters</item>
+    </plurals>
+    <string name="browser">Browser</string>
+    <string name="web_data">Web data</string>
+    <string name="web_data_detail">Cookies, site data and cache</string>
+    <string name="clear_item">Clear %1$s</string>
+    <string name="clear_semester_message">Remove this semester’s courses and exams from this device?</string>
+    <string name="clear_other_schedules_message">Remove courses and exams for all other accounts on this device?</string>
+    <string name="clear_calendars_message">Remove all downloaded calendars? Saved courses and exams will stay.</string>
+    <string name="clear_rooms_message">Remove the classroom list and all downloaded classroom schedules?</string>
     <string name="clear_web_data_message">Remove cookies, site data, and cache for all accounts in Knot’s browser. Saved credentials and schedules will stay.</string>
     <string name="cancel">Cancel</string>
     <string name="clear">Clear</string>

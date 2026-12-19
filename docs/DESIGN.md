@@ -13,6 +13,18 @@ The user chooses the outcome. Knot handles the steps required to achieve it.
 - Read what is already available. Fetch missing data only when a requested action needs it. Refresh usable data only on request.
 - Let the task determine its lifetime. Switching tabs or rotating the screen must neither cancel a timetable sync nor start another one.
 
+## Data ownership
+
+**The user decides what Knot keeps.**
+
+Settings → Local data lists saved semesters for the current account and groups other accounts’ schedules without recording a list of usernames.
+Delete courses and exams together by source semester, including deferred exams.
+Academic calendars and classroom downloads are independent of personal schedules and of each other.
+Measure only local files; do not fetch data or initialize a WebView for storage statistics.
+
+Confirm the scope before deleting, invalidate affected in-memory copies and never repopulate deleted data without a new request.
+Logs are transient and do not belong in storage management.
+
 ---
 
 ## UI implementation
@@ -172,7 +184,7 @@ Do not use a custom font file unless there is a concrete product need.
 - Settings supports screenshots and screen sharing.
   The password is masked until the user chooses to reveal it.
 - Settings Save is enabled only while the form differs from the last stored credentials.
-- Clear web data is a separate, confirmed action for all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data).
+- Local data → Web data clears all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data) after confirmation.
 - Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.
   **Feedback** opens the repository’s GitHub Issues list without attaching logs or device information.
   External links open in the system browser; About does not introduce a WebView.

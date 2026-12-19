@@ -82,12 +82,11 @@ internal fun ShiepKnotApp(
     snapshot: TunnelSnapshot,
     logs: Flow<String>,
     readProfile: () -> ConnectionConfig,
-    readPassword: (String) -> String,
+    settings: () -> SettingsViewModel,
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
     schedule: () -> ScheduleViewModel,
     onSync: (LocalDate) -> Unit,
-    onSaveSettings: (String, String, String?) -> ConnectionConfig?,
     campusProxy: () -> Proxy?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -181,10 +180,9 @@ internal fun ShiepKnotApp(
                     contentPadding = innerPadding,
                 )
                 MainDestination.SETTINGS -> SettingsPage(
-                    initialConfig = remember { readProfile() },
-                    readPassword = readPassword,
+                    model = settings(),
+                    schedule = schedule,
                     contentPadding = innerPadding,
-                    onSave = onSaveSettings,
                 )
             }
         }

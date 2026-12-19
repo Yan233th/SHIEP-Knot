@@ -103,7 +103,7 @@ Changing who signs in does not change how EAMS interprets the header.
 
 ## Clearing web data
 
-Settings → Clear web data removes cookies, cache and site storage for every Knot account after confirmation.
+Settings → Local data → Web data removes cookies, cache and site storage for every Knot account after confirmation.
 Saved credentials and schedules are separate, so a later visit can sign in again automatically.
 This does not sign out other browsers or apps.
 

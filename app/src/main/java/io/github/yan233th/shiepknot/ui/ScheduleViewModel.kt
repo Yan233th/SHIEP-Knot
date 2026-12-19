@@ -12,12 +12,16 @@ import androidx.lifecycle.viewModelScope
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.CampusSignInException
 import io.github.yan233th.shiepknot.config.AppSettings
+import io.github.yan233th.shiepknot.schedule.CampusData
+import io.github.yan233th.shiepknot.schedule.CampusUsage
 import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
 import io.github.yan233th.shiepknot.schedule.RoomDay
 import io.github.yan233th.shiepknot.schedule.RoomRepository
+import io.github.yan233th.shiepknot.schedule.SavedTerm
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
+import io.github.yan233th.shiepknot.schedule.TermId
 import io.github.yan233th.shiepknot.schedule.syncSchedule
 import java.io.IOException
 import java.net.Proxy
@@ -35,6 +39,12 @@ internal data class RoomLookup(
     val day: RoomDay? = null,
     val loading: Boolean = true,
     val failed: Boolean = false,
+)
+
+internal data class LocalData(
+    val terms: List<SavedTerm>,
+    val otherSchedules: Boolean,
+    val campus: List<CampusUsage>,
 )
 
 /** A user request belongs to the activity, not the currently composed tab. */
@@ -58,6 +68,29 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
     private fun invalidateEvents() {
         cached = null
         revision++
+    }
+
+    suspend fun localData(account: String): LocalData = withContext(Dispatchers.IO) {
+        LocalData(store.savedTerms(account), store.hasOtherSchedules(account), rooms.usage())
+    }
+
+    suspend fun removeTerm(account: String, term: TermId) {
+        check(!syncing)
+        try {
+            withContext(Dispatchers.IO) { store.removeTerm(account, term) }
+        } finally {
+            invalidateEvents()
+        }
+    }
+
+    suspend fun removeOtherSchedules(account: String) = withContext(Dispatchers.IO) {
+        store.removeOtherSchedules(account)
+    }
+
+    suspend fun clearCampusData(data: CampusData) {
+        check(data != CampusData.Calendars || !syncing)
+        dismissRooms()
+        rooms.clear(data)
     }
 
     private var roomJob: Job? = null

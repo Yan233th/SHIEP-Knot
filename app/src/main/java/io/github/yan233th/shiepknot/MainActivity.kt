@@ -24,6 +24,7 @@ import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
 import io.github.yan233th.shiepknot.runtime.tunnelState
 import io.github.yan233th.shiepknot.ui.MainDestination
 import io.github.yan233th.shiepknot.ui.ScheduleViewModel
+import io.github.yan233th.shiepknot.ui.SettingsViewModel
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
@@ -31,6 +32,7 @@ import io.github.yan233th.shiepknot.vpn.TunnelService
 class MainActivity : ComponentActivity() {
     private val settings by lazy { AppSettings(applicationContext) }
     private val schedule by viewModels<ScheduleViewModel>()
+    private val settingsPage by viewModels<SettingsViewModel>()
 
     private var destination by mutableStateOf(MainDestination.HOME)
     private var pendingStart: ConnectionConfig? = null
@@ -68,14 +70,13 @@ class MainActivity : ComponentActivity() {
                     snapshot = snapshot,
                     logs = tunnelState.logs,
                     readProfile = { settings.readProfile() },
-                    readPassword = { settings.readPassword(it) },
+                    settings = { settingsPage },
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = { handleVpnToggle(snapshot) },
                     schedule = { schedule },
                     onSync = { monday ->
                         schedule.sync(settings, monday) { tunnelState.snapshots.value.campusProxy }
                     },
-                    onSaveSettings = ::saveSettings,
                     campusProxy = { tunnelState.snapshots.value.campusProxy },
                 )
             }
@@ -161,21 +162,6 @@ class MainActivity : ComponentActivity() {
             return null
         }
         return validation.getOrThrow()
-    }
-
-    private fun saveSettings(server: String, username: String, password: String?): ConnectionConfig? {
-        return try {
-            val config = settings.save(server, username, password)
-            if (password != null) schedule.cancelSync()
-            Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
-            config
-        } catch (error: IllegalArgumentException) {
-            Toast.makeText(this, error.message, Toast.LENGTH_SHORT).show()
-            null
-        } catch (_: Exception) {
-            Toast.makeText(this, R.string.credential_save_failed, Toast.LENGTH_SHORT).show()
-            null
-        }
     }
 
     private companion object {
