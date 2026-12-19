@@ -2,7 +2,13 @@ package io.github.yan233th.shiepknot.schedule
 
 import java.io.IOException
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,5 +62,45 @@ class RoomRepositoryTest {
         assertTrue(runCatching { rooms.load(monday) }.exceptionOrNull() is IOException)
         assertEquals(listOf("calendar/index.json", "calendar/index.json"), requests)
         assertEquals(0, rooms.calendarRevision.value)
+    }
+
+    @Test fun cancellingALookupInterruptsTheDownloadAndReleasesTheRepository() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val requests = mutableListOf<String>()
+        val rooms = RoomRepository(files.root) { path ->
+            requests += path
+            entered.complete(Unit)
+            release.await()
+            throw IOException("Unexpected completion")
+        }
+        val lookup = launch { rooms.load(monday) }
+        try {
+            withTimeout(5_000) {
+                entered.await()
+                lookup.cancelAndJoin()
+                assertTrue(rooms.usage().isEmpty())
+            }
+        } finally {
+            release.countDown()
+        }
+        assertEquals(listOf("calendar/index.json"), requests)
+        assertTrue(files.root.listFiles()!!.isEmpty())
+    }
+
+    @Test fun cancelledTransfersDoNotDecodeLateBytesOrReportNetworkErrors() = runBlocking {
+        for (fail in listOf(false, true)) {
+            val lookup = launch {
+                val rooms = RoomRepository(files.root) {
+                    cancel()
+                    if (fail) throw IOException("Interrupted")
+                    byteArrayOf()
+                }
+                rooms.load(monday)
+            }
+            lookup.join()
+            assertTrue(lookup.isCancelled)
+            assertTrue(files.root.listFiles()!!.isEmpty())
+        }
     }
 }

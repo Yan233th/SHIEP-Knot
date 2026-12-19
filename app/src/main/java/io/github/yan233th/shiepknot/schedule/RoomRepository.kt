@@ -15,6 +15,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -118,7 +119,7 @@ private class Documents(
 ) {
     private val pending = mutableMapOf<File, ByteArray>()
 
-    fun calendarFor(date: LocalDate): List<TeachingTerm> {
+    suspend fun calendarFor(date: LocalDate): List<TeachingTerm> {
         if (!refresh) localCalendar(directory, date).takeIf { it.isNotEmpty() }?.let { return it }
         val candidates = candidateYears(date)
         val years = read("calendar/index.json", missing = { !it.containsAll(candidates) }) { obj ->
@@ -134,7 +135,7 @@ private class Documents(
         return terms
     }
 
-    fun roomTerm(term: TeachingTerm): TermRooms? {
+    suspend fun roomTerm(term: TeachingTerm): TermRooms? {
         val listed = read("rooms/index.json", missing = { term.id !in it }) { doc -> doc.objects("terms").map { it.termId() } }
         if (term.id !in listed) return null
         val inventory = read("rooms/inventory.json", missing = { it.isEmpty() }) { doc ->
@@ -165,14 +166,23 @@ private class Documents(
         return TermRooms(term, inventory, schedule)
     }
 
-    private fun <T : Any> read(path: String, missing: (T) -> Boolean = { false }, parse: (JSONObject) -> T): T {
+    private suspend fun <T : Any> read(
+        path: String,
+        missing: (T) -> Boolean = { false },
+        parse: (JSONObject) -> T,
+    ): T {
+        val context = currentCoroutineContext()
+        context.ensureActive()
         val file = File(directory, path)
         val cached = if (refresh) null else cached(file, parse)
         if (cached != null && (file in checkedFiles || !missing(cached))) return cached
         return try {
-            val bytes = fetch(path)
+            val bytes = runInterruptible { fetch(path) }
+            context.ensureActive()
             decode(bytes, parse).also { pending[file] = bytes }
         } catch (e: IOException) {
+            // An interrupted connection may report an I/O failure instead of cancellation.
+            context.ensureActive()
             cached ?: throw e
         }
     }
