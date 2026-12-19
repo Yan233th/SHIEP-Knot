@@ -18,6 +18,35 @@ class PersonalScheduleStoreTest {
         LocalTime.of(8, 20), LocalTime.of(9, 5), "Room A", "Instructor A, Instructor B")
     private val exam = course.copy(kind = ScheduleKind.Exam, date = course.date.plusMonths(2), instructor = "")
 
+    @Test fun managingSnapshotsCountsCoursesAndUsesTheSourceTermForDeferredExams() {
+        val store = PersonalScheduleStore(files.root)
+        store.replace("first", autumn, ScheduleKind.Course, listOf(course, course.copy(date = course.date.plusWeeks(1))))
+        store.replace("first", autumn, ScheduleKind.Exam, listOf(exam.copy(date = LocalDate.of(2027, 3, 15))))
+        store.replace("first", spring, ScheduleKind.Exam, emptyList())
+        store.replace("second", autumn, ScheduleKind.Course, listOf(course))
+        assertEquals(listOf(SavedTerm(spring, null, 0), SavedTerm(autumn, 1, 1)), store.savedTerms("first"))
+        store.removeTerm("first", autumn)
+        assertEquals(listOf(SavedTerm(spring, null, 0)), store.savedTerms("first"))
+        assertEquals(listOf(course), store.load("second"))
+        assertEquals(true, store.hasOtherSchedules("first"))
+        store.removeOtherSchedules("first")
+        assertEquals(false, store.hasOtherSchedules("first"))
+        assertEquals(listOf(SavedTerm(spring, null, 0)), store.savedTerms("first"))
+        assertEquals(emptyList<ScheduleEvent>(), store.load("second"))
+    }
+
+    @Test fun removingAnAccountLeavesOtherAccountsManageableWithoutSigningBackIn() {
+        val store = PersonalScheduleStore(files.root)
+        store.replace("first", autumn, ScheduleKind.Course, listOf(course))
+        store.replace("second", autumn, ScheduleKind.Exam, listOf(exam))
+        store.removeAccount("first")
+        assertEquals(emptyList<ScheduleEvent>(), store.load("first"))
+        assertEquals(listOf(exam), store.load("second"))
+        assertEquals(true, store.hasOtherSchedules(""))
+        store.removeOtherSchedules("")
+        assertEquals(false, store.hasOtherSchedules(""))
+    }
+
     @Test fun replacingOneTermAndKindPreservesTheOtherSnapshotsAndAccounts() {
         val store = PersonalScheduleStore(files.root)
         val nextCourse = course.copy(term = spring, date = course.date.plusMonths(6))
@@ -79,5 +108,8 @@ class PersonalScheduleStoreTest {
         assertEquals(emptyList<ScheduleEvent>(), store.load("first"))
         files.root.walk().single { it.extension == "events" }.writeBytes(byteArrayOf(0))
         assertThrows(IOException::class.java) { store.load("first") }
+        assertEquals(listOf(SavedTerm(autumn, null, null)), store.savedTerms("first"))
+        store.removeTerm("first", autumn)
+        assertEquals(emptyList<SavedTerm>(), store.savedTerms("first"))
     }
 }

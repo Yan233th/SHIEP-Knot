@@ -33,6 +33,26 @@ internal class RoomRepository(filesDir: File, private val fetch: (String) -> Byt
     private val calendarChanges = MutableStateFlow(0)
     val calendarRevision = calendarChanges.asStateFlow()
 
+    suspend fun usage(): List<CampusUsage> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            CampusData.entries.mapNotNull { directory.toPath().resolve(it.folder).usage(it) }
+        }
+    }
+
+    suspend fun clear(data: CampusData) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val folder = directory.toPath().resolve(data.folder)
+            try {
+                folder.deleteDataDirectory()
+            } finally {
+                // A cached room day also embeds the calendar used to resolve its week.
+                last = null
+                checkedFiles.removeAll { it.toPath().startsWith(folder) }
+                if (data == CampusData.Calendars) calendarChanges.value++
+            }
+        }
+    }
+
     // Display never needs the remote index, even when the local calendar is missing.
     suspend fun cachedWeek(date: LocalDate): CampusWeek = withContext(Dispatchers.IO) {
         candidateYears(date).asSequence().mapNotNull { year ->

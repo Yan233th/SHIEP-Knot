@@ -5,6 +5,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -14,11 +15,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Base64
 
+internal data class SavedTerm(val id: TermId, val courses: Int?, val exams: Int?)
+
 /** Each atomic file holds one account's courses or exams for one term. Call on an IO thread. */
 internal class PersonalScheduleStore(filesDir: File) {
     private val root = filesDir.toPath().resolve("personal-schedule-v1")
 
-    fun load(account: String): List<ScheduleEvent> {
+    private fun snapshots(account: String): List<Snapshot> {
         if (account.isBlank()) return emptyList()
         val directory = directory(account)
         if (Files.notExists(directory)) return emptyList()
@@ -30,10 +33,58 @@ internal class PersonalScheduleStore(filesDir: File) {
                         ?: throw IOException("Unknown timetable file")
                     val (year, number, kind) = match.destructured
                     if (!validYear(year)) throw IOException("Invalid timetable year")
-                    addAll(read(path, TermId(year, number.toInt()), ScheduleKind.valueOf(kind)))
+                    add(Snapshot(path, TermId(year, number.toInt()), ScheduleKind.valueOf(kind)))
                 }
             }
-        }.sortedWith(compareBy({ it.date }, { it.start }, { it.end }, { it.kind }, { it.title }, { it.location }))
+        }
+    }
+
+    private data class Snapshot(val path: Path, val term: TermId, val kind: ScheduleKind)
+
+    fun load(account: String): List<ScheduleEvent> = snapshots(account)
+        .flatMap { read(it.path, it.term, it.kind) }
+        .sortedWith(compareBy({ it.date }, { it.start }, { it.end }, { it.kind }, { it.title }, { it.location }))
+
+    // Keep even empty or unreadable snapshots removable. Repeated meetings count as one course.
+    fun savedTerms(account: String): List<SavedTerm> = snapshots(account).groupBy { it.term }
+        .map { (term, files) ->
+            val counts = files.associate { file ->
+                file.kind to try {
+                    val events = read(file.path, term, file.kind)
+                    if (file.kind == ScheduleKind.Course) events.distinctBy { it.title }.size else events.size
+                } catch (_: IOException) {
+                    null
+                }
+            }
+            SavedTerm(term, counts[ScheduleKind.Course], counts[ScheduleKind.Exam])
+        }.sortedWith(compareByDescending<SavedTerm> { it.id.year }.thenByDescending { it.id.number })
+
+    @Synchronized
+    fun removeTerm(account: String, term: TermId) {
+        snapshots(account).filter { it.term == term }.forEach { Files.deleteIfExists(it.path) }
+    }
+
+    @Synchronized
+    fun removeAccount(account: String) {
+        require(account.isNotBlank())
+        directory(account).deleteDataDirectory()
+    }
+
+    private fun otherAccounts(account: String): List<Path> {
+        if (Files.notExists(root)) return emptyList()
+        val current = directory(account)
+        return Files.newDirectoryStream(root).use { dirs ->
+            dirs.filter { it != current && accountName.matches(it.fileName.toString()) && Files.isDirectory(it, NOFOLLOW_LINKS) }
+        }
+    }
+
+    fun hasOtherSchedules(account: String): Boolean = otherAccounts(account).any { dir ->
+        Files.newDirectoryStream(dir).use { it.iterator().hasNext() }
+    }
+
+    @Synchronized
+    fun removeOtherSchedules(account: String) {
+        otherAccounts(account).forEach { it.deleteDataDirectory() }
     }
 
     fun replace(account: String, term: TermId, kind: ScheduleKind, events: List<ScheduleEvent>) {
@@ -94,6 +145,7 @@ internal class PersonalScheduleStore(filesDir: File) {
     private companion object {
         // The original format starts with a nonnegative event count.
         const val version2 = -2
+        val accountName = Regex("[A-Za-z0-9_-]{43}")
         val academicYear = Regex("""\d{4}-\d{4}""")
         val snapshotName = Regex("""($academicYear)_([12])_(Course|Exam)\.events""")
         fun validYear(year: String) = academicYear.matches(year) && year.takeLast(4).toInt() == year.take(4).toInt() + 1

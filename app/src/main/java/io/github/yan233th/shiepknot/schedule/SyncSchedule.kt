@@ -37,9 +37,12 @@ internal suspend fun PersonalScheduleStore.updateSchedule(
     fun update(kind: ScheduleKind): IOException? {
         context.ensureActive()
         val events = try { query(kind) } catch (e: IOException) { return e }
-        context.ensureActive()
         return try {
-            replace(account, term, kind, events)
+            // Serialize the final cancellation check and write with local deletions, not the query.
+            synchronized(this) {
+                context.ensureActive()
+                replace(account, term, kind, events)
+            }
             null
         } catch (_: IOException) {
             ScheduleSaveException()
