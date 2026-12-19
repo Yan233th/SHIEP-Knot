@@ -1,5 +1,6 @@
 package io.github.yan233th.shiepknot.campus
 
+import android.webkit.WebResourceRequest
 import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +9,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusWebSignInTest {
+    @Test fun onlyMainFrameGetsReceiveSpecialHandling() {
+        fun request(mainFrame: Boolean, method: String) = object : WebResourceRequest {
+            override fun isForMainFrame() = mainFrame
+            override fun getMethod() = method
+            override fun isRedirect() = false
+            override fun hasGesture() = false
+            override fun getUrl() = error("Unexpected URL lookup")
+            override fun getRequestHeaders() = emptyMap<String, String>()
+        }
+        assertTrue(request(true, "GET").isMainFrameGet)
+        assertFalse(request(false, "GET").isMainFrameGet)
+        assertFalse(request(true, "POST").isMainFrameGet)
+    }
+
     @Test fun academicSignOutStaysInTheBrowserWithoutRestartingSignIn() {
         val site = CampusWebSite.ACADEMIC
         val landing = URI("https://ids.shiep.edu.cn/authserver/login")
@@ -18,31 +33,29 @@ class CampusWebSignInTest {
         )) {
             assertTrue(site.allows(page))
             assertFalse(site.isIdsLogin(page))
-            assertNull(site.upgradeNavigation(page, true, "GET", redirect = true))
+            assertNull(site.upgradeNavigation(page, redirect = true))
         }
         for (host in listOf("ids.shiep.edu.cn", "ids.shiep.edu.cn:80")) {
             val plain = URI("http://$host/authserver/login")
             assertFalse(site.allows(plain))
             assertNull(site.upgradeCallback(plain))
-            assertEquals(landing.toString(), site.upgradeNavigation(plain, true, "GET", redirect = true))
+            assertEquals(landing.toString(), site.upgradeNavigation(plain, redirect = true))
         }
     }
 
     @Test fun onlyTheBareIdsLandingRedirectIsUpgraded() {
         val site = CampusWebSite.ACADEMIC
         val page = URI("http://ids.shiep.edu.cn/authserver/login")
-        assertNull(site.upgradeNavigation(page, false, "GET", redirect = true))
-        assertNull(site.upgradeNavigation(page, true, "POST", redirect = true))
-        assertNull(site.upgradeNavigation(page, true, "GET", redirect = false))
+        assertNull(site.upgradeNavigation(page, redirect = false))
         for (other in listOf(
             "$page?service=$ACADEMIC_CAS_SERVICE", "$page#section", "$page/",
             "http://ids.shiep.edu.cn:8080/authserver/login", "http://user@ids.shiep.edu.cn/authserver/login",
             "http://outside.example/authserver/login",
         )) {
-            assertNull(site.upgradeNavigation(URI(other), true, "GET", redirect = true))
+            assertNull(site.upgradeNavigation(URI(other), redirect = true))
         }
         for (other in listOf(CampusWebSite.ENERGY, CampusWebSite.EPAY)) {
-            assertNull(other.upgradeNavigation(page, true, "GET", redirect = true))
+            assertNull(other.upgradeNavigation(page, redirect = true))
         }
     }
 
@@ -57,15 +70,13 @@ class CampusWebSignInTest {
     @Test fun onlyTheAcademicHomeNavigationNeedsAFullDocument() {
         val site = CampusWebSite.ACADEMIC
         val home = URI("https://jw.shiep.edu.cn/eams/home.action")
-        assertTrue(site.needsFullDocument(home, true, "GET"))
-        assertFalse(site.needsFullDocument(home, false, "GET"))
-        assertFalse(site.needsFullDocument(home, true, "POST"))
-        assertFalse(CampusWebSite.ENERGY.needsFullDocument(home, true, "GET"))
+        assertTrue(site.needsFullDocument(home))
+        assertFalse(CampusWebSite.ENERGY.needsFullDocument(home))
         for (other in listOf(
             "$home?partial=1", "$home#anchor", "http://jw.shiep.edu.cn/eams/home.action",
             "https://jw.shiep.edu.cn:8443/eams/home.action", "https://example.org/eams/home.action",
             "https://jw.shiep.edu.cn/eams/home!welcome.action", ACADEMIC_SIGN_IN_URL, ENERGY_URL,
-        )) assertFalse(site.needsFullDocument(URI(other), true, "GET"))
+        )) assertFalse(site.needsFullDocument(URI(other)))
     }
 
     @Test fun onlyTheSelectedServicesOfficialLoginPageStartsSignIn() {

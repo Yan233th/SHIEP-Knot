@@ -43,6 +43,9 @@ import java.net.Proxy
 import java.net.URI
 import kotlin.math.roundToInt
 
+internal val WebResourceRequest.isMainFrameGet: Boolean
+    get() = isForMainFrame && method == "GET"
+
 internal class CampusWebActivity : ComponentActivity() {
     private var page: WebView? = null
     private var allowInitialSignIn = true
@@ -136,19 +139,20 @@ internal class CampusWebActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.isForMainFrame) signIn?.cancel()
                 val address = request.url.address() ?: return true
-                // WebView only intercepts the first URL in a redirect chain.
-                if (request.isRedirect && site.needsFullDocument(address, request.isForMainFrame, request.method)) {
-                    view.loadUrl(address.toASCIIString())
-                    return true
-                }
-                if (allowInitialSignIn && request.isForMainFrame && request.method == "GET" && site.isIdsLogin(address)) {
-                    signInBeforeNavigation(view, site, address, cookies, proxy)
-                    return true
-                }
-                val upgraded = site.upgradeNavigation(address, request.isForMainFrame, request.method, request.isRedirect)
-                if (upgraded != null) {
-                    view.loadUrl(upgraded)
-                    return true
+                if (request.isMainFrameGet) {
+                    // WebView only intercepts the first URL in a redirect chain.
+                    if (request.isRedirect && site.needsFullDocument(address)) {
+                        view.loadUrl(address.toASCIIString())
+                        return true
+                    }
+                    if (allowInitialSignIn && site.isIdsLogin(address)) {
+                        signInBeforeNavigation(view, site, address, cookies, proxy)
+                        return true
+                    }
+                    site.upgradeNavigation(address, request.isRedirect)?.let { upgraded ->
+                        view.loadUrl(upgraded)
+                        return true
+                    }
                 }
                 return !site.allows(address)
             }
@@ -156,7 +160,7 @@ internal class CampusWebActivity : ComponentActivity() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val address = request.url.address() ?: return blocked()
                 if (!site.allows(address)) return blocked()
-                if (!site.needsFullDocument(address, request.isForMainFrame, request.method)) return null
+                if (!request.isMainFrameGet || !site.needsFullDocument(address)) return null
                 return academicHomeDocument(cookies, proxy, request.requestHeaders["User-Agent"])
             }
 

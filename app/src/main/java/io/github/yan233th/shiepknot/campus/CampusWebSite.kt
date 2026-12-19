@@ -15,8 +15,7 @@ internal enum class CampusWebSite(val entry: String, val home: String = entry) {
 
     fun isServicePage(address: URI): Boolean = address.hasOrigin(origin.scheme, origin.host)
 
-    fun needsFullDocument(address: URI, mainFrame: Boolean, method: String): Boolean =
-        this == ACADEMIC && mainFrame && method == "GET" && address == academicHome
+    fun needsFullDocument(address: URI): Boolean = this == ACADEMIC && address == academicHome
 
     fun isIdsLogin(address: URI): Boolean = campusIdsService(address, this) != null
 
@@ -38,8 +37,7 @@ internal enum class CampusWebSite(val entry: String, val home: String = entry) {
         return ACADEMIC_SIGN_IN_URL + (address.rawQuery?.let { "?$it" } ?: "")
     }
 
-    fun upgradeNavigation(address: URI, mainFrame: Boolean, method: String, redirect: Boolean): String? {
-        if (!mainFrame || method != "GET") return null
+    fun upgradeNavigation(address: URI, redirect: Boolean): String? {
         // EAMS can redirect to the plain HTTP version of the IDS landing page.
         if (this == ACADEMIC && redirect && address.hasOrigin("http", IDS_HOST) &&
             address.rawPath == "/authserver/login" && address.rawQuery == null && address.rawFragment == null) {
