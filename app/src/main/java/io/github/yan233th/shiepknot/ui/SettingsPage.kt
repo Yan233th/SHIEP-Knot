@@ -2,8 +2,8 @@ package io.github.yan233th.shiepknot.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,13 +19,11 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -59,22 +58,54 @@ internal fun SettingsPage(
     val context = LocalContext.current
     val stored = model.profile
     val server = rememberTextFieldState(initialText = stored.server)
-    var usernameDraft by rememberSaveable { mutableStateOf<String?>(null) }
-    val username = usernameDraft ?: stored.username
+    var username by rememberSaveable(stored.username) { mutableStateOf(stored.username) }
     var replacement by remember(stored) { mutableStateOf<String?>(null) }
     var revealed by remember(stored) { mutableStateOf<String?>(null) }
     var passwordVisible by remember(stored) { mutableStateOf(false) }
-    val useStored = replacement == null && stored.hasPassword && username.trim() == stored.username
+    val sameAccount = username.trim() == stored.username
+    val hasSavedPassword = sameAccount && stored.hasPassword
+    val useStored = hasSavedPassword && replacement == null
+    val password = replacement ?: revealed.orEmpty()
     val dirty = server.text.toString() != stored.server || username != stored.username || replacement != null
     val scroll = rememberScrollState()
     var localData by rememberSaveable { mutableStateOf(false) }
 
-    model.target?.let { target ->
-        ClearDialog(target, model.clearing, onCancel = { model.target = null }, onConfirm = { model.confirm(schedule()) })
-    }
     if (localData) {
         LocalDataPage(contentPadding, model, schedule()) { localData = false }
         return
+    }
+
+    var usernameFocused by remember { mutableStateOf(false) }
+    var passwordFocused by remember { mutableStateOf(false) }
+    var serverFocused by remember { mutableStateOf(false) }
+
+    fun editUsername(value: String) {
+        if (value.trim() != username.trim()) {
+            revealed = null
+            passwordVisible = false
+            if (value.isBlank() || hasSavedPassword) replacement = null
+        }
+        username = value
+    }
+
+    fun editPassword(value: String) {
+        replacement = value.takeIf { it.isNotEmpty() || hasSavedPassword }
+        revealed = null
+        if (value.isEmpty()) passwordVisible = false
+    }
+
+    fun togglePassword() {
+        if (useStored && !passwordVisible) {
+            val saved = model.readPassword()
+            if (saved.isBlank()) {
+                Toast.makeText(context, R.string.credential_read_failed, Toast.LENGTH_SHORT).show()
+                return
+            }
+            revealed = saved
+        } else {
+            revealed = null
+        }
+        passwordVisible = !passwordVisible
     }
 
     val hintColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -97,48 +128,31 @@ internal fun SettingsPage(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = stringResource(R.string.settings_credentials_title),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_credentials_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (stored.username.isNotBlank()) {
-                            AccountMenu(stored.hasPassword, enabled = usernameDraft == null && replacement == null) {
-                                revealed = null
-                                passwordVisible = false
-                                model.target = it
-                            }
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_credentials_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_credentials_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     OutlinedTextField(
                         value = username,
-                        onValueChange = {
-                            if (username.trim() == stored.username && it.trim() != stored.username) {
-                                revealed = null
-                                if (stored.hasPassword) replacement = null
-                                passwordVisible = false
-                            }
-                            usernameDraft = it.takeUnless { value -> value == stored.username }
-                        },
+                        onValueChange = ::editUsername,
                         label = { Text(stringResource(R.string.username)) },
+                        trailingIcon = if (usernameFocused && username.isNotEmpty()) {
+                            { ClearButton(R.string.username) { editUsername("") } }
+                        } else null,
                         singleLine = true,
                         shape = ShiepControlShape,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { usernameFocused = it.hasFocus }.focusGroup(),
                     )
                     OutlinedTextField(
-                        value = replacement ?: revealed.orEmpty(),
-                        onValueChange = {
-                            replacement = it.ifEmpty { null }
-                            revealed = null
-                            if (it.isEmpty()) passwordVisible = false
-                        },
+                        value = password,
+                        onValueChange = ::editPassword,
                         label = {
                             Text(stringResource(if (useStored && !passwordVisible) R.string.password_saved else R.string.password))
                         },
@@ -152,36 +166,19 @@ internal fun SettingsPage(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         trailingIcon = {
-                            IconButton(onClick = {
-                                if (useStored && !passwordVisible) {
-                                    val password = model.readPassword()
-                                    if (password.isBlank()) {
-                                        Toast.makeText(context, R.string.credential_read_failed, Toast.LENGTH_SHORT).show()
-                                        return@IconButton
-                                    }
-                                    revealed = password
-                                } else {
-                                    revealed = null
+                            Row {
+                                if (passwordFocused && (useStored || password.isNotEmpty())) {
+                                    ClearButton(R.string.password) { editPassword("") }
                                 }
-                                passwordVisible = !passwordVisible
-                            }) {
-                                Icon(
-                                    imageVector = if (passwordVisible) {
-                                        Icons.Outlined.VisibilityOff
-                                    } else {
-                                        Icons.Outlined.Visibility
-                                    },
-                                    contentDescription = stringResource(
-                                        if (passwordVisible) {
-                                            R.string.hide_password
-                                        } else {
-                                            R.string.show_password
-                                        },
-                                    ),
-                                )
+                                IconButton(onClick = ::togglePassword) {
+                                    Icon(
+                                        if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                        stringResource(if (passwordVisible) R.string.hide_password else R.string.show_password),
+                                    )
+                                }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { passwordFocused = it.hasFocus }.focusGroup(),
                     )
                 }
             }
@@ -191,10 +188,13 @@ internal fun SettingsPage(
                     label = { Text(stringResource(R.string.server)) },
                     labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
                     placeholder = { Text(DEFAULT_VPN_SERVER, color = hintColor) },
+                    trailingIcon = if (serverFocused && server.text.isNotEmpty()) {
+                        { ClearButton(R.string.server) { server.setTextAndPlaceCursorAtEnd("") } }
+                    } else null,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     shape = ShiepControlShape,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp).onFocusChanged { serverFocused = it.hasFocus }.focusGroup(),
                 )
             }
 
@@ -202,7 +202,7 @@ internal fun SettingsPage(
                 onClick = {
                     model.save(server.text.toString(), username, replacement, schedule)?.let { saved ->
                         server.setTextAndPlaceCursorAtEnd(saved.server)
-                        usernameDraft = null
+                        username = saved.username
                         replacement = null
                         revealed = null
                         passwordVisible = false
@@ -226,7 +226,7 @@ internal fun SettingsPage(
 
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.clickable(enabled = username.trim() == stored.username) {
+                    Modifier.clickable(enabled = sameAccount) {
                         revealed = null
                         passwordVisible = false
                         localData = true
@@ -243,23 +243,8 @@ internal fun SettingsPage(
 }
 
 @Composable
-private fun AccountMenu(hasPassword: Boolean, enabled: Boolean, onSelect: (ClearTarget) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(enabled = enabled, onClick = { expanded = true }) {
-            Icon(Icons.Outlined.MoreVert, stringResource(R.string.account_actions))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (hasPassword) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.forget_password)) }, onClick = {
-                    expanded = false
-                    onSelect(ClearTarget.Password)
-                })
-            }
-            DropdownMenuItem(text = { Text(stringResource(R.string.remove_account)) }, onClick = {
-                expanded = false
-                onSelect(ClearTarget.Account)
-            })
-        }
+private fun ClearButton(label: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Outlined.Clear, stringResource(R.string.clear_item, stringResource(label)))
     }
 }

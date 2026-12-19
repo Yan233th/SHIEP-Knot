@@ -50,6 +50,9 @@ internal fun LocalDataPage(
 ) {
     BackHandler(onBack = back)
     val account = model.profile.username
+    model.target?.let { target ->
+        ClearDialog(target, model.clearing, onCancel = { model.target = null }, onConfirm = { model.confirm(schedule) })
+    }
     var data by remember(account) { mutableStateOf<LocalData?>(null) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(account, schedule.revision, schedule.syncing, model.dataRevision) {
@@ -118,6 +121,11 @@ internal fun LocalDataPage(
             DataGroup(stringResource(R.string.browser)) {
                 DataRow(ClearTarget.Web, stringResource(R.string.web_data_detail), model)
             }
+            if (account.isNotEmpty()) {
+                DataGroup(stringResource(R.string.settings_credentials_title)) {
+                    DataRow(ClearTarget.Account, account, model)
+                }
+            }
         }
     }
 }
@@ -139,7 +147,7 @@ private fun DataRow(target: ClearTarget, detail: String, model: SettingsViewMode
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = { model.target = target }, enabled = enabled) {
-            Icon(Icons.Outlined.Delete, stringResource(R.string.clear_item, title))
+            Icon(Icons.Outlined.Delete, if (target == ClearTarget.Account) title else stringResource(R.string.clear_item, title))
         }
     }
 }
@@ -153,26 +161,20 @@ private fun ClearTarget.label(): String = when (this) {
     })
     ClearTarget.OtherSchedules -> stringResource(R.string.other_schedules)
     ClearTarget.Web -> stringResource(R.string.web_data)
-    ClearTarget.Password -> stringResource(R.string.forget_password)
     ClearTarget.Account -> stringResource(R.string.remove_account)
 }
 
 @Composable
-internal fun ClearDialog(target: ClearTarget, busy: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) {
+private fun ClearDialog(target: ClearTarget, busy: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) {
     val message = when (target) {
         is ClearTarget.Semester -> R.string.clear_semester_message
         is ClearTarget.Campus -> if (target.data == CampusData.Calendars) R.string.clear_calendars_message
             else R.string.clear_rooms_message
         ClearTarget.OtherSchedules -> R.string.clear_other_schedules_message
         ClearTarget.Web -> R.string.clear_web_data_message
-        ClearTarget.Password -> R.string.forget_password_message
         ClearTarget.Account -> R.string.remove_account_message
     }
-    val confirm = when (target) {
-        ClearTarget.Password -> R.string.forget
-        ClearTarget.Account -> R.string.remove
-        else -> R.string.clear
-    }
+    val confirm = if (target == ClearTarget.Account) R.string.remove else R.string.clear
     AlertDialog(
         onDismissRequest = { if (!busy) onCancel() },
         title = { Text(target.label()) },

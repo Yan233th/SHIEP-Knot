@@ -35,31 +35,27 @@ class AppSettings internal constructor(
         )
     }
 
-    /** Null keeps the existing encrypted record, but only for the same user. */
+    /** Null leaves the password untouched for the same user. An empty string explicitly clears it. */
     fun save(server: String, username: String, newPassword: String?): ConnectionConfig {
         val current = readProfile()
-        val config = if (newPassword == null && username.trim() == current.username) {
-            // The server remains editable after forgetting a password or removing an account.
-            current.copy(server = ConnectionValidator.forServer(server).getOrThrow())
+        val name = username.trim()
+        val config = if (newPassword.isNullOrEmpty() && (name.isEmpty() || name == current.username)) {
+            ConnectionConfig(
+                server = ConnectionValidator.forServer(server).getOrThrow(),
+                username = name,
+                hasPassword = name.isNotEmpty() && newPassword == null && current.hasPassword,
+            )
         } else {
-            ConnectionValidator.forSettings(server, username, !newPassword.isNullOrBlank()).getOrThrow()
+            ConnectionValidator.forSettings(server, name, !newPassword.isNullOrBlank()).getOrThrow()
         }
         val editor = credentials.edit()
-            .putString(KEY_SERVER, config.server)
-            .putString(KEY_USERNAME, config.username)
-        if (newPassword != null) passwordStore.writeTo(editor, newPassword.trim())
+        if (!config.hasPassword) editor.clear()
+        editor.putString(KEY_SERVER, config.server)
+        if (name.isNotEmpty()) editor.putString(KEY_USERNAME, name)
+        if (!newPassword.isNullOrEmpty()) passwordStore.writeTo(editor, newPassword.trim())
         editor.apply()
+        if (name.isEmpty() && current.username.isNotEmpty()) legacySettings.edit().clear().apply()
         return config
-    }
-
-    /** Only the server and identity survive. Never decrypt the password to forget it. Run on IO. */
-    internal fun forgetPassword(account: String) {
-        val current = readProfile()
-        require(account.isNotBlank() && current.username == account)
-        check(credentials.edit().clear()
-            .putString(KEY_SERVER, current.server)
-            .putString(KEY_USERNAME, account)
-            .commit())
     }
 
     internal fun removeAccount(account: String) {

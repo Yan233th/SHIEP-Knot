@@ -16,8 +16,9 @@ Connect to the campus VPN, open campus services, and view your weekly timetable.
 Save your school username and password in Settings for campus sign-in and timetable sync.
 The VPN uses [SHIEP’s default server](https://metc.shiep.edu.cn/2e/c6/c4582a208582/page.htm) (`vpn.shiep.edu.cn`).
 Clear a custom address and save to restore the default.
-Use the school account menu to forget the password or remove the account and its local data.
-Settings → Local data lets you delete saved semesters, campus downloads or browser data separately.
+Clear the password field and tap **Save** to forget the password. Clearing the username also clears its password.
+Neither action deletes schedules or signs you out of websites.
+Settings → Local data lets you remove the current account with its data, or delete saved semesters, campus downloads or browser data separately.
 
 ## Schedule
 

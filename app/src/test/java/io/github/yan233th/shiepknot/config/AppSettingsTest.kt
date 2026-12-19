@@ -34,7 +34,7 @@ class AppSettingsTest {
         seedLegacyPassword()
         keyAccesses = 0
         keyAvailable = false
-        settings.forgetPassword(old.username)
+        assertEquals(old.copy(hasPassword = false), settings.save(old.server, old.username, ""))
         assertEquals(old.copy(hasPassword = false), settings.readProfile())
         assertEquals(setOf("server", "username"), credentials.all.keys)
         assertEquals("", settings.readPassword(old.username))
@@ -47,11 +47,34 @@ class AppSettingsTest {
     }
 
     @Test
+    fun clearingTheUsernameDropsThePasswordAndRetiresTheLegacyIdentity() {
+        seedLegacyPassword()
+        keyAccesses = 0
+        keyAvailable = false
+        val cleared = ConnectionConfig(new.server, "", false)
+        assertEquals(cleared, settings.save(new.server, "  ", null))
+        assertEquals(mapOf("server" to new.server), credentials.all)
+        assertEquals(emptyMap<String, String>(), legacy.all)
+        assertEquals(cleared, AppSettings(credentials, legacy, passwords).readProfile())
+        assertEquals(0, keyAccesses)
+    }
+
+    @Test
+    fun invalidEditsCannotAccidentallyClearTheSavedPassword() {
+        seedLegacyPassword()
+        val before = credentials.all
+        assertThrows(IllegalArgumentException::class.java) { settings.save("bad server", old.username, "") }
+        assertThrows(IllegalArgumentException::class.java) { settings.save("", old.username, "  ") }
+        assertThrows(IllegalArgumentException::class.java) { settings.save("", "", "orphan") }
+        assertEquals(before, credentials.all)
+        assertEquals(old, settings.readProfile())
+    }
+
+    @Test
     fun removingAnAccountPreservesOnlyTheServerAndRetiresTheLegacyRecord() {
         seedLegacyPassword()
         settings.save(new.server, new.username, "new value")
         assertThrows(IllegalArgumentException::class.java) { settings.removeAccount(old.username) }
-        assertThrows(IllegalArgumentException::class.java) { settings.forgetPassword(old.username) }
         assertEquals("new value", settings.readPassword(new.username))
         settings.removeAccount(new.username)
         val reopened = AppSettings(credentials, legacy, passwords)
@@ -128,7 +151,7 @@ class AppSettingsTest {
     fun changingAccountsCannotReuseOrRevealThePreviousPassword() {
         seedLegacyPassword()
         keyAccesses = 0
-        for (password in listOf(null, "   ")) {
+        for (password in listOf(null, "", "   ")) {
             assertThrows(IllegalArgumentException::class.java) { settings.save("", new.username, password) }
         }
         assertEquals("", settings.readPassword(new.username))

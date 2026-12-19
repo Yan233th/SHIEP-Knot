@@ -26,7 +26,6 @@ internal sealed interface ClearTarget {
     data class Campus(val data: CampusData) : ClearTarget
     data object OtherSchedules : ClearTarget
     data object Web : ClearTarget
-    data object Password : ClearTarget
     data object Account : ClearTarget
 }
 
@@ -44,8 +43,9 @@ internal class SettingsViewModel(private val app: Application) : AndroidViewMode
 
     fun save(server: String, username: String, password: String?, schedule: () -> ScheduleViewModel): ConnectionConfig? {
         return try {
+            val previous = profile
             profile = settings.save(server, username, password)
-            if (password != null) schedule().cancelSync()
+            if (password != null || profile.username != previous.username) schedule().cancelSync()
             Toast.makeText(app, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             profile
         } catch (error: IllegalArgumentException) {
@@ -75,10 +75,6 @@ internal class SettingsViewModel(private val app: Application) : AndroidViewMode
                         is ClearTarget.Semester -> schedule.removeTerm(account, action.term)
                         is ClearTarget.Campus -> schedule.clearCampusData(action.data)
                         ClearTarget.OtherSchedules -> schedule.removeOtherSchedules(account)
-                        ClearTarget.Password -> {
-                            schedule.cancelSync()
-                            withContext(Dispatchers.IO) { settings.forgetPassword(account) }
-                        }
                         ClearTarget.Account -> {
                             schedule.removeAccountSchedule(account)
                             withContext(Dispatchers.IO) { settings.removeAccount(account) }
@@ -96,7 +92,7 @@ internal class SettingsViewModel(private val app: Application) : AndroidViewMode
             } catch (_: Exception) {
                 Toast.makeText(app, R.string.local_data_clear_failed, Toast.LENGTH_SHORT).show()
             } finally {
-                if (action == ClearTarget.Password || action == ClearTarget.Account) profile = settings.readProfile()
+                if (action == ClearTarget.Account) profile = settings.readProfile()
                 if (action != ClearTarget.Web) dataRevision++
                 target = null
                 clearing = false

@@ -25,9 +25,9 @@ Measure only local files; do not fetch data or initialize a WebView for storage 
 Confirm the scope before deleting, invalidate affected in-memory copies and never repopulate deleted data without a new request.
 Logs are transient and do not belong in storage management.
 
-Switching accounts does not delete schedules or browser profiles.
-**Forget password** removes only the saved password, without signing out of websites.
-**Remove account** also clears that account’s identity, all its semesters and its browser profile.
+Saving an empty password keeps the username. Saving an empty username clears its password too.
+Clearing or switching credentials never deletes schedules or browser profiles.
+**Local data → Remove account** clears that account’s credentials, all its semesters and its browser profile.
 Keep the VPN server and public downloads. Ask the user to stop an active VPN first.
 
 ---
@@ -189,6 +189,7 @@ Do not use a custom font file unless there is a concrete product need.
 - Settings supports screenshots and screen sharing.
   The password is masked until the user chooses to reveal it.
 - Settings Save is enabled only while the form differs from the saved settings.
+- Show a clear button only in the focused field when it has content. A saved password counts; a placeholder does not.
 - Show the campus VPN hostname as a placeholder, not an editable value. Clearing a custom server and saving restores the default.
 - Local data → Web data clears all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data) after confirmation.
 - Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.
