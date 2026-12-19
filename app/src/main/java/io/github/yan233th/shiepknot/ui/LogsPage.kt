@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -53,7 +52,6 @@ import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import io.github.yan233th.shiepknot.ui.theme.logMonoTextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -75,10 +73,8 @@ fun LogsPage(
     val envInfo = rememberLogEnvironmentInfo()
 
     val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
     val textMeasurer = rememberTextMeasurer()
     var followBottom by remember { mutableStateOf(true) }
-    var automaticScroll by remember { mutableStateOf(false) }
     var logViewportWidthPx by remember { mutableIntStateOf(0) }
     var horizontalOffsetPx by remember { mutableFloatStateOf(0f) }
 
@@ -96,7 +92,7 @@ fun LogsPage(
     val empty = lines?.isEmpty() == true
 
     val showReturnToBottom by remember {
-        derivedStateOf { !followBottom && listState.canScrollForward }
+        derivedStateOf { !followBottom && !listState.isScrollInProgress && listState.canScrollForward }
     }
 
     val logContentWidthPx = remember(lines, logTextStyle, textMeasurer) {
@@ -125,28 +121,18 @@ fun LogsPage(
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow {
-            val layout = listState.layoutInfo
-            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: 0
-            val lastIndex = (layout.totalItemsCount - 1).coerceAtLeast(0)
-            val atBottom = lastIndex <= 0 || lastVisible >= lastIndex - 1
-            Triple(listState.isScrollInProgress, atBottom, automaticScroll)
-        }.collect { (isScrolling, atBottom, isAutomatic) ->
-            if (isScrolling && !isAutomatic) {
-                followBottom = atBottom
-            }
+        // Let a drag or fling finish before deciding whether to resume following.
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) followBottom = false
+            else if (!listState.canScrollForward) followBottom = true
         }
     }
 
     LaunchedEffect(lines, followBottom) {
         val data = lines ?: return@LaunchedEffect
-        if (data.isEmpty() || !followBottom) return@LaunchedEffect
-        automaticScroll = true
-        try {
-            listState.scrollToItem(data.lastIndex)
-        } finally {
-            automaticScroll = false
-        }
+        if (data.isEmpty() || !followBottom || listState.isScrollInProgress) return@LaunchedEffect
+        // Index zero is Environment. Position the next layout without starting a scroll gesture.
+        listState.requestScrollToItem(data.size)
     }
 
     Box(
@@ -230,19 +216,7 @@ fun LogsPage(
 
         if (!empty && showReturnToBottom) {
             Button(
-                onClick = {
-                    followBottom = true
-                    val data = lines ?: return@Button
-                    if (data.isEmpty()) return@Button
-                    coroutineScope.launch {
-                        automaticScroll = true
-                        try {
-                            listState.animateScrollToItem(data.lastIndex)
-                        } finally {
-                            automaticScroll = false
-                        }
-                    }
-                },
+                onClick = { followBottom = true },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 8.dp, bottom = 8.dp),
