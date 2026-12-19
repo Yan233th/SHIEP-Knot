@@ -67,6 +67,15 @@ class RollingLogTest {
     }
 
     @Test
+    fun keepsAllCompleteLinesThatFitExactly() {
+        val log = RollingLog(maxChars = 8)
+        log.appendLine("aaa")
+        log.appendLine("bbb")
+        log.appendLine("ccc")
+        assertEquals("bbb\nccc\n", log.text())
+    }
+
+    @Test
     fun keepsTailOfHugeRawChunk() {
         val log = RollingLog(maxChars = 10)
         log.appendRaw("abcdefghijklmnop")

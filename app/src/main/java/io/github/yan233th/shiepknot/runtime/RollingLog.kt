@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Bounded in-memory log. Oldest content is dropped when [maxChars] is exceeded.
- * Prefer whole-line cuts when a newline exists after the overflow point.
+ * Prefer whole-line cuts when possible.
  */
 class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
     init {
@@ -57,17 +57,9 @@ class RollingLog(private val maxChars: Int = DEFAULT_MAX_CHARS) {
     private fun trimToLimit() {
         if (buffer.length <= maxChars) return
         val overflow = buffer.length - maxChars
-        var cut = overflow
-        while (cut < buffer.length && buffer[cut] != '\n') {
-            cut++
-        }
-        if (cut < buffer.length) {
-            cut++ // drop the newline so the remainder starts on a full line
-        } else {
-            // No newline in the retained window — hard-cut at capacity.
-            cut = overflow
-        }
-        buffer.delete(0, cut.coerceAtMost(buffer.length))
+        // The last character we have to discard may already end a line.
+        val newline = buffer.indexOf('\n', startIndex = overflow - 1)
+        buffer.delete(0, if (newline < 0) overflow else newline + 1)
     }
 
     companion object {
