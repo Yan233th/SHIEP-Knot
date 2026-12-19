@@ -15,7 +15,10 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Base64
 
-internal data class SavedTerm(val id: TermId, val courses: Int?, val exams: Int?)
+internal data class SavedSchedule(val events: List<ScheduleEvent>, val incomplete: Boolean)
+
+// Missing key: never saved. Null count: the file exists but could not be read.
+internal data class SavedTerm(val id: TermId, val counts: Map<ScheduleKind, Int?>)
 
 /** Each atomic file holds one account's courses or exams for one term. Call on an IO thread. */
 internal class PersonalScheduleStore(filesDir: File) {
@@ -29,10 +32,9 @@ internal class PersonalScheduleStore(filesDir: File) {
             buildList {
                 for (path in paths) {
                     // Both on-disk formats already identify the source term in the file name.
-                    val match = snapshotName.matchEntire(path.fileName.toString())
-                        ?: throw IOException("Unknown timetable file")
+                    val match = snapshotName.matchEntire(path.fileName.toString()) ?: continue
                     val (year, number, kind) = match.destructured
-                    if (!validYear(year)) throw IOException("Invalid timetable year")
+                    if (!validYear(year)) continue
                     add(Snapshot(path, TermId(year, number.toInt()), ScheduleKind.valueOf(kind)))
                 }
             }
@@ -41,22 +43,26 @@ internal class PersonalScheduleStore(filesDir: File) {
 
     private data class Snapshot(val path: Path, val term: TermId, val kind: ScheduleKind)
 
-    fun load(account: String): List<ScheduleEvent> = snapshots(account)
-        .flatMap { read(it.path, it.term, it.kind) }
-        .sortedWith(compareBy({ it.date }, { it.start }, { it.end }, { it.kind }, { it.title }, { it.location }))
+    fun load(account: String): SavedSchedule {
+        val events = mutableListOf<ScheduleEvent>()
+        var incomplete = false
+        for (file in snapshots(account)) {
+            val part = file.read()
+            if (part == null) incomplete = true else events.addAll(part)
+        }
+        events.sortWith(compareBy({ it.date }, { it.start }, { it.end }, { it.kind }, { it.title }, { it.location }))
+        return SavedSchedule(events, incomplete)
+    }
 
     // Keep even empty or unreadable snapshots removable. Repeated meetings count as one course.
     fun savedTerms(account: String): List<SavedTerm> = snapshots(account).groupBy { it.term }
         .map { (term, files) ->
-            val counts = files.associate { file ->
-                file.kind to try {
-                    val events = read(file.path, term, file.kind)
+            val counts = files.sortedBy { it.kind }.associate { file ->
+                file.kind to file.read()?.let { events ->
                     if (file.kind == ScheduleKind.Course) events.distinctBy { it.title }.size else events.size
-                } catch (_: IOException) {
-                    null
                 }
             }
-            SavedTerm(term, counts[ScheduleKind.Course], counts[ScheduleKind.Exam])
+            SavedTerm(term, counts)
         }.sortedWith(compareByDescending<SavedTerm> { it.id.year }.thenByDescending { it.id.number })
 
     @Synchronized
@@ -120,7 +126,7 @@ internal class PersonalScheduleStore(filesDir: File) {
         return root.resolve(Base64.getUrlEncoder().withoutPadding().encodeToString(digest))
     }
 
-    private fun read(path: Path, term: TermId, kind: ScheduleKind): List<ScheduleEvent> = try {
+    private fun Snapshot.read(): List<ScheduleEvent>? = try {
         DataInputStream(Files.newInputStream(path).buffered()).use { input ->
             val header = input.readInt()
             val count = if (header == version2) input.readInt() else header
@@ -136,10 +142,12 @@ internal class PersonalScheduleStore(filesDir: File) {
                 ScheduleEvent(term, kind, title, date, start, end, location, instructor)
             }.also { require(input.read() == -1) }
         }
-    } catch (e: IllegalArgumentException) {
-        throw IOException("Invalid saved timetable", e)
-    } catch (e: DateTimeException) {
-        throw IOException("Invalid saved timetable", e)
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: DateTimeException) {
+        null
     }
 
     private companion object {

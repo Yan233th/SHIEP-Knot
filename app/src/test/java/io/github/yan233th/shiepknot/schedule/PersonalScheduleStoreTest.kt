@@ -1,7 +1,6 @@
 package io.github.yan233th.shiepknot.schedule
 
 import java.io.DataOutputStream
-import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -24,15 +23,17 @@ class PersonalScheduleStoreTest {
         store.replace("first", autumn, ScheduleKind.Exam, listOf(exam.copy(date = LocalDate.of(2027, 3, 15))))
         store.replace("first", spring, ScheduleKind.Exam, emptyList())
         store.replace("second", autumn, ScheduleKind.Course, listOf(course))
-        assertEquals(listOf(SavedTerm(spring, null, 0), SavedTerm(autumn, 1, 1)), store.savedTerms("first"))
+        val emptySpring = SavedTerm(spring, mapOf(ScheduleKind.Exam to 0))
+        val fullAutumn = SavedTerm(autumn, mapOf(ScheduleKind.Course to 1, ScheduleKind.Exam to 1))
+        assertEquals(listOf(emptySpring, fullAutumn), store.savedTerms("first"))
         store.removeTerm("first", autumn)
-        assertEquals(listOf(SavedTerm(spring, null, 0)), store.savedTerms("first"))
-        assertEquals(listOf(course), store.load("second"))
+        assertEquals(listOf(emptySpring), store.savedTerms("first"))
+        assertEquals(listOf(course), store.load("second").events)
         assertEquals(true, store.hasOtherSchedules("first"))
         store.removeOtherSchedules("first")
         assertEquals(false, store.hasOtherSchedules("first"))
-        assertEquals(listOf(SavedTerm(spring, null, 0)), store.savedTerms("first"))
-        assertEquals(emptyList<ScheduleEvent>(), store.load("second"))
+        assertEquals(listOf(emptySpring), store.savedTerms("first"))
+        assertEquals(emptyList<ScheduleEvent>(), store.load("second").events)
     }
 
     @Test fun removingAnAccountLeavesOtherAccountsManageableWithoutSigningBackIn() {
@@ -40,8 +41,8 @@ class PersonalScheduleStoreTest {
         store.replace("first", autumn, ScheduleKind.Course, listOf(course))
         store.replace("second", autumn, ScheduleKind.Exam, listOf(exam))
         store.removeAccount("first")
-        assertEquals(emptyList<ScheduleEvent>(), store.load("first"))
-        assertEquals(listOf(exam), store.load("second"))
+        assertEquals(emptyList<ScheduleEvent>(), store.load("first").events)
+        assertEquals(listOf(exam), store.load("second").events)
         assertEquals(true, store.hasOtherSchedules(""))
         store.removeOtherSchedules("")
         assertEquals(false, store.hasOtherSchedules(""))
@@ -57,11 +58,11 @@ class PersonalScheduleStoreTest {
         store.replace("../second", autumn, ScheduleKind.Course, listOf(course))
 
         val reopened = PersonalScheduleStore(files.root)
-        assertEquals(listOf(course, exam, nextCourse), reopened.load("first"))
+        assertEquals(listOf(course, exam, nextCourse), reopened.load("first").events)
         reopened.replace("first", autumn, ScheduleKind.Course, emptyList())
-        assertEquals(listOf(exam, nextCourse), store.load("first"))
-        assertEquals(listOf(course), store.load("../second"))
-        assertEquals(emptyList<ScheduleEvent>(), store.load("other"))
+        assertEquals(listOf(exam, nextCourse), store.load("first").events)
+        assertEquals(listOf(course), store.load("../second").events)
+        assertEquals(emptyList<ScheduleEvent>(), store.load("other").events)
     }
 
     @Test fun aDeferredExamKeepsItsSourceTermWhenItFallsInSpring() {
@@ -69,11 +70,11 @@ class PersonalScheduleStoreTest {
         val deferred = exam.copy(date = LocalDate.of(2027, 3, 15))
         store.replace("first", autumn, ScheduleKind.Exam, listOf(deferred))
         store.replace("first", spring, ScheduleKind.Exam, emptyList())
-        assertEquals(deferred, store.load("first").single())
+        assertEquals(deferred, store.load("first").events.single())
         assertThrows(IllegalArgumentException::class.java) {
             store.replace("first", spring, ScheduleKind.Exam, listOf(deferred))
         }
-        assertEquals(deferred, store.load("first").single())
+        assertEquals(deferred, store.load("first").events.single())
     }
 
     @Test fun anIncompleteReplacementLeavesThePreviousSnapshotReadable() {
@@ -82,7 +83,7 @@ class PersonalScheduleStoreTest {
         assertThrows(IllegalArgumentException::class.java) {
             store.replace("first", autumn, ScheduleKind.Course, listOf(course.copy(title = "Another course"), exam))
         }
-        assertEquals(listOf(course), store.load("first"))
+        assertEquals(listOf(course), store.load("first").events)
     }
 
     @Test fun aLegacyCourseSurvivesUpgradeAndGainsItsInstructorOnResync() {
@@ -97,19 +98,37 @@ class PersonalScheduleStoreTest {
             output.writeUTF(course.title)
             output.writeUTF(course.location)
         }
-        assertEquals(listOf(course.copy(instructor = "")), store.load("first"))
+        assertEquals(listOf(course.copy(instructor = "")), store.load("first").events)
         store.replace("first", autumn, ScheduleKind.Course, listOf(course))
-        assertEquals(listOf(course), store.load("first"))
+        assertEquals(listOf(course), store.load("first").events)
     }
 
     @Test fun corruptDataIsDistinctFromAnEmptyTimetable() {
         val store = PersonalScheduleStore(files.root)
         store.replace("first", autumn, ScheduleKind.Exam, emptyList())
-        assertEquals(emptyList<ScheduleEvent>(), store.load("first"))
+        assertEquals(SavedSchedule(emptyList(), incomplete = false), store.load("first"))
         files.root.walk().single { it.extension == "events" }.writeBytes(byteArrayOf(0))
-        assertThrows(IOException::class.java) { store.load("first") }
-        assertEquals(listOf(SavedTerm(autumn, null, null)), store.savedTerms("first"))
+        assertEquals(SavedSchedule(emptyList(), incomplete = true), store.load("first"))
+        assertEquals(listOf(SavedTerm(autumn, mapOf(ScheduleKind.Exam to null))), store.savedTerms("first"))
         store.removeTerm("first", autumn)
         assertEquals(emptyList<SavedTerm>(), store.savedTerms("first"))
+    }
+
+    @Test fun damagedExamsLeaveCoursesFromBothTermsVisibleUntilRepaired() {
+        val store = PersonalScheduleStore(files.root)
+        val next = course.copy(term = spring, date = course.date.plusMonths(6))
+        store.replace("first", autumn, ScheduleKind.Exam, listOf(exam))
+        val broken = files.root.walk().single { it.extension == "events" }
+        broken.writeBytes(broken.readBytes().dropLast(1).toByteArray())
+        store.replace("first", autumn, ScheduleKind.Course, listOf(course))
+        store.replace("first", spring, ScheduleKind.Course, listOf(next))
+
+        assertEquals(SavedSchedule(listOf(course, next), incomplete = true), store.load("first"))
+        assertEquals(listOf(
+            SavedTerm(spring, mapOf(ScheduleKind.Course to 1)),
+            SavedTerm(autumn, mapOf(ScheduleKind.Course to 1, ScheduleKind.Exam to null)),
+        ), store.savedTerms("first"))
+        store.replace("first", autumn, ScheduleKind.Exam, listOf(exam))
+        assertEquals(SavedSchedule(listOf(course, exam, next), incomplete = false), store.load("first"))
     }
 }

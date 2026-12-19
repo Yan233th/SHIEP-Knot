@@ -102,7 +102,11 @@ internal fun SchedulePage(
     var events by remember(username) { mutableStateOf(emptyList<ScheduleEvent>()) }
     LaunchedEffect(username, revision) {
         try {
-            events = schedule.events(username)
+            val saved = schedule.savedSchedule(username)
+            events = saved.events
+            if (saved.incomplete) {
+                Toast.makeText(context, R.string.schedule_cache_incomplete, Toast.LENGTH_SHORT).show()
+            }
         } catch (_: IOException) {
             Toast.makeText(context, R.string.schedule_cache_error, Toast.LENGTH_SHORT).show()
         }

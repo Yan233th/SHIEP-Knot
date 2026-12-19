@@ -8,6 +8,7 @@
     <string name="schedule_sync">Sync courses and exams</string>
     <string name="schedule_choose_week">Choose a week</string>
     <string name="schedule_cache_error">Could not read the saved schedule.</string>
+    <string name="schedule_cache_incomplete">Some schedule data couldn’t be read. Check Local data.</string>
     <string name="schedule_account_needed">Add your school account in Settings to sync your schedule.</string>
     <string name="schedule_term_needed">Choose a week in a published academic term.</string>
     <string name="schedule_sync_error">Could not sync with the academic system. Check your campus connection.</string>
@@ -125,6 +126,8 @@
     <string name="local_data_read_failed">Could not read saved data.</string>
     <string name="local_data_clear_failed">Could not clear all selected data.</string>
     <string name="personal_schedule">Personal schedule</string>
+    <string name="unreadable_courses">Courses unreadable</string>
+    <string name="unreadable_exams">Exams unreadable</string>
     <string name="saved_semester">%1$s · Semester %2$d</string>
     <plurals name="saved_courses">
         <item quantity="one">%d course</item>

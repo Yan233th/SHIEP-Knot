@@ -18,8 +18,8 @@ import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
 import io.github.yan233th.shiepknot.schedule.RoomDay
 import io.github.yan233th.shiepknot.schedule.RoomRepository
+import io.github.yan233th.shiepknot.schedule.SavedSchedule
 import io.github.yan233th.shiepknot.schedule.SavedTerm
-import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
 import io.github.yan233th.shiepknot.schedule.TermId
 import io.github.yan233th.shiepknot.schedule.syncSchedule
@@ -51,18 +51,18 @@ internal data class LocalData(
 internal class ScheduleViewModel(application: Application) : AndroidViewModel(application) {
     val rooms by lazy { RoomRepository(application.filesDir) }
     private val store by lazy { PersonalScheduleStore(application.filesDir) }
-    private var cached: Pair<String, List<ScheduleEvent>>? = null
+    private var cached: Pair<String, SavedSchedule>? = null
     var revision by mutableIntStateOf(0)
         private set
     private var job by mutableStateOf<Job?>(null)
     val syncing get() = job != null
 
-    suspend fun events(username: String): List<ScheduleEvent> {
+    suspend fun savedSchedule(username: String): SavedSchedule {
         cached?.takeIf { it.first == username }?.let { return it.second }
         val version = revision
-        val events = withContext(Dispatchers.IO) { store.load(username) }
-        if (revision == version) cached = username to events
-        return events
+        val result = withContext(Dispatchers.IO) { store.load(username) }
+        if (revision == version && !result.incomplete) cached = username to result
+        return result
     }
 
     private fun invalidateEvents() {

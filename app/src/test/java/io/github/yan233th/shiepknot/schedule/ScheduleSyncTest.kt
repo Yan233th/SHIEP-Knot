@@ -32,7 +32,7 @@ class ScheduleSyncTest {
         }
         assertNull(result.courseError)
         assertSame(unavailable, result.examError)
-        assertEquals(listOf(exam), store.load("student"))
+        assertEquals(listOf(exam), store.load("student").events)
     }
 
     @Test fun separateQueryErrorsRemainDistinguishableAndLeaveTheCacheIntact() = runBlocking {
@@ -45,7 +45,7 @@ class ScheduleSyncTest {
         }
         assertSame(expired, result.courseError)
         assertSame(unavailable, result.examError)
-        assertEquals(listOf(course), store.load("student"))
+        assertEquals(listOf(course), store.load("student").events)
     }
 
     @Test fun cancelledQueryCannotCommitItsResultOrStartAnotherRequest() = runBlocking {
@@ -63,8 +63,8 @@ class ScheduleSyncTest {
         sync.join()
         assertTrue(sync.isCancelled)
         assertEquals(listOf(ScheduleKind.Course), requests)
-        assertEquals(listOf(course), store.load("first"))
-        assertEquals(listOf(exam), store.load("second"))
+        assertEquals(listOf(course), store.load("first").events)
+        assertEquals(listOf(exam), store.load("second").events)
     }
 
     @Test fun rejectedCourseReplacementStillAllowsExamUpdate() = runBlocking {
@@ -73,6 +73,6 @@ class ScheduleSyncTest {
         val result = store.updateSchedule("student", term) { listOf(exam) }
         assertTrue(result.courseError is ScheduleSaveException)
         assertNull(result.examError)
-        assertEquals(listOf(course, exam), store.load("student"))
+        assertEquals(listOf(course, exam), store.load("student").events)
     }
 }

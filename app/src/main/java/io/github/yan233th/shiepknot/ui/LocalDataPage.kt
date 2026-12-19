@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.CampusData
+import io.github.yan233th.shiepknot.schedule.ScheduleKind
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -80,13 +81,17 @@ internal fun LocalDataPage(
                     DataGroup(stringResource(R.string.personal_schedule)) {
                         saved.terms.forEachIndexed { index, term ->
                             if (index > 0) HorizontalDivider()
-                            val counts = listOfNotNull(
-                                term.courses?.let { pluralStringResource(R.plurals.saved_courses, it, it) },
-                                term.exams?.let { pluralStringResource(R.plurals.saved_exams, it, it) },
-                            )
-                            DataRow(ClearTarget.Semester(term.id),
-                                counts.joinToString(" · ").ifEmpty { stringResource(R.string.schedule_cache_error) },
-                                model, enabled = !schedule.syncing)
+                            val counts = term.counts.map { (kind, count) ->
+                                val courses = kind == ScheduleKind.Course
+                                if (count == null) {
+                                    stringResource(if (courses) R.string.unreadable_courses else R.string.unreadable_exams)
+                                } else {
+                                    val unit = if (courses) R.plurals.saved_courses else R.plurals.saved_exams
+                                    pluralStringResource(unit, count, count)
+                                }
+                            }
+                            DataRow(ClearTarget.Semester(term.id), counts.joinToString(" · "), model,
+                                enabled = !schedule.syncing)
                         }
                         if (saved.otherSchedules) {
                             if (saved.terms.isNotEmpty()) HorizontalDivider()
