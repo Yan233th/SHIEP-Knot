@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,12 +57,7 @@ internal fun SettingsPage(
 ) {
     val context = LocalContext.current
     val stored = model.profile
-    val server = rememberTextFieldState(initialText = stored.server)
-    var username by rememberSaveable(stored.username) { mutableStateOf(stored.username) }
-    val sameAccount = username.trim() == stored.username
-    val savedAccount = stored.takeIf { sameAccount && it.username.isNotEmpty() }
-    val password = remember(savedAccount) { PasswordEditor(savedAccount?.hasPassword == true) }
-    val dirty = server.text.toString() != stored.server || username != stored.username || password.change != null
+    val form = retain(stored) { SettingsForm(stored) }
     val scroll = rememberScrollState()
     var localData by rememberSaveable { mutableStateOf(false) }
 
@@ -75,12 +70,7 @@ internal fun SettingsPage(
     var passwordFocused by remember { mutableStateOf(false) }
     var serverFocused by remember { mutableStateOf(false) }
 
-    fun editUsername(value: String) {
-        if (value.trim() != username.trim()) {
-            if (value.isBlank()) password.reset() else password.hide()
-        }
-        username = value
-    }
+    val password = remember(form.password, form.username.trim()) { PasswordEditor(form.password) }
 
     fun togglePassword() {
         if (password.visible) {
@@ -122,11 +112,11 @@ internal fun SettingsPage(
                         )
                     }
                     OutlinedTextField(
-                        value = username,
-                        onValueChange = ::editUsername,
+                        value = form.username,
+                        onValueChange = form::editUsername,
                         label = { Text(stringResource(R.string.username)) },
-                        trailingIcon = if (usernameFocused && username.isNotEmpty()) {
-                            { ClearButton(R.string.username) { editUsername("") } }
+                        trailingIcon = if (usernameFocused && form.username.isNotEmpty()) {
+                            { ClearButton(R.string.username) { form.editUsername("") } }
                         } else null,
                         singleLine = true,
                         shape = ShiepControlShape,
@@ -167,12 +157,12 @@ internal fun SettingsPage(
             }
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    state = server,
+                    state = form.server,
                     label = { Text(stringResource(R.string.server)) },
                     labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
                     placeholder = { Text(DEFAULT_VPN_SERVER, color = hintColor) },
-                    trailingIcon = if (serverFocused && server.text.isNotEmpty()) {
-                        { ClearButton(R.string.server) { server.setTextAndPlaceCursorAtEnd("") } }
+                    trailingIcon = if (serverFocused && form.server.text.isNotEmpty()) {
+                        { ClearButton(R.string.server) { form.server.setTextAndPlaceCursorAtEnd("") } }
                     } else null,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     shape = ShiepControlShape,
@@ -183,13 +173,11 @@ internal fun SettingsPage(
 
             Button(
                 onClick = {
-                    model.save(server.text.toString(), username, password.change, schedule)?.let { saved ->
-                        server.setTextAndPlaceCursorAtEnd(saved.server)
-                        username = saved.username
-                        password.reset()
-                    }
+                    val saved = model.save(form.server.text.toString(), form.username, form.password.change, schedule)
+                    // A password-only save can leave the retained form's key unchanged.
+                    if (saved == stored) form.reset()
                 },
-                enabled = dirty,
+                enabled = form.dirty,
                 shape = ShiepControlShape,
                 elevation = ButtonDefaults.buttonElevation(
                     defaultElevation = 0.dp,
@@ -207,10 +195,7 @@ internal fun SettingsPage(
 
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.clickable(enabled = sameAccount) {
-                        password.hide()
-                        localData = true
-                    }.padding(16.dp),
+                    Modifier.clickable(enabled = form.sameAccount) { localData = true }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.local_data), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

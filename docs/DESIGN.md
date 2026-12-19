@@ -189,7 +189,9 @@ Do not use a custom font file unless there is a concrete product need.
 - Short page transitions (horizontal fade/slide) are fine; avoid decorative motion.
 - No default elevation on primary buttons or main cards.
 - Settings supports screenshots and screen sharing.
-  The password is masked until the user chooses to reveal it.
+  The password is masked until the user chooses to reveal it. Recreating the field masks it again.
+- Keep the Settings draft in memory across configuration changes and visits to Local data.
+  Leaving the Settings tab discards unsaved edits. Only Save writes them to storage.
 - Settings Save is enabled only while the form differs from the saved settings.
 - A draft covers the saved password. Clearing the draft brings back the saved label without reading the password.
   Clearing the saved password itself takes effect on Save.

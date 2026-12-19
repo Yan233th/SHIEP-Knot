@@ -4,32 +4,42 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** A draft covers the saved password without reading or replacing it. Keep this editor in memory only. */
-internal class PasswordEditor(private val hasSaved: Boolean) {
+/** A replacement covers the saved password without reading or replacing it. */
+internal class PasswordDraft(private val hasSaved: Boolean) {
     private var saved by mutableStateOf(hasSaved)
-    private var draft by mutableStateOf<String?>(null)
+    var replacement by mutableStateOf<String?>(null)
+
+    val usingSaved get() = saved && replacement == null
+
+    // AppSettings.save: null keeps the stored password, "" clears it.
+    val change get() = replacement ?: if (hasSaved && !saved) "" else null
+
+    fun clear() {
+        if (usingSaved) saved = false else replacement = null
+    }
+}
+
+/** Only the current field may hold a revealed password, never the retained form. */
+internal class PasswordEditor(private val draft: PasswordDraft) {
     private var revealed by mutableStateOf<String?>(null)
     var visible by mutableStateOf(false)
         private set
 
-    val usingSaved get() = saved && draft == null
-    val text get() = draft ?: revealed.orEmpty()
-
-    // AppSettings.save: null keeps the stored password, "" clears it.
-    val change get() = draft ?: if (hasSaved && !saved) "" else null
+    val usingSaved get() = draft.usingSaved
+    val text get() = draft.replacement ?: revealed.orEmpty()
 
     fun edit(value: String) {
         if (value == text) return
         if (value.isEmpty()) {
             clear()
         } else {
-            draft = value
+            draft.replacement = value
             revealed = null
         }
     }
 
     fun clear() {
-        if (usingSaved) saved = false else draft = null
+        draft.clear()
         hide()
     }
 
@@ -46,11 +56,5 @@ internal class PasswordEditor(private val hasSaved: Boolean) {
     fun hide() {
         visible = false
         revealed = null
-    }
-
-    fun reset() {
-        saved = hasSaved
-        draft = null
-        hide()
     }
 }
