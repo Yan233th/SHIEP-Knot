@@ -3,6 +3,7 @@ package io.github.yan233th.shiepknot.ui
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,10 +16,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,17 +53,18 @@ internal fun SettingsPage(
     val context = LocalContext.current
     val stored = model.profile
     var server by rememberSaveable { mutableStateOf(stored.server) }
-    var username by rememberSaveable { mutableStateOf(stored.username) }
-    var replacement by remember { mutableStateOf<String?>(null) }
-    var revealed by remember { mutableStateOf<String?>(null) }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var usernameDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    val username = usernameDraft ?: stored.username
+    var replacement by remember(stored) { mutableStateOf<String?>(null) }
+    var revealed by remember(stored) { mutableStateOf<String?>(null) }
+    var passwordVisible by remember(stored) { mutableStateOf(false) }
     val useStored = replacement == null && stored.hasPassword && username.trim() == stored.username
     val dirty = server != stored.server || username != stored.username || replacement != null
     val scroll = rememberScrollState()
     var localData by rememberSaveable { mutableStateOf(false) }
 
     model.target?.let { target ->
-        ClearDialog(target, model.clearing, onCancel = { model.target = null }, onConfirm = { model.confirm(schedule) })
+        ClearDialog(target, model.clearing, onCancel = { model.target = null }, onConfirm = { model.confirm(schedule()) })
     }
     if (localData) {
         LocalDataPage(contentPadding, model, schedule()) { localData = false }
@@ -85,15 +90,26 @@ internal fun SettingsPage(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.settings_credentials_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_credentials_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.settings_credentials_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_credentials_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (stored.username.isNotBlank()) {
+                            AccountMenu(stored.hasPassword, enabled = usernameDraft == null && replacement == null) {
+                                revealed = null
+                                passwordVisible = false
+                                model.target = it
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = username,
                         onValueChange = {
@@ -102,7 +118,7 @@ internal fun SettingsPage(
                                 if (stored.hasPassword) replacement = null
                                 passwordVisible = false
                             }
-                            username = it
+                            usernameDraft = it.takeUnless { value -> value == stored.username }
                         },
                         label = { Text(stringResource(R.string.username)) },
                         singleLine = true,
@@ -177,7 +193,7 @@ internal fun SettingsPage(
                 onClick = {
                     model.save(server, username, replacement, schedule)?.let { saved ->
                         server = saved.server
-                        username = saved.username
+                        usernameDraft = null
                         replacement = null
                         revealed = null
                         passwordVisible = false
@@ -201,7 +217,7 @@ internal fun SettingsPage(
 
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.clickable {
+                    Modifier.clickable(enabled = username.trim() == stored.username) {
                         revealed = null
                         passwordVisible = false
                         localData = true
@@ -213,6 +229,28 @@ internal fun SettingsPage(
                 }
             }
             AboutPanel(modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun AccountMenu(hasPassword: Boolean, enabled: Boolean, onSelect: (ClearTarget) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(enabled = enabled, onClick = { expanded = true }) {
+            Icon(Icons.Outlined.MoreVert, stringResource(R.string.account_actions))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (hasPassword) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.forget_password)) }, onClick = {
+                    expanded = false
+                    onSelect(ClearTarget.Password)
+                })
+            }
+            DropdownMenuItem(text = { Text(stringResource(R.string.remove_account)) }, onClick = {
+                expanded = false
+                onSelect(ClearTarget.Account)
+            })
         }
     }
 }

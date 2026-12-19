@@ -51,11 +51,10 @@ internal object CampusWebProfiles {
     }
 
     @MainThread
-    suspend fun clear(context: Context): Boolean {
+    suspend fun clear(context: Context, account: String? = null): Boolean {
         if (!busy.compareAndSet(false, true)) return false
         return try {
-            // Once confirmed, finish every account even if the activity rotates.
-            withContext(NonCancellable) { clearAll(context) }
+            withContext(NonCancellable) { clearProfiles(context, account) }
         } catch (_: RuntimeException) {
             false
         } finally {
@@ -63,16 +62,27 @@ internal object CampusWebProfiles {
         }
     }
 
-    private suspend fun clearAll(context: Context): Boolean {
+    internal fun selected(names: List<String>, account: String?): List<String> {
+        val target = account?.let(::nameFor)
+        return names.filter { owns(it) && (target == null || it == target) }
+    }
+
+    private suspend fun clearProfiles(context: Context, account: String?): Boolean {
         if (WebView.getCurrentWebViewPackage() == null ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return false
 
         val store = ProfileStore.getInstance()
-        val empty = mutableSetOf<String>()
+        val prefs = preferences(context)
+        val empty = prefs.getStringSet(PENDING, null).orEmpty().toMutableSet()
+        val names = store.allProfileNames
+        empty.retainAll(names.toSet())
         var complete = true
-        for (name in store.allProfileNames.filter(::owns)) {
+        for (name in selected(names, account)) {
             // Getting the Profile first would load it and prevent its deletion.
-            if (remove(store, name)) continue
+            if (remove(store, name)) {
+                empty -= name
+                continue
+            }
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
                 complete = false
                 continue
@@ -83,7 +93,7 @@ internal object CampusWebProfiles {
             }
             empty += name
         }
-        preferences(context).edit().putStringSet(PENDING, empty.ifEmpty { null }).apply()
+        prefs.edit().putStringSet(PENDING, empty.ifEmpty { null }).apply()
         return complete
     }
 }

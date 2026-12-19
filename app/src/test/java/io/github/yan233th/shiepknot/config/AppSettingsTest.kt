@@ -30,6 +30,40 @@ class AppSettingsTest {
     }
 
     @Test
+    fun forgettingThePasswordNeedsNoKeyAndKeepsServerAndIdentity() {
+        seedLegacyPassword()
+        keyAccesses = 0
+        keyAvailable = false
+        settings.forgetPassword(old.username)
+        assertEquals(old.copy(hasPassword = false), settings.readProfile())
+        assertEquals(setOf("server", "username"), credentials.all.keys)
+        assertEquals("", settings.readPassword(old.username))
+        assertEquals(0, keyAccesses)
+        settings.save("", old.username, null)
+        assertEquals(ConnectionConfig("", old.username, false), settings.readProfile())
+        keyAvailable = true
+        settings.save("", old.username, "replacement")
+        assertEquals("replacement", settings.readPassword(old.username))
+    }
+
+    @Test
+    fun removingAnAccountPreservesOnlyTheServerAndRetiresTheLegacyRecord() {
+        seedLegacyPassword()
+        settings.save(new.server, new.username, "new value")
+        assertThrows(IllegalArgumentException::class.java) { settings.removeAccount(old.username) }
+        assertThrows(IllegalArgumentException::class.java) { settings.forgetPassword(old.username) }
+        assertEquals("new value", settings.readPassword(new.username))
+        settings.removeAccount(new.username)
+        val reopened = AppSettings(credentials, legacy, passwords)
+        assertEquals(ConnectionConfig(new.server, "", false), reopened.readProfile())
+        assertEquals(mapOf("server" to new.server), credentials.all)
+        assertEquals(emptyMap<String, String>(), legacy.all)
+        assertThrows(IllegalArgumentException::class.java) { reopened.save("bad server", "", null) }
+        assertEquals(ConnectionConfig("", "", false), reopened.save("", "", null))
+        assertEquals("", reopened.readPassword(new.username))
+    }
+
+    @Test
     fun firstSaveUpgradesLegacyCredentialsInOneEdit() {
         seedLegacyPassword()
         assertEquals(old, settings.readProfile())
@@ -114,6 +148,7 @@ private class StringPreferences(initial: Map<String, String> = emptyMap()) : Sha
     override fun getAll(): Map<String, *> = values.toMap()
     override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
         private val pending = mutableMapOf<String, String>()
+        private var clear = false
 
         override fun putString(key: String, value: String?): SharedPreferences.Editor {
             pending[key] = requireNotNull(value)
@@ -121,6 +156,7 @@ private class StringPreferences(initial: Map<String, String> = emptyMap()) : Sha
         }
 
         override fun apply() {
+            if (clear) values.clear()
             values.putAll(pending)
             appliedEdits++
         }
@@ -131,8 +167,11 @@ private class StringPreferences(initial: Map<String, String> = emptyMap()) : Sha
         override fun putFloat(key: String?, value: Float): SharedPreferences.Editor = unsupported()
         override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor = unsupported()
         override fun remove(key: String?): SharedPreferences.Editor = unsupported()
-        override fun clear(): SharedPreferences.Editor = unsupported()
-        override fun commit(): Boolean = unsupported()
+        override fun clear(): SharedPreferences.Editor = apply { clear = true }
+        override fun commit(): Boolean {
+            apply()
+            return true
+        }
     }
 
     override fun getString(key: String?, defValue: String?): String? = unsupported()

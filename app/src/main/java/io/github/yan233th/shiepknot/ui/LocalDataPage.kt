@@ -148,6 +148,8 @@ private fun ClearTarget.label(): String = when (this) {
     })
     ClearTarget.OtherSchedules -> stringResource(R.string.other_schedules)
     ClearTarget.Web -> stringResource(R.string.web_data)
+    ClearTarget.Password -> stringResource(R.string.forget_password)
+    ClearTarget.Account -> stringResource(R.string.remove_account)
 }
 
 @Composable
@@ -158,6 +160,13 @@ internal fun ClearDialog(target: ClearTarget, busy: Boolean, onCancel: () -> Uni
             else R.string.clear_rooms_message
         ClearTarget.OtherSchedules -> R.string.clear_other_schedules_message
         ClearTarget.Web -> R.string.clear_web_data_message
+        ClearTarget.Password -> R.string.forget_password_message
+        ClearTarget.Account -> R.string.remove_account_message
+    }
+    val confirm = when (target) {
+        ClearTarget.Password -> R.string.forget
+        ClearTarget.Account -> R.string.remove
+        else -> R.string.clear
     }
     AlertDialog(
         onDismissRequest = { if (!busy) onCancel() },
@@ -168,7 +177,7 @@ internal fun ClearDialog(target: ClearTarget, busy: Boolean, onCancel: () -> Uni
         },
         confirmButton = {
             TextButton(enabled = !busy, onClick = onConfirm) {
-                Text(stringResource(if (busy) R.string.clearing else R.string.clear))
+                Text(stringResource(if (busy) R.string.clearing else confirm))
             }
         },
     )

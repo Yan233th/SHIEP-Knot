@@ -87,6 +87,11 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
         store.removeOtherSchedules(account)
     }
 
+    suspend fun removeAccountSchedule(account: String) {
+        cancelSync()
+        withContext(Dispatchers.IO) { store.removeAccount(account) }
+    }
+
     suspend fun clearCampusData(data: CampusData) {
         check(data != CampusData.Calendars || !syncing)
         dismissRooms()

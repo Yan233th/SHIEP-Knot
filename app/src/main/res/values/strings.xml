@@ -102,6 +102,15 @@
 
     <string name="settings_credentials_title">School account</string>
     <string name="settings_credentials_body">For campus services, schedule sync, and VPN access.</string>
+    <string name="account_actions">Account options</string>
+    <string name="forget_password">Forget password</string>
+    <string name="forget_password_message">Forget the saved password? Your username, schedule and browser sessions will stay.</string>
+    <string name="remove_account">Remove account</string>
+    <string name="remove_account_message">Remove this account, its password, schedule and web data from this device? The VPN server and campus downloads will stay.</string>
+    <string name="account_web_clear_failed">Account removed. Some web data may remain. Try clearing web data in Local data.</string>
+    <string name="stop_before_removing">Stop the VPN before removing the account.</string>
+    <string name="forget">Forget</string>
+    <string name="remove">Remove</string>
     <string name="server">VPN server (optional)</string>
     <string name="username">Username</string>
     <string name="password">Password</string>

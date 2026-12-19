@@ -8,13 +8,17 @@ object ConnectionValidator {
         return forSettings(config.server, config.username, config.hasPassword)
     }
 
-    fun forSettings(server: String, username: String, hasPassword: Boolean): Result<ConnectionConfig> {
-        val normalizedServer = server.trim()
-        val normalizedUsername = username.trim()
-
-        if (normalizedServer.contains(Regex("\\s"))) {
+    fun forServer(server: String): Result<String> {
+        val normalized = server.trim()
+        if (normalized.contains(Regex("\\s"))) {
             return Result.failure(IllegalArgumentException("Server must not contain whitespace"))
         }
+        return Result.success(normalized)
+    }
+
+    fun forSettings(server: String, username: String, hasPassword: Boolean): Result<ConnectionConfig> {
+        val normalizedServer = forServer(server).getOrElse { return Result.failure(it) }
+        val normalizedUsername = username.trim()
         if (normalizedUsername.isEmpty()) {
             return Result.failure(IllegalArgumentException("Username is required"))
         }

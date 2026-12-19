@@ -6,6 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusWebProfilesTest {
+    @Test fun accountRemovalTargetsOnlyThatProfileWhileClearWebDataIncludesGuests() {
+        val first = CampusWebProfiles.nameFor("first")
+        val second = CampusWebProfiles.nameFor("second")
+        val guest = CampusWebProfiles.nameFor("")
+        val profiles = listOf(first, "Default", second, guest)
+        assertEquals(listOf(second), CampusWebProfiles.selected(profiles, "second"))
+        assertEquals(emptyList<String>(), CampusWebProfiles.selected(profiles, "absent"))
+        assertEquals(listOf(first, second, guest), CampusWebProfiles.selected(profiles, null))
+    }
+
     @Test fun existingAndPreviouslyUsedAccountProfilesAreInScope() {
         val existing = "campus-2a97516c354b68848cdbd8f54a226a0a55b21ed138e207ad6c5cbb9c00aa5aea"
         assertEquals(existing, CampusWebProfiles.nameFor("demo"))

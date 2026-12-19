@@ -37,16 +37,37 @@ class AppSettings internal constructor(
 
     /** Null keeps the existing encrypted record, but only for the same user. */
     fun save(server: String, username: String, newPassword: String?): ConnectionConfig {
-        val hasPassword = newPassword?.isNotBlank() ?: readProfile().let {
-            it.username == username.trim() && it.hasPassword
+        val current = readProfile()
+        val config = if (newPassword == null && username.trim() == current.username) {
+            // The server remains editable after forgetting a password or removing an account.
+            current.copy(server = ConnectionValidator.forServer(server).getOrThrow())
+        } else {
+            ConnectionValidator.forSettings(server, username, !newPassword.isNullOrBlank()).getOrThrow()
         }
-        val config = ConnectionValidator.forSettings(server, username, hasPassword).getOrThrow()
         val editor = credentials.edit()
             .putString(KEY_SERVER, config.server)
             .putString(KEY_USERNAME, config.username)
         if (newPassword != null) passwordStore.writeTo(editor, newPassword.trim())
         editor.apply()
         return config
+    }
+
+    /** Only the server and identity survive. Never decrypt the password to forget it. Run on IO. */
+    internal fun forgetPassword(account: String) {
+        val current = readProfile()
+        require(account.isNotBlank() && current.username == account)
+        check(credentials.edit().clear()
+            .putString(KEY_SERVER, current.server)
+            .putString(KEY_USERNAME, account)
+            .commit())
+    }
+
+    internal fun removeAccount(account: String) {
+        val current = readProfile()
+        require(account.isNotBlank() && current.username == account)
+        // Keep the server marker so a legacy account cannot reappear, even after an upgrade.
+        check(credentials.edit().clear().putString(KEY_SERVER, current.server).commit())
+        check(legacySettings.edit().clear().commit())
     }
 
     private companion object {

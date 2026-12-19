@@ -25,6 +25,11 @@ Measure only local files; do not fetch data or initialize a WebView for storage 
 Confirm the scope before deleting, invalidate affected in-memory copies and never repopulate deleted data without a new request.
 Logs are transient and do not belong in storage management.
 
+Switching accounts does not delete schedules or browser profiles.
+**Forget password** removes only the saved password, without signing out of websites.
+**Remove account** also clears that account’s identity, all its semesters and its browser profile.
+Keep the VPN server and public downloads. Ask the user to stop an active VPN first.
+
 ---
 
 ## UI implementation

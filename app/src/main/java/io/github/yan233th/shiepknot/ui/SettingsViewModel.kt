@@ -12,8 +12,11 @@ import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.campus.CampusWebProfiles
 import io.github.yan233th.shiepknot.config.AppSettings
 import io.github.yan233th.shiepknot.model.ConnectionConfig
+import io.github.yan233th.shiepknot.runtime.TunnelPhase
+import io.github.yan233th.shiepknot.runtime.tunnelState
 import io.github.yan233th.shiepknot.schedule.CampusData
 import io.github.yan233th.shiepknot.schedule.TermId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,6 +26,8 @@ internal sealed interface ClearTarget {
     data class Campus(val data: CampusData) : ClearTarget
     data object OtherSchedules : ClearTarget
     data object Web : ClearTarget
+    data object Password : ClearTarget
+    data object Account : ClearTarget
 }
 
 internal class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -52,18 +57,35 @@ internal class SettingsViewModel(private val app: Application) : AndroidViewMode
         }
     }
 
-    fun confirm(schedule: () -> ScheduleViewModel) {
+    fun confirm(schedule: ScheduleViewModel) {
         val action = target ?: return
         if (clearing) return
+        val phase = tunnelState.snapshots.value.phase
+        if (action == ClearTarget.Account && phase != TunnelPhase.STOPPED && phase != TunnelPhase.FAILED) {
+            target = null
+            Toast.makeText(app, R.string.stop_before_removing, Toast.LENGTH_SHORT).show()
+            return
+        }
         val account = profile.username
         clearing = true
         viewModelScope.launch {
             try {
                 withContext(NonCancellable) {
                     when (action) {
-                        is ClearTarget.Semester -> schedule().removeTerm(account, action.term)
-                        is ClearTarget.Campus -> schedule().clearCampusData(action.data)
-                        ClearTarget.OtherSchedules -> schedule().removeOtherSchedules(account)
+                        is ClearTarget.Semester -> schedule.removeTerm(account, action.term)
+                        is ClearTarget.Campus -> schedule.clearCampusData(action.data)
+                        ClearTarget.OtherSchedules -> schedule.removeOtherSchedules(account)
+                        ClearTarget.Password -> {
+                            schedule.cancelSync()
+                            withContext(Dispatchers.IO) { settings.forgetPassword(account) }
+                        }
+                        ClearTarget.Account -> {
+                            schedule.removeAccountSchedule(account)
+                            withContext(Dispatchers.IO) { settings.removeAccount(account) }
+                            if (!CampusWebProfiles.clear(app, account)) {
+                                Toast.makeText(app, R.string.account_web_clear_failed, Toast.LENGTH_LONG).show()
+                            }
+                        }
                         ClearTarget.Web -> {
                             val message = if (CampusWebProfiles.clear(app)) R.string.web_data_cleared
                                 else R.string.web_data_clear_failed
@@ -74,6 +96,7 @@ internal class SettingsViewModel(private val app: Application) : AndroidViewMode
             } catch (_: Exception) {
                 Toast.makeText(app, R.string.local_data_clear_failed, Toast.LENGTH_SHORT).show()
             } finally {
+                if (action == ClearTarget.Password || action == ClearTarget.Account) profile = settings.readProfile()
                 if (action != ClearTarget.Web) dataRevision++
                 target = null
                 clearing = false

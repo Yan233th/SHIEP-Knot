@@ -15,6 +15,8 @@ Connect to the campus VPN, open campus services, and view your weekly timetable.
 
 Save your school username and password in Settings for campus sign-in and timetable sync.
 The VPN server is only required to start the tunnel.
+Use the school account menu to forget the password or remove the account and its local data.
+Settings → Local data lets you delete saved semesters, campus downloads or browser data separately.
 
 ## Schedule
 
