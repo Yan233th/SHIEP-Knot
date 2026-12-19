@@ -188,7 +188,8 @@ Do not use a custom font file unless there is a concrete product need.
 - No default elevation on primary buttons or main cards.
 - Settings supports screenshots and screen sharing.
   The password is masked until the user chooses to reveal it.
-- Settings Save is enabled only while the form differs from the last stored credentials.
+- Settings Save is enabled only while the form differs from the saved settings.
+- Show the campus VPN hostname as a placeholder, not an editable value. Clearing a custom server and saving restores the default.
 - Local data → Web data clears all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data) after confirmation.
 - Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.
   **Feedback** opens the repository’s GitHub Issues list without attaching logs or device information.

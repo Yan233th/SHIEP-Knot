@@ -1,12 +1,8 @@
 package io.github.yan233th.shiepknot.model
 
 object ConnectionValidator {
-    fun forVpn(config: ConnectionConfig): Result<ConnectionConfig> {
-        if (config.server.isBlank()) {
-            return Result.failure(IllegalArgumentException("VPN server is required"))
-        }
-        return forSettings(config.server, config.username, config.hasPassword)
-    }
+    fun forVpn(config: ConnectionConfig): Result<ConnectionConfig> =
+        forSettings(config.effectiveServer, config.username, config.hasPassword)
 
     fun forServer(server: String): Result<String> {
         val normalized = server.trim()

@@ -16,12 +16,21 @@ class ConnectionValidatorTest {
     }
 
     @Test
-    fun onlyStartingTheVpnRequiresAServer() {
+    fun startingTheVpnResolvesTheDefaultWithoutChangingTheSavedProfile() {
         val saved = ConnectionValidator.forSettings("  ", "user", true).getOrThrow()
+        assertEquals("vpn.shiep.edu.cn", saved.effectiveServer)
+        assertEquals(saved.effectiveServer, ConnectionValidator.forVpn(saved).getOrThrow().server)
         assertEquals("", saved.server)
-        assertTrue(ConnectionValidator.forVpn(saved).isFailure)
-        assertTrue(ConnectionValidator.forVpn(saved.copy(server = "vpn.example.edu")).isSuccess)
+        assertTrue(ConnectionValidator.forVpn(saved.copy(hasPassword = false)).isFailure)
         assertTrue("user" !in saved.toString())
+    }
+
+    @Test
+    fun aCustomServerWinsAndAnInvalidOneDoesNotFallBack() {
+        val custom = ConnectionConfig("https://vpn.example.edu:8443", "user", true)
+        assertEquals(custom.server, custom.effectiveServer)
+        assertEquals(custom, ConnectionValidator.forVpn(custom).getOrThrow())
+        assertTrue(ConnectionValidator.forVpn(custom.copy(server = "bad server")).isFailure)
     }
 
     @Test

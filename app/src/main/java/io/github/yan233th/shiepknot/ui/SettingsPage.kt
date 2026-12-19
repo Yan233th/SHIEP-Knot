@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -28,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +47,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
+import io.github.yan233th.shiepknot.model.DEFAULT_VPN_SERVER
 
 @Composable
 internal fun SettingsPage(
@@ -52,14 +57,14 @@ internal fun SettingsPage(
 ) {
     val context = LocalContext.current
     val stored = model.profile
-    var server by rememberSaveable { mutableStateOf(stored.server) }
+    val server = rememberTextFieldState(initialText = stored.server)
     var usernameDraft by rememberSaveable { mutableStateOf<String?>(null) }
     val username = usernameDraft ?: stored.username
     var replacement by remember(stored) { mutableStateOf<String?>(null) }
     var revealed by remember(stored) { mutableStateOf<String?>(null) }
     var passwordVisible by remember(stored) { mutableStateOf(false) }
     val useStored = replacement == null && stored.hasPassword && username.trim() == stored.username
-    val dirty = server != stored.server || username != stored.username || replacement != null
+    val dirty = server.text.toString() != stored.server || username != stored.username || replacement != null
     val scroll = rememberScrollState()
     var localData by rememberSaveable { mutableStateOf(false) }
 
@@ -179,10 +184,13 @@ internal fun SettingsPage(
             }
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    value = server,
-                    onValueChange = { server = it },
+                    state = server,
                     label = { Text(stringResource(R.string.server)) },
-                    singleLine = true,
+                    labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
+                    placeholder = {
+                        Text(DEFAULT_VPN_SERVER, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     shape = ShiepControlShape,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -191,8 +199,8 @@ internal fun SettingsPage(
 
             Button(
                 onClick = {
-                    model.save(server, username, replacement, schedule)?.let { saved ->
-                        server = saved.server
+                    model.save(server.text.toString(), username, replacement, schedule)?.let { saved ->
+                        server.setTextAndPlaceCursorAtEnd(saved.server)
                         usernameDraft = null
                         replacement = null
                         revealed = null

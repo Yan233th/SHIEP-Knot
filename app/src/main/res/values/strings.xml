@@ -111,7 +111,7 @@
     <string name="stop_before_removing">Stop the VPN before removing the account.</string>
     <string name="forget">Forget</string>
     <string name="remove">Remove</string>
-    <string name="server">VPN server (optional)</string>
+    <string name="server">VPN server</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
     <string name="password_saved">Password (saved)</string>
@@ -185,7 +185,6 @@
     <string name="hev_load_failed">Could not load the native tunnel library</string>
     <string name="pipeline_exited">Pipeline exited with code %1$d</string>
 
-    <string name="error_server_required">VPN server is required</string>
     <string name="error_server_whitespace">Server must not contain whitespace</string>
     <string name="error_username_required">Username is required</string>
     <string name="error_password_required">Password is required</string>
