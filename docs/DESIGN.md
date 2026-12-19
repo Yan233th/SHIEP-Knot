@@ -189,7 +189,9 @@ Do not use a custom font file unless there is a concrete product need.
 - Settings supports screenshots and screen sharing.
   The password is masked until the user chooses to reveal it.
 - Settings Save is enabled only while the form differs from the saved settings.
-- Show a clear button only in the focused field when it has content. A saved password counts; a placeholder does not.
+- A draft covers the saved password. Clearing the draft brings back the saved label without reading the password.
+  Clearing the saved password itself takes effect on Save.
+- Keep the clear button visible while using a saved password. For typed text, show it only in the focused, nonempty field.
 - Show the campus VPN hostname as a placeholder, not an editable value. Clearing a custom server and saving restores the default.
 - Local data → Web data clears all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data) after confirmation.
 - Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.

@@ -59,14 +59,10 @@ internal fun SettingsPage(
     val stored = model.profile
     val server = rememberTextFieldState(initialText = stored.server)
     var username by rememberSaveable(stored.username) { mutableStateOf(stored.username) }
-    var replacement by remember(stored) { mutableStateOf<String?>(null) }
-    var revealed by remember(stored) { mutableStateOf<String?>(null) }
-    var passwordVisible by remember(stored) { mutableStateOf(false) }
     val sameAccount = username.trim() == stored.username
-    val hasSavedPassword = sameAccount && stored.hasPassword
-    val useStored = hasSavedPassword && replacement == null
-    val password = replacement ?: revealed.orEmpty()
-    val dirty = server.text.toString() != stored.server || username != stored.username || replacement != null
+    val savedAccount = stored.takeIf { sameAccount && it.username.isNotEmpty() }
+    val password = remember(savedAccount) { PasswordEditor(savedAccount?.hasPassword == true) }
+    val dirty = server.text.toString() != stored.server || username != stored.username || password.change != null
     val scroll = rememberScrollState()
     var localData by rememberSaveable { mutableStateOf(false) }
 
@@ -81,31 +77,17 @@ internal fun SettingsPage(
 
     fun editUsername(value: String) {
         if (value.trim() != username.trim()) {
-            revealed = null
-            passwordVisible = false
-            if (value.isBlank() || hasSavedPassword) replacement = null
+            if (value.isBlank()) password.reset() else password.hide()
         }
         username = value
     }
 
-    fun editPassword(value: String) {
-        replacement = value.takeIf { it.isNotEmpty() || hasSavedPassword }
-        revealed = null
-        if (value.isEmpty()) passwordVisible = false
-    }
-
     fun togglePassword() {
-        if (useStored && !passwordVisible) {
-            val saved = model.readPassword()
-            if (saved.isBlank()) {
-                Toast.makeText(context, R.string.credential_read_failed, Toast.LENGTH_SHORT).show()
-                return
-            }
-            revealed = saved
-        } else {
-            revealed = null
+        if (password.visible) {
+            password.hide()
+        } else if (!password.show(model::readPassword)) {
+            Toast.makeText(context, R.string.credential_read_failed, Toast.LENGTH_SHORT).show()
         }
-        passwordVisible = !passwordVisible
     }
 
     val hintColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -151,15 +133,16 @@ internal fun SettingsPage(
                         modifier = Modifier.fillMaxWidth().onFocusChanged { usernameFocused = it.hasFocus }.focusGroup(),
                     )
                     OutlinedTextField(
-                        value = password,
-                        onValueChange = ::editPassword,
+                        value = password.text,
+                        onValueChange = password::edit,
                         label = {
-                            Text(stringResource(if (useStored && !passwordVisible) R.string.password_saved else R.string.password))
+                            val saved = password.usingSaved && !password.visible
+                            Text(stringResource(if (saved) R.string.password_saved else R.string.password))
                         },
                         colors = OutlinedTextFieldDefaults.colors(unfocusedLabelColor = hintColor),
                         singleLine = true,
                         shape = ShiepControlShape,
-                        visualTransformation = if (passwordVisible) {
+                        visualTransformation = if (password.visible) {
                             VisualTransformation.None
                         } else {
                             PasswordVisualTransformation()
@@ -167,13 +150,13 @@ internal fun SettingsPage(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         trailingIcon = {
                             Row {
-                                if (passwordFocused && (useStored || password.isNotEmpty())) {
-                                    ClearButton(R.string.password) { editPassword("") }
+                                if (password.usingSaved || (passwordFocused && password.text.isNotEmpty())) {
+                                    ClearButton(R.string.password, password::clear)
                                 }
                                 IconButton(onClick = ::togglePassword) {
                                     Icon(
-                                        if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                        stringResource(if (passwordVisible) R.string.hide_password else R.string.show_password),
+                                        if (password.visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                        stringResource(if (password.visible) R.string.hide_password else R.string.show_password),
                                     )
                                 }
                             }
@@ -200,12 +183,10 @@ internal fun SettingsPage(
 
             Button(
                 onClick = {
-                    model.save(server.text.toString(), username, replacement, schedule)?.let { saved ->
+                    model.save(server.text.toString(), username, password.change, schedule)?.let { saved ->
                         server.setTextAndPlaceCursorAtEnd(saved.server)
                         username = saved.username
-                        replacement = null
-                        revealed = null
-                        passwordVisible = false
+                        password.reset()
                     }
                 },
                 enabled = dirty,
@@ -227,8 +208,7 @@ internal fun SettingsPage(
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.clickable(enabled = sameAccount) {
-                        revealed = null
-                        passwordVisible = false
+                        password.hide()
                         localData = true
                     }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
