@@ -3,36 +3,46 @@ package io.github.yan233th.shiepknot.campus
 import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CampusWebSignInTest {
-    private val logout = URI("https://jw.shiep.edu.cn/eams/logout.action")
-    private val idsLogout = URI("https://ids.shiep.edu.cn/authserver/logout")
-    private val landing = URI("http://ids.shiep.edu.cn/authserver/login")
-
-    @Test fun signOutClosesOnlyAfterBothLogoutRequests() {
-        val first = AcademicSignOut.IDLE.next(logout, "GET", redirect = false, gesture = true)
-        assertEquals(AcademicSignOut.EAMS, first)
-        val second = first.next(idsLogout, "GET", redirect = true, gesture = false)
-        assertEquals(AcademicSignOut.IDS, second)
-        assertEquals(AcademicSignOut.COMPLETE, second.next(landing, "GET", redirect = true, gesture = false))
-        assertFalse(CampusWebSite.ACADEMIC.allows(landing))
+    @Test fun academicSignOutStaysInTheBrowserWithoutRestartingSignIn() {
+        val site = CampusWebSite.ACADEMIC
+        val landing = URI("https://ids.shiep.edu.cn/authserver/login")
+        for (page in listOf(
+            URI("https://jw.shiep.edu.cn/eams/logout.action"),
+            URI("https://ids.shiep.edu.cn/authserver/logout"),
+            landing,
+        )) {
+            assertTrue(site.allows(page))
+            assertFalse(site.isIdsLogin(page))
+            assertNull(site.upgradeNavigation(page, true, "GET", redirect = true))
+        }
+        for (host in listOf("ids.shiep.edu.cn", "ids.shiep.edu.cn:80")) {
+            val plain = URI("http://$host/authserver/login")
+            assertFalse(site.allows(plain))
+            assertNull(site.upgradeCallback(plain))
+            assertEquals(landing.toString(), site.upgradeNavigation(plain, true, "GET", redirect = true))
+        }
     }
 
-    @Test fun expiryAndInterruptedSignOutLeaveTheBrowserOpen() {
-        val idle = AcademicSignOut.IDLE
-        assertEquals(idle, idle.next(logout, "GET", redirect = false, gesture = false))
-        assertEquals(idle, idle.next(logout, "GET", redirect = true, gesture = true))
-        assertEquals(idle, idle.next(idsLogout, "GET", redirect = true, gesture = false))
-        assertEquals(idle, idle.next(landing, "GET", redirect = true, gesture = false))
-        assertEquals(idle, AcademicSignOut.EAMS.next(landing, "GET", redirect = true, gesture = false))
-        val last = AcademicSignOut.IDS
-        assertEquals(idle, last.next(landing, "GET", redirect = false, gesture = true))
-        assertEquals(idle, last.next(landing, "POST", redirect = true, gesture = false))
-        for (other in listOf(academicHome, null, URI("$landing#part"), URI("https://outside.example/authserver/login"),
-            URI("https://ids.shiep.edu.cn/authserver/login?service=$ACADEMIC_CAS_SERVICE"))) {
-            assertEquals(idle, last.next(other, "GET", redirect = true, gesture = false))
+    @Test fun onlyTheBareIdsLandingRedirectIsUpgraded() {
+        val site = CampusWebSite.ACADEMIC
+        val page = URI("http://ids.shiep.edu.cn/authserver/login")
+        assertNull(site.upgradeNavigation(page, false, "GET", redirect = true))
+        assertNull(site.upgradeNavigation(page, true, "POST", redirect = true))
+        assertNull(site.upgradeNavigation(page, true, "GET", redirect = false))
+        for (other in listOf(
+            "$page?service=$ACADEMIC_CAS_SERVICE", "$page#section", "$page/",
+            "http://ids.shiep.edu.cn:8080/authserver/login", "http://user@ids.shiep.edu.cn/authserver/login",
+            "http://outside.example/authserver/login",
+        )) {
+            assertNull(site.upgradeNavigation(URI(other), true, "GET", redirect = true))
+        }
+        for (other in listOf(CampusWebSite.ENERGY, CampusWebSite.EPAY)) {
+            assertNull(other.upgradeNavigation(page, true, "GET", redirect = true))
         }
     }
 

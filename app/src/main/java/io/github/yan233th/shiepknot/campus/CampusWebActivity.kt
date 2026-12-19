@@ -107,14 +107,12 @@ internal class CampusWebActivity : ComponentActivity() {
             setNavigationContentDescription(R.string.detail_close)
             setNavigationOnClickListener { finish() }
         }
-        var signOut = AcademicSignOut.IDLE
         fun addAction(@StringRes title: Int, @DrawableRes icon: Int, navigate: () -> Unit) {
             toolbar.menu.add(title).apply {
                 setIcon(icon)
                 setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 setOnMenuItemClickListener {
                     signIn?.cancel()
-                    signOut = AcademicSignOut.IDLE
                     navigate()
                     true
                 }
@@ -136,16 +134,8 @@ internal class CampusWebActivity : ComponentActivity() {
             private var pageFailed = false
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val address = request.url.address()
                 if (request.isForMainFrame) signIn?.cancel()
-                if (site == CampusWebSite.ACADEMIC && request.isForMainFrame) {
-                    signOut = signOut.next(address, request.method, request.isRedirect, request.hasGesture())
-                    if (signOut == AcademicSignOut.COMPLETE) {
-                        finish()
-                        return true
-                    }
-                }
-                if (address == null) return true
+                val address = request.url.address() ?: return true
                 // WebView only intercepts the first URL in a redirect chain.
                 if (request.isRedirect && site.needsFullDocument(address, request.isForMainFrame, request.method)) {
                     view.loadUrl(address.toASCIIString())
@@ -155,8 +145,8 @@ internal class CampusWebActivity : ComponentActivity() {
                     signInBeforeNavigation(view, site, address, cookies, proxy)
                     return true
                 }
-                val upgraded = site.upgradeCallback(address)
-                if (upgraded != null && request.isForMainFrame && request.method == "GET") {
+                val upgraded = site.upgradeNavigation(address, request.isForMainFrame, request.method, request.isRedirect)
+                if (upgraded != null) {
                     view.loadUrl(upgraded)
                     return true
                 }

@@ -46,9 +46,8 @@ Knot attempts automatic sign-in at most once per opening.
 If IDS requires user interaction, WebView shows the official sign-in page.
 Once the service takes over, the user can sign out without Knot signing them straight back in.
 
-When the user taps Sign out in EAMS, WebView follows both the EAMS and IDS logout requests.
-Knot closes the shortcut when IDS redirects to its bare login page.
-Session expiry and verification prompts stay in WebView.
+Signing out of a service leaves WebView open. The toolbar’s Close button ends the visit.
+If EAMS redirects to the bare IDS login page over HTTP, Knot opens that page over HTTPS without starting another sign-in.
 
 This design works well for web shortcuts: the service decides when to ask for authentication.
 The cost is tracking which navigation belongs to the initial sign-in, especially when the user cancels or leaves the page.

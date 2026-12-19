@@ -37,22 +37,15 @@ internal enum class CampusWebSite(val entry: String, val home: String = entry) {
             address.rawPath != "/eams/login.action") return null
         return ACADEMIC_SIGN_IN_URL + (address.rawQuery?.let { "?$it" } ?: "")
     }
-}
 
-internal enum class AcademicSignOut {
-    IDLE, EAMS, IDS, COMPLETE;
-
-    fun next(address: URI?, method: String, redirect: Boolean, gesture: Boolean): AcademicSignOut {
-        if (address == null || method != "GET" || address.rawFragment != null) return IDLE
-        return when {
-            !redirect && gesture && address.hasOrigin("https", EAMS_HOST) &&
-                address.rawPath == "/eams/logout.action" -> EAMS
-            this == EAMS && redirect && address.hasOrigin("https", IDS_HOST) &&
-                address.rawPath == "/authserver/logout" -> IDS
-            this == IDS && redirect && address.rawQuery == null && address.rawPath == "/authserver/login" &&
-                (address.hasOrigin("http", IDS_HOST) || address.hasOrigin("https", IDS_HOST)) -> COMPLETE
-            else -> IDLE
+    fun upgradeNavigation(address: URI, mainFrame: Boolean, method: String, redirect: Boolean): String? {
+        if (!mainFrame || method != "GET") return null
+        // EAMS can redirect to the plain HTTP version of the IDS landing page.
+        if (this == ACADEMIC && redirect && address.hasOrigin("http", IDS_HOST) &&
+            address.rawPath == "/authserver/login" && address.rawQuery == null && address.rawFragment == null) {
+            return "https://$IDS_HOST/authserver/login"
         }
+        return upgradeCallback(address)
     }
 }
 
