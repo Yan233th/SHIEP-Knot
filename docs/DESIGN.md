@@ -11,7 +11,7 @@ The user chooses the outcome. Knot handles the steps required to achieve it.
 
 - Keep observation passive. Show VPN status without creating the service. Show that a password is saved without decrypting it.
 - Read what is already available. Fetch missing data only when a requested action needs it. Refresh usable data only on request.
-- Let the task determine its lifetime. Switching tabs or rotating the screen must neither cancel a timetable sync nor start another one.
+- Let the task determine its lifetime. Switching tabs or changing the device configuration must neither cancel a timetable sync nor start another one.
 
 ## Data ownership
 
@@ -55,6 +55,8 @@ Keep the VPN server and public downloads. Ask the user to stop an active VPN fir
 
 ## Information architecture
 
+The main screen and campus browser request portrait orientation. Android may override this on large screens.
+
 Four peer destinations (bottom navigation):
 
 | Tab | Role |
@@ -80,7 +82,7 @@ The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
 Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
 The sync action reads the displayed term from the academic system.
-Sync continues across tab changes and rotation. Changing the school account cancels the previous import.
+Changing the school account cancels the previous import.
 The date and week heading opens the date picker for jumping to another term.
 
 Do not bury logs only on Home.
