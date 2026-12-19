@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
@@ -76,6 +77,7 @@ internal fun SettingsPage(
         return
     }
 
+    val hintColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -140,6 +142,7 @@ internal fun SettingsPage(
                         label = {
                             Text(stringResource(if (useStored && !passwordVisible) R.string.password_saved else R.string.password))
                         },
+                        colors = OutlinedTextFieldDefaults.colors(unfocusedLabelColor = hintColor),
                         singleLine = true,
                         shape = ShiepControlShape,
                         visualTransformation = if (passwordVisible) {
@@ -187,9 +190,7 @@ internal fun SettingsPage(
                     state = server,
                     label = { Text(stringResource(R.string.server)) },
                     labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
-                    placeholder = {
-                        Text(DEFAULT_VPN_SERVER, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                    },
+                    placeholder = { Text(DEFAULT_VPN_SERVER, color = hintColor) },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     shape = ShiepControlShape,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
