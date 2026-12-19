@@ -1,6 +1,9 @@
 package io.github.yan233th.shiepknot.schedule
 
 import io.github.yan233th.shiepknot.campus.CampusSignInException
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.cancel
@@ -20,6 +23,35 @@ class ScheduleSyncTest {
     private val course = ScheduleEvent(term, ScheduleKind.Course, "Test course", LocalDate.of(2026, 10, 1),
         LocalTime.of(8, 20), LocalTime.of(9, 5))
     private val exam = course.copy(kind = ScheduleKind.Exam, title = "Test exam")
+    private val monday = LocalDate.of(2026, 9, 14)
+    private val calendarTerm = TeachingTerm(term, monday.minusDays(1), monday, monday.plusWeeks(18))
+
+    @Test fun vpnTransitionStopsSyncBeforeOrAfterLoadingTheCalendar() = runBlocking {
+        var proxy: Proxy? = null
+        val before = resolveSyncTarget({ proxy }) { error("Unexpected calendar lookup") }
+        assertSame(SyncTarget.VpnChanging, before)
+        proxy = Proxy.NO_PROXY
+        val after = resolveSyncTarget({ proxy }) {
+            proxy = null
+            calendarTerm
+        }
+        assertSame(SyncTarget.VpnChanging, after)
+    }
+
+    @Test fun syncUsesTheCurrentRouteAfterLoadingTheCalendar() = runBlocking {
+        var proxy = Proxy.NO_PROXY
+        val target = resolveSyncTarget({ proxy }) {
+            proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", 1080))
+            calendarTerm
+        }
+        assertEquals(SyncTarget.Ready(calendarTerm, proxy), target)
+    }
+
+    @Test fun missingTermAndCalendarFailureAreDistinct() = runBlocking {
+        val direct = { Proxy.NO_PROXY }
+        assertSame(SyncTarget.NoTerm, resolveSyncTarget(direct) { null })
+        assertSame(SyncTarget.CalendarUnavailable, resolveSyncTarget(direct) { throw IOException("Offline") })
+    }
 
     @Test fun successfulEmptySliceReplacesOnlyItsOwnCachedRecords() = runBlocking {
         val store = PersonalScheduleStore(files.root)

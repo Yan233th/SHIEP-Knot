@@ -8,6 +8,28 @@ import kotlinx.coroutines.ensureActive
 internal data class ScheduleSync(val courseError: IOException?, val examError: IOException?)
 internal class ScheduleSaveException : IOException("Could not save the schedule")
 
+internal sealed interface SyncTarget {
+    data object VpnChanging : SyncTarget
+    data object CalendarUnavailable : SyncTarget
+    data object NoTerm : SyncTarget
+    data class Ready(val term: TeachingTerm, val proxy: Proxy) : SyncTarget
+}
+
+internal suspend fun resolveSyncTarget(
+    route: () -> Proxy?,
+    loadTerm: suspend () -> TeachingTerm?,
+): SyncTarget {
+    if (route() == null) return SyncTarget.VpnChanging
+    val term = try {
+        loadTerm()
+    } catch (_: IOException) {
+        return SyncTarget.CalendarUnavailable
+    } ?: return SyncTarget.NoTerm
+    // The VPN may have changed while the calendar was loading.
+    val proxy = route() ?: return SyncTarget.VpnChanging
+    return SyncTarget.Ready(term, proxy)
+}
+
 internal suspend fun syncSchedule(
     username: String,
     proxy: Proxy,

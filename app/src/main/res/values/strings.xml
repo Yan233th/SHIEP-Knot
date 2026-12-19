@@ -11,6 +11,8 @@
     <string name="schedule_cache_incomplete">Some schedule data couldn’t be read. Check Local data.</string>
     <string name="schedule_account_needed">Add your school account in Settings to sync your schedule.</string>
     <string name="schedule_term_needed">Choose a week in a published academic term.</string>
+    <string name="schedule_calendar_error">Could not load the academic calendar.</string>
+    <string name="schedule_vpn_changing">VPN is starting or stopping. Try again shortly.</string>
     <string name="schedule_sync_error">Could not sync with the academic system. Check your campus connection.</string>
     <string name="schedule_sign_in_failed">School sign-in did not complete.</string>
     <string name="schedule_server_error">The school service returned HTTP %1$d. Try again later.</string>

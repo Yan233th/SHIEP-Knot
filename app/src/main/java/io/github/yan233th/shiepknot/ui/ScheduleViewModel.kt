@@ -21,7 +21,9 @@ import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.SavedSchedule
 import io.github.yan233th.shiepknot.schedule.SavedTerm
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
+import io.github.yan233th.shiepknot.schedule.SyncTarget
 import io.github.yan233th.shiepknot.schedule.TermId
+import io.github.yan233th.shiepknot.schedule.resolveSyncTarget
 import io.github.yan233th.shiepknot.schedule.syncSchedule
 import java.io.IOException
 import java.net.Proxy
@@ -131,7 +133,7 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
     }
 
     fun sync(settings: AppSettings, monday: LocalDate, route: () -> Proxy?) {
-        if (syncing || route() == null) return
+        if (syncing) return
         val app = getApplication<Application>()
         val account = settings.readProfile()
         if (account.username.isBlank() || !account.hasPassword) {
@@ -141,21 +143,11 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             job = coroutineContext.job
             val message = try {
-                val term = rooms.ensureTerm(monday)
-                if (term == null) {
-                    app.getString(R.string.schedule_term_needed)
-                } else {
-                    val proxy = route() ?: return@launch
-                    val result = withContext(Dispatchers.IO) {
-                        syncSchedule(account.username, proxy, term, store) { settings.readPassword(account.username) }
-                    }
-                    if (result.courseError == null || result.examError == null) invalidateEvents()
-                    if (result.courseError == null && result.examError == null) {
-                        app.getString(R.string.schedule_synced)
-                    } else {
-                        app.getString(R.string.schedule_sync_parts,
-                            app.syncStatus(result.courseError), app.syncStatus(result.examError))
-                    }
+                when (val target = resolveSyncTarget(route) { rooms.ensureTerm(monday) }) {
+                    SyncTarget.VpnChanging -> app.getString(R.string.schedule_vpn_changing)
+                    SyncTarget.CalendarUnavailable -> app.getString(R.string.schedule_calendar_error)
+                    SyncTarget.NoTerm -> app.getString(R.string.schedule_term_needed)
+                    is SyncTarget.Ready -> importSchedule(settings, account.username, target)
                 }
             } catch (_: CampusSignInException) {
                 app.getString(R.string.schedule_sign_in_failed)
@@ -168,6 +160,20 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
             }
             ensureActive()
             Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private suspend fun importSchedule(settings: AppSettings, username: String, target: SyncTarget.Ready): String {
+        val result = withContext(Dispatchers.IO) {
+            syncSchedule(username, target.proxy, target.term, store) { settings.readPassword(username) }
+        }
+        if (result.courseError == null || result.examError == null) invalidateEvents()
+        val app = getApplication<Application>()
+        return if (result.courseError == null && result.examError == null) {
+            app.getString(R.string.schedule_synced)
+        } else {
+            app.getString(R.string.schedule_sync_parts,
+                app.syncStatus(result.courseError), app.syncStatus(result.examError))
         }
     }
 }
