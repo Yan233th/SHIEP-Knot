@@ -177,7 +177,9 @@
 
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_description">Native Android client that knots SHIEP campus services into one app.</string>
-    <string name="about_disclaimer">Not affiliated with SHIEP.</string>
+    <string name="startup_notice_title">Before you start</string>
+    <string name="about_notice">SHIEP Knot is an independent, open-source project. It is not affiliated with or endorsed by Shanghai University of Electric Power.\n\nAvailability is not guaranteed. Consider keeping E上电 and EasyConnect installed as backups.</string>
+    <string name="got_it">Got it</string>
     <string name="about_source_title">Source code</string>
     <string name="about_source_value">github.com/Yan233th/SHIEP-Knot</string>
     <string name="about_feedback_title">Feedback</string>

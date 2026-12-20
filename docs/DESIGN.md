@@ -213,6 +213,8 @@ Do not use a custom font file unless there is a concrete product need.
 - Keep the clear button visible while using a saved password. For typed text, show it only in the focused, nonempty field.
 - Show the campus VPN hostname as a placeholder, not an editable value. Clearing a custom server and saving restores the default.
 - Local data → Web data clears all accounts in the [campus browser](CAMPUS-SIGN-IN.md#clearing-web-data) after confirmation.
+- Show **Before you start** on first launch, including upgrades from versions without the notice.
+  Remember dismissal on this device across updates and account changes. Keep the same text visible in Settings About.
 - Settings About shows the installed version, source repository, project license, core runtime components, and the unofficial/no-warranty notices.
   **Feedback** opens the repository’s GitHub Issues list without attaching logs or device information.
   External links open in the system browser; About does not introduce a WebView.

@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +32,23 @@ import io.github.yan233th.shiepknot.R
 private const val RepositoryUrl = "https://github.com/Yan233th/SHIEP-Knot"
 private const val IssuesUrl = "$RepositoryUrl/issues"
 private const val LicenseUrl = "$RepositoryUrl/blob/main/LICENSE"
+
+@Composable
+internal fun StartupNotice(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.startup_notice_title)) },
+        text = {
+            Text(
+                text = stringResource(R.string.about_notice),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it)) }
+        },
+    )
+}
 
 @Composable
 fun AboutPanel(modifier: Modifier = Modifier) {
@@ -73,7 +94,7 @@ fun AboutPanel(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = stringResource(R.string.about_disclaimer),
+                text = stringResource(R.string.about_notice),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

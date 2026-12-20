@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +27,7 @@ import io.github.yan233th.shiepknot.ui.MainDestination
 import io.github.yan233th.shiepknot.ui.ScheduleViewModel
 import io.github.yan233th.shiepknot.ui.SettingsViewModel
 import io.github.yan233th.shiepknot.ui.ShiepKnotApp
+import io.github.yan233th.shiepknot.ui.StartupNotice
 import io.github.yan233th.shiepknot.ui.theme.ShiepKnotTheme
 import io.github.yan233th.shiepknot.vpn.TunnelService
 
@@ -62,6 +64,7 @@ class MainActivity : ComponentActivity() {
             ?: MainDestination.HOME
         updateSystemBarIcons(destination)
 
+        val preferences = getPreferences(MODE_PRIVATE)
         setContent {
             ShiepKnotTheme {
                 val snapshot = tunnelState.snapshots.collectAsStateWithLifecycle().value
@@ -79,6 +82,15 @@ class MainActivity : ComponentActivity() {
                     },
                     campusProxy = { tunnelState.snapshots.value.campusProxy },
                 )
+                var showNotice by remember {
+                    mutableStateOf(!preferences.getBoolean(KEY_NOTICE_DISMISSED, false))
+                }
+                if (showNotice) {
+                    StartupNotice {
+                        preferences.edit().putBoolean(KEY_NOTICE_DISMISSED, true).apply()
+                        showNotice = false
+                    }
+                }
             }
         }
     }
@@ -166,5 +178,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val STATE_DESTINATION = "destination"
+        const val KEY_NOTICE_DISMISSED = "notice_dismissed"
     }
 }
