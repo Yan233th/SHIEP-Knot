@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
 import java.time.DateTimeException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Base64
@@ -19,6 +20,7 @@ internal data class SavedSchedule(val events: List<ScheduleEvent>, val incomplet
 
 // Missing key: never saved. Null count: the file exists but could not be read.
 internal data class SavedTerm(val id: TermId, val counts: Map<ScheduleKind, Int?>)
+internal data class SavedPart(val count: Int?, val updatedAt: Instant)
 
 /** Each atomic file holds one account's courses or exams for one term. Call on an IO thread. */
 internal class PersonalScheduleStore(filesDir: File) {
@@ -54,14 +56,21 @@ internal class PersonalScheduleStore(filesDir: File) {
         return SavedSchedule(events, incomplete)
     }
 
-    // Keep even empty or unreadable snapshots removable. Repeated meetings count as one course.
+    // Repeated meetings count as one course. Deferred exams belong to their source file.
+    private fun Snapshot.count(): Int? = read()?.let { events ->
+        if (kind == ScheduleKind.Course) events.distinctBy { it.title }.size else events.size
+    }
+
+    @Synchronized
+    fun savedParts(account: String, term: TermId): Map<ScheduleKind, SavedPart> =
+        snapshots(account).filter { it.term == term }.associate { file ->
+            file.kind to SavedPart(file.count(), Files.getLastModifiedTime(file.path).toInstant())
+        }
+
+    // Keep even empty or unreadable snapshots removable.
     fun savedTerms(account: String): List<SavedTerm> = snapshots(account).groupBy { it.term }
         .map { (term, files) ->
-            val counts = files.sortedBy { it.kind }.associate { file ->
-                file.kind to file.read()?.let { events ->
-                    if (file.kind == ScheduleKind.Course) events.distinctBy { it.title }.size else events.size
-                }
-            }
+            val counts = files.sortedBy { it.kind }.associate { it.kind to it.count() }
             SavedTerm(term, counts)
         }.sortedWith(compareByDescending<SavedTerm> { it.id.year }.thenByDescending { it.id.number })
 

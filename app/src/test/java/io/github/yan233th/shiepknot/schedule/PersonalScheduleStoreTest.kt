@@ -1,9 +1,11 @@
 package io.github.yan233th.shiepknot.schedule
 
 import java.io.DataOutputStream
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +18,27 @@ class PersonalScheduleStoreTest {
     private val course = ScheduleEvent(autumn, ScheduleKind.Course, "Test\n课", LocalDate.of(2026, 10, 1),
         LocalTime.of(8, 20), LocalTime.of(9, 5), "Room A", "Instructor A, Instructor B")
     private val exam = course.copy(kind = ScheduleKind.Exam, date = course.date.plusMonths(2), instructor = "")
+
+    @Test fun syncSummaryUsesOnlyTheSelectedAccountsSourceTermAndSnapshotTimes() {
+        val store = PersonalScheduleStore(files.root)
+        assertEquals(emptyMap<ScheduleKind, SavedPart>(), store.savedParts("first", autumn))
+        assertEquals(0, files.root.listFiles()!!.size)
+        store.replace("first", autumn, ScheduleKind.Course, listOf(course, course.copy(date = course.date.plusWeeks(1))))
+        val file = files.root.walk().single { it.extension == "events" }
+        val synced = Instant.parse("2026-10-01T09:00:00Z")
+        file.setLastModified(synced.toEpochMilli())
+        store.replace("first", autumn, ScheduleKind.Exam, listOf(exam.copy(date = LocalDate.of(2027, 3, 15))))
+        store.replace("first", spring, ScheduleKind.Exam, emptyList())
+        store.replace("second", autumn, ScheduleKind.Exam, emptyList())
+        val parts = store.savedParts("first", autumn)
+        assertEquals(SavedPart(1, synced), parts[ScheduleKind.Course])
+        assertEquals(1, parts.getValue(ScheduleKind.Exam).count)
+        assertEquals(0, store.savedParts("first", spring).getValue(ScheduleKind.Exam).count)
+        file.writeBytes(byteArrayOf(0))
+        assertNull(store.savedParts("first", autumn).getValue(ScheduleKind.Course).count)
+        store.removeTerm("first", autumn)
+        assertEquals(emptyMap<ScheduleKind, SavedPart>(), store.savedParts("first", autumn))
+    }
 
     @Test fun managingSnapshotsCountsCoursesAndUsesTheSourceTermForDeferredExams() {
         val store = PersonalScheduleStore(files.root)
