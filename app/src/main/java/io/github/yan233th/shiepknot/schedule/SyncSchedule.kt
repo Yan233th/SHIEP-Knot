@@ -23,13 +23,18 @@ internal sealed interface SyncAction {
 
 internal sealed interface SyncSource : SyncAction
 
-internal data class SyncState(val active: Map<SyncAction, LocalDate> = emptyMap()) {
-    val syncing get() = active.isNotEmpty()
-    val importing get() = SyncAction.All in active || active.keys.any { it is ScheduleKind }
+internal val syncSources: List<SyncSource> = CampusData.entries + ScheduleKind.entries
+
+internal data class SyncState(
+    val active: Map<SyncSource, LocalDate> = emptyMap(),
+    private val all: Boolean = false,
+) {
+    val syncing get() = all || active.isNotEmpty()
+    val importing get() = all || active.keys.any { it is ScheduleKind }
 
     fun canStart(action: SyncAction): Boolean = when (action) {
         SyncAction.All -> !syncing
-        is SyncSource -> SyncAction.All !in active && action !in active
+        is SyncSource -> !all && action !in active
     }
 
     fun canClear(data: CampusData) = when (data) {
@@ -47,12 +52,16 @@ internal class ScheduleSync {
     suspend fun submit(action: SyncAction, monday: LocalDate, perform: suspend (SyncAction, LocalDate) -> Unit) {
         val before = progress.value
         if (!before.canStart(action)) return
-        progress.value = SyncState(before.active + (action to monday))
+        // A batch reserves every source until it ends, even as individual rows finish.
+        progress.value = when (action) {
+            SyncAction.All -> SyncState(syncSources.associateWith { monday }, all = true)
+            is SyncSource -> SyncState(before.active + (action to monday))
+        }
         if (action !is ScheduleKind) {
             try {
                 perform(action, monday)
             } finally {
-                progress.value = SyncState(progress.value.active - action)
+                if (action is SyncSource) finished(action) else progress.value = SyncState()
             }
             return
         }
@@ -66,11 +75,15 @@ internal class ScheduleSync {
                 val kind = ScheduleKind.entries.firstOrNull { it in progress.value.active } ?: break
                 perform(kind, progress.value.active.getValue(kind))
                 owner.ensureActive()
-                progress.value = SyncState(progress.value.active - kind)
+                finished(kind)
             }
         } finally {
             if (personal === owner) finishImports()
         }
+    }
+
+    private fun finished(source: SyncSource) {
+        progress.value = progress.value.copy(active = progress.value.active - source)
     }
 
     fun cancelImport() {
@@ -80,32 +93,34 @@ internal class ScheduleSync {
 
     private fun finishImports() {
         personal = null
-        progress.value = SyncState(progress.value.active.filterKeys { it !is ScheduleKind })
+        progress.value = progress.value.copy(active = progress.value.active.filterKeys { it !is ScheduleKind })
     }
 
     suspend fun syncAll(
         rooms: RoomRepository,
         monday: LocalDate,
-        importPersonal: suspend (TeachingTerm) -> Set<ScheduleKind>,
+        importPersonal: suspend (TeachingTerm, ScheduleKind) -> Boolean,
     ): Set<SyncSource> = coroutineScope {
         val calendar = async {
             val synced = refresh { rooms.refreshCalendar(monday) }
+            finished(CampusData.Calendars)
             // A failed refresh can still leave a usable calendar. Never retry it in the same request.
             synced to rooms.cachedWeek(monday).term
         }
-        var imported = emptySet<ScheduleKind>()
+        val imported = mutableSetOf<ScheduleKind>()
         val student = launch {
-            val term = calendar.await().second ?: return@launch
-            try {
-                imported = importPersonal(term)
-            } catch (_: IOException) {
+            val term = calendar.await().second
+            for (kind in ScheduleKind.entries) {
                 ensureActive()
+                if (term != null && refresh { importPersonal(term, kind) }) imported += kind
+                finished(kind)
             }
         }
         personal = student
         try {
             val (synced, term) = calendar.await()
             val classrooms = term != null && refresh { rooms.refreshClassrooms(term) }
+            finished(CampusData.Classrooms)
             student.join()
             buildSet {
                 if (synced) add(CampusData.Calendars)
@@ -173,7 +188,7 @@ internal class ScheduleImport(
     private var query: ScheduleQuery? = null
     private var failure: IOException? = null
 
-    suspend fun update(route: Proxy, term: TeachingTerm, kinds: List<ScheduleKind>): Map<ScheduleKind, IOException> {
+    suspend fun update(route: Proxy, term: TeachingTerm, kind: ScheduleKind) {
         // Bind the session to the owner, not a short-lived withContext child.
         val owner = currentCoroutineContext()
         return withContext(Dispatchers.IO) {
@@ -189,8 +204,7 @@ internal class ScheduleImport(
                 failure = error
                 throw error
             }
-            store.updateSchedules(account, term.id, kinds) { kind ->
-                failure?.let { throw it }
+            store.updateSchedule(account, term.id, kind) {
                 try {
                     fetch(term, kind)
                 } catch (error: CampusSignInException) {
@@ -198,22 +212,6 @@ internal class ScheduleImport(
                     throw error
                 }
             }
-        }
-    }
-}
-
-internal suspend fun PersonalScheduleStore.updateSchedules(
-    account: String,
-    term: TermId,
-    kinds: List<ScheduleKind>,
-    query: (ScheduleKind) -> List<ScheduleEvent>,
-): Map<ScheduleKind, IOException> = buildMap {
-    for (kind in kinds) {
-        try {
-            updateSchedule(account, term, kind, query)
-        } catch (error: IOException) {
-            currentCoroutineContext().ensureActive()
-            put(kind, error)
         }
     }
 }

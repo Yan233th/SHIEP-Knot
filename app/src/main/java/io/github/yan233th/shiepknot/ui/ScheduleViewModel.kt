@@ -31,6 +31,7 @@ import io.github.yan233th.shiepknot.schedule.SyncTarget
 import io.github.yan233th.shiepknot.schedule.TermId
 import io.github.yan233th.shiepknot.schedule.openSchedule
 import io.github.yan233th.shiepknot.schedule.resolveSyncTarget
+import io.github.yan233th.shiepknot.schedule.syncSources
 import java.io.IOException
 import java.net.Proxy
 import java.time.Instant
@@ -185,16 +186,18 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
         monday: LocalDate,
         route: () -> Proxy?,
     ): String {
-        val synced = tasks.syncAll(rooms, monday) { term ->
-            val proxy = route() ?: return@syncAll emptySet()
-            val importer = newImport(settings) ?: return@syncAll emptySet()
-            val errors = importer.update(proxy, term, ScheduleKind.entries)
-            if (errors.size < ScheduleKind.entries.size) invalidateEvents()
-            ScheduleKind.entries.toSet() - errors.keys
+        val importer by lazy(LazyThreadSafetyMode.NONE) { newImport(settings) }
+        val proxy by lazy(LazyThreadSafetyMode.NONE, route)
+        val synced = tasks.syncAll(rooms, monday) { term, kind ->
+            val path = proxy ?: return@syncAll false
+            val session = importer ?: return@syncAll false
+            session.update(path, term, kind)
+            invalidateEvents()
+            true
         }
         val app = getApplication<Application>()
         if (synced.isEmpty()) return app.getString(R.string.schedule_synced_none)
-        val missing = (CampusData.entries + ScheduleKind.entries).filterNot { it in synced }
+        val missing = syncSources.filterNot { it in synced }
         if (missing.isEmpty()) return app.getString(R.string.schedule_synced_all)
         return app.getString(R.string.schedule_not_synced, missing.joinToString { app.getString(it.label) })
     }
@@ -229,8 +232,7 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
             SyncTarget.NoTerm -> return R.string.schedule_term_needed
             is SyncTarget.Ready -> result
         }
-        val errors = importer.update(target.proxy, target.term, listOf(kind))
-        errors[kind]?.let { throw it }
+        importer.update(target.proxy, target.term, kind)
         invalidateEvents()
         return null
     }

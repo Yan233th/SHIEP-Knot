@@ -2,6 +2,7 @@ package io.github.yan233th.shiepknot.schedule
 
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
@@ -48,43 +49,88 @@ class RoomRepositoryTest {
         """{"schemaVersion":1,$body}""".toByteArray()
     }
 
-    @Test fun syncAllResolvesTheCalendarOnceAndRunsOnePersonalImport() = runBlocking {
+    @Test fun syncAllResolvesTheCalendarOnceAndFinishesRowsIndependently() = runBlocking {
         val sync = ScheduleSync()
-        val imports = mutableListOf<TermId>()
-        val result = sync.syncAll(fixture(), monday) {
-            imports += it.id
-            ScheduleKind.entries.toSet()
+        val imports = mutableListOf<ScheduleKind>()
+        sync.submit(SyncAction.All, monday) { _, _ ->
+            assertEquals(syncSources.associateWith { monday }, sync.state.value.active)
+            val result = sync.syncAll(fixture(), monday) { target, kind ->
+                assertEquals(term, target.id)
+                val state = sync.state.value
+                assertFalse(CampusData.Calendars in state.active)
+                assertTrue(kind in state.active)
+                if (kind == ScheduleKind.Exam) {
+                    assertFalse(ScheduleKind.Course in state.active)
+                    assertFalse(state.canStart(ScheduleKind.Course))
+                }
+                imports += kind
+                true
+            }
+            assertEquals(syncSources.toSet(), result)
+            assertTrue(sync.state.value.active.isEmpty())
+            assertFalse(sync.state.value.canStart(SyncAction.All))
         }
         assertEquals(calendarPaths + roomPaths, requests)
-        assertEquals(listOf(term), imports)
-        assertEquals(setOf(CampusData.Calendars, CampusData.Classrooms, ScheduleKind.Course, ScheduleKind.Exam), result)
+        assertEquals(ScheduleKind.entries, imports)
+        assertFalse(sync.state.value.syncing)
     }
 
     @Test fun syncAllUsesAnOlderTermAfterCalendarFailureWithoutFetchingItAgain() = runBlocking {
         val sync = ScheduleSync()
         val offline = fixture { if (it == calendarPaths.first()) throw IOException("Offline") }
-        assertTrue(sync.syncAll(offline, monday) { error("No term for import") }.isEmpty())
+        assertTrue(sync.syncAll(offline, monday) { _, _ -> error("No term for import") }.isEmpty())
         assertEquals(listOf(calendarPaths.first()), requests)
         fixture().refreshCalendar(monday)
         requests.clear()
-        val synced = sync.syncAll(offline, monday) {
-            assertEquals(term, it.id)
-            setOf(ScheduleKind.Exam)
+        val synced = sync.syncAll(offline, monday) { target, kind ->
+            assertEquals(term, target.id)
+            kind == ScheduleKind.Exam
         }
         assertEquals(listOf(calendarPaths.first()) + roomPaths, requests)
         assertEquals(setOf(CampusData.Classrooms, ScheduleKind.Exam), synced)
     }
 
+    @Test fun aFullImportKeepsOnlyTheFailedPartOfTheOldSchedule() = runBlocking {
+        val store = PersonalScheduleStore(files.root)
+        for (failed in ScheduleKind.entries) {
+            for (kind in ScheduleKind.entries) {
+                val event = ScheduleEvent(term, kind, "Test", monday, LocalTime.of(8, 0), LocalTime.of(9, 0))
+                store.replace("student", term, kind, listOf(event))
+            }
+            val result = ScheduleSync().syncAll(fixture(), monday) { target, kind ->
+                store.updateSchedule("student", target.id, kind) {
+                    if (kind == failed) throw EamsServerException(500)
+                    emptyList()
+                }
+                true
+            }
+            assertEquals(syncSources.toSet() - failed, result)
+            assertEquals(failed, store.load("student").events.single().kind)
+        }
+    }
+
+    @Test fun cancellingDuringCoursesPreventsAnExamRequest() = runBlocking {
+        val sync = ScheduleSync()
+        val queries = mutableListOf<ScheduleKind>()
+        val result = sync.syncAll(fixture(), monday) { _, kind ->
+            queries += kind
+            sync.cancelImport()
+            throw IOException("Interrupted")
+        }
+        assertEquals(listOf(ScheduleKind.Course), queries)
+        assertEquals(CampusData.entries.toSet(), result)
+    }
+
     @Test fun aFailedClassroomDownloadDoesNotBlockCoursesAndExams() = runBlocking {
         val sync = ScheduleSync()
         broken = true
-        val synced = sync.syncAll(fixture(), monday) { ScheduleKind.entries.toSet() }
+        val synced = sync.syncAll(fixture(), monday) { _, _ -> true }
         assertEquals(setOf(CampusData.Calendars, ScheduleKind.Course, ScheduleKind.Exam), synced)
     }
 
     @Test fun aFailedSignInLeavesBothPublicDownloadsIntact() = runBlocking {
         val sync = ScheduleSync()
-        val synced = sync.syncAll(fixture(), monday) { throw IOException("Sign-in failed") }
+        val synced = sync.syncAll(fixture(), monday) { _, _ -> throw IOException("Sign-in failed") }
         assertEquals(CampusData.entries.toSet(), synced)
         assertEquals(calendarPaths + roomPaths, requests)
     }
@@ -107,7 +153,7 @@ class RoomRepositoryTest {
                 release.countDown()
             }
         }
-        val synced = sync.syncAll(rooms, monday) { error("Unexpected login") }
+        val synced = sync.syncAll(rooms, monday) { _, _ -> error("Unexpected login") }
         cancel.join()
         assertEquals(CampusData.entries.toSet(), synced)
         assertEquals(calendarPaths + roomPaths, requests)

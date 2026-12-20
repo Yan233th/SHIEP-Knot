@@ -84,7 +84,8 @@ The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
 Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
 Opening **Sync** shows local data for the displayed term without contacting a server.
-Keep the menu available during sync. Rotate the Sync icon while busy and show progress on the requested action. When viewing another term, show the target week beside that action.
+Keep the menu available during sync. Rotate the Sync icon while busy and show progress on each pending source. When viewing another term, show the target week beside that source.
+**Sync all** dims without a spinner. Its four rows show progress from the start and stop individually as each source finishes or is skipped.
 Leave the menu open after selection and update saved counts and dates in place. Disable duplicate requests. **Sync all** runs only when idle and reserves every source.
 Expand the menu from the Sync button across the week controls and down over the grid.
 Keep Close in Sync’s position and place **Sync all** at the opposite end of the same surface.

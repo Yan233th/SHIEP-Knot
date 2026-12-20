@@ -95,16 +95,6 @@ internal fun ScheduleActions(
         }
         SyncPopup(menu, bar) {
             val select: (SyncAction) -> Unit = { if (menu.targetState) onSync(it) }
-            val progress: @Composable (SyncAction) -> Unit = { action ->
-                sync.active[action]?.let { target ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        if (target != monday && page.term?.weekInView(target) == null) {
-                            Text(target.format(targetDate), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -118,18 +108,24 @@ internal fun ScheduleActions(
                     enabled = canImport && sync.canStart(SyncAction.All),
                     contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.sync_all))
-                        progress(SyncAction.All)
-                    }
+                    Text(stringResource(R.string.sync_all))
                 }
             }
             HorizontalDivider()
             SyncSources(schedule, username, page, sync) { source, detail, count ->
                 val enabled = (source is CampusData || canImport) && sync.canStart(source)
                 SyncItem(source, detail, enabled, select) { secondary ->
-                    if (source in sync.active) progress(source)
-                    else if (count != null) Text(count.toString(), style = MaterialTheme.typography.bodyLarge, color = secondary)
+                    val target = sync.active[source]
+                    if (target != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            if (target != monday && page.term?.weekInView(target) == null) {
+                                Text(target.format(targetDate), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    } else if (count != null) {
+                        Text(count.toString(), style = MaterialTheme.typography.bodyLarge, color = secondary)
+                    }
                 }
             }
         }
@@ -189,7 +185,7 @@ private fun SyncSources(
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         val term = page.term?.id
         var summary by remember(term, username) { mutableStateOf<SyncSummary?>(null) }
-        LaunchedEffect(term, username, sync.active[CampusData.Classrooms], sync.active[SyncAction.All], schedule.revision) {
+        LaunchedEffect(term, username, sync.active[CampusData.Classrooms], schedule.revision) {
             if (term != null) summary = schedule.syncSummary(username, term)
         }
 
@@ -242,8 +238,8 @@ private fun SyncItem(
 ) {
     val type = MaterialTheme.typography
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)
-    // Public labels need the full line. Personal rows already have a slot for the count.
-    val besideDetail = source is CampusData && detail != null
+    // Keep the full title width for public sources, even when no term supplies a date.
+    val besideDetail = source is CampusData
     DropdownMenuItem(
         onClick = { onSync(source) },
         enabled = enabled,
@@ -254,9 +250,10 @@ private fun SyncItem(
                         fontWeight = FontWeight.Medium)
                     if (!besideDetail) trailing(secondary)
                 }
-                if (detail != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(detail, Modifier.weight(1f), style = type.bodySmall, color = secondary)
+                if (detail != null || besideDetail) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (detail != null) Text(detail, Modifier.weight(1f), style = type.bodySmall, color = secondary)
                         if (besideDetail) trailing(secondary)
                     }
                 }

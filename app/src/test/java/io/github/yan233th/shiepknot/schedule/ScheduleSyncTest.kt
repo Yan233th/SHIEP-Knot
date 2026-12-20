@@ -53,7 +53,7 @@ class ScheduleSyncTest {
             }
             sync.submit(ScheduleKind.Course, monday) { action, date ->
                 val target = if (date == monday) calendarTerm else spring
-                assertTrue(importer.update(Proxy.NO_PROXY, target, listOf(action as ScheduleKind)).isEmpty())
+                importer.update(Proxy.NO_PROXY, target, action as ScheduleKind)
             }
         }
         try {
@@ -118,7 +118,7 @@ class ScheduleSyncTest {
             throw CampusSignInException("Rejected")
         }
         for (kind in ScheduleKind.entries) {
-            val result = runCatching { importer.update(Proxy.NO_PROXY, calendarTerm, listOf(kind)) }
+            val result = runCatching { importer.update(Proxy.NO_PROXY, calendarTerm, kind) }
             assertTrue(result.exceptionOrNull() is CampusSignInException)
         }
         assertEquals(1, attempts)
@@ -136,10 +136,10 @@ class ScheduleSyncTest {
         }
         val direct = Proxy.NO_PROXY
         val campus = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", 1080))
-        val errors = importer.update(direct, calendarTerm, listOf(ScheduleKind.Course))
-        assertTrue(errors[ScheduleKind.Course] is EamsServerException)
-        assertTrue(importer.update(direct, calendarTerm, listOf(ScheduleKind.Exam)).isEmpty())
-        assertTrue(importer.update(campus, calendarTerm, listOf(ScheduleKind.Exam)).isEmpty())
+        val result = runCatching { importer.update(direct, calendarTerm, ScheduleKind.Course) }
+        assertTrue(result.exceptionOrNull() is EamsServerException)
+        importer.update(direct, calendarTerm, ScheduleKind.Exam)
+        importer.update(campus, calendarTerm, ScheduleKind.Exam)
         assertEquals(listOf(direct, campus), routes)
     }
 
@@ -183,38 +183,6 @@ class ScheduleSyncTest {
             assertEquals(listOf(course, exam).filter { it.kind != selected }, store.load("student").events)
         }
         assertEquals(ScheduleKind.entries, requests)
-    }
-
-    @Test fun aFullImportKeepsOnlyTheFailedPartOfTheOldSchedule() = runBlocking {
-        val store = PersonalScheduleStore(files.root)
-        val failure = EamsServerException(500)
-        for (failed in ScheduleKind.entries) {
-            store.replace("student", term, ScheduleKind.Course, listOf(course))
-            store.replace("student", term, ScheduleKind.Exam, listOf(exam))
-            val queries = mutableListOf<ScheduleKind>()
-            val errors = store.updateSchedules("student", term, ScheduleKind.entries) { kind ->
-                queries += kind
-                if (kind == failed) throw failure
-                emptyList()
-            }
-            assertEquals(ScheduleKind.entries, queries)
-            assertEquals(mapOf(failed to failure), errors)
-            assertEquals(failed, store.load("student").events.single().kind)
-        }
-    }
-
-    @Test fun cancellingDuringCoursesPreventsAnExamRequest() = runBlocking {
-        val store = PersonalScheduleStore(files.root)
-        val sync = launch {
-            store.updateSchedules("student", term, ScheduleKind.entries) { kind ->
-                assertEquals(ScheduleKind.Course, kind)
-                cancel()
-                throw IOException("Interrupted")
-            }
-        }
-        sync.join()
-        assertTrue(sync.isCancelled)
-        assertTrue(store.savedTerms("student").isEmpty())
     }
 
     @Test fun queryFailuresKeepThePreviousSnapshotAndOriginalError() = runBlocking {
