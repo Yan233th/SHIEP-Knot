@@ -122,7 +122,9 @@ private fun SyncHeading(title: String, requirement: String? = null) {
     val style = MaterialTheme.typography.labelSmall
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().padding(MenuDefaults.DropdownMenuItemContentPadding)
+        Modifier.fillMaxWidth()
+            .padding(MenuDefaults.DropdownMenuItemContentPadding)
+            .padding(top = 4.dp, bottom = 16.dp)
             .semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
