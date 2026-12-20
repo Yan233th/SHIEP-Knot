@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,11 +77,12 @@ internal fun ScheduleActions(
     navigation: @Composable () -> Unit,
 ) {
     val menu = remember { MutableTransitionState(false) }
+    val sync by schedule.syncState.collectAsState()
     var bar by remember { mutableStateOf(IntSize.Zero) }
     Box {
         Row(Modifier.onSizeChanged { bar = it }) {
-            IconButton(onClick = { menu.targetState = true }, enabled = !schedule.syncing) {
-                if (schedule.syncing) {
+            IconButton(onClick = { menu.targetState = true }, enabled = !sync.syncing) {
+                if (sync.syncing) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
                     Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))

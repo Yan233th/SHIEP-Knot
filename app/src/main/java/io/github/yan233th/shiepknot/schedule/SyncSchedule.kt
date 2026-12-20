@@ -1,14 +1,21 @@
 package io.github.yan233th.shiepknot.schedule
 
+import io.github.yan233th.shiepknot.campus.CampusSignInException
 import java.io.IOException
 import java.net.Proxy
 import java.time.LocalDate
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal sealed interface SyncAction {
     data object All : SyncAction
@@ -16,12 +23,64 @@ internal sealed interface SyncAction {
 
 internal sealed interface SyncSource : SyncAction
 
-/** A single user request. The account owns only the personal part of a full sync. */
-internal class ScheduleSync(val action: SyncAction, owner: Job) {
-    private var personal = owner.takeIf { action is ScheduleKind }
+internal data class SyncState(val active: Map<SyncAction, LocalDate> = emptyMap()) {
+    val syncing get() = active.isNotEmpty()
+    val importing get() = SyncAction.All in active || active.keys.any { it is ScheduleKind }
+
+    fun canStart(action: SyncAction): Boolean = when (action) {
+        SyncAction.All -> !syncing
+        is SyncSource -> SyncAction.All !in active && action !in active
+    }
+
+    fun canClear(data: CampusData) = when (data) {
+        CampusData.Calendars -> !syncing
+        CampusData.Classrooms -> canStart(data)
+    }
+}
+
+/** Admissions, completion and cancellation all run on the activity's main dispatcher. */
+internal class ScheduleSync {
+    private val progress = MutableStateFlow(SyncState())
+    val state = progress.asStateFlow()
+    private var personal: Job? = null
+
+    suspend fun submit(action: SyncAction, monday: LocalDate, perform: suspend (SyncAction, LocalDate) -> Unit) {
+        val before = progress.value
+        if (!before.canStart(action)) return
+        progress.value = SyncState(before.active + (action to monday))
+        if (action !is ScheduleKind) {
+            try {
+                perform(action, monday)
+            } finally {
+                progress.value = SyncState(progress.value.active - action)
+            }
+            return
+        }
+
+        // The first caller owns the session. Later kinds join its work, not its lifetime.
+        if (personal != null) return
+        val owner = currentCoroutineContext().job
+        personal = owner
+        try {
+            while (true) {
+                val kind = ScheduleKind.entries.firstOrNull { it in progress.value.active } ?: break
+                perform(kind, progress.value.active.getValue(kind))
+                owner.ensureActive()
+                progress.value = SyncState(progress.value.active - kind)
+            }
+        } finally {
+            if (personal === owner) finishImports()
+        }
+    }
 
     fun cancelImport() {
         personal?.cancel()
+        finishImports()
+    }
+
+    private fun finishImports() {
+        personal = null
+        progress.value = SyncState(progress.value.active.filterKeys { it !is ScheduleKind })
     }
 
     suspend fun syncAll(
@@ -44,13 +103,17 @@ internal class ScheduleSync(val action: SyncAction, owner: Job) {
             }
         }
         personal = student
-        val (synced, term) = calendar.await()
-        val classrooms = term != null && refresh { rooms.refreshClassrooms(term) }
-        student.join()
-        buildSet {
-            if (synced) add(CampusData.Calendars)
-            if (classrooms) add(CampusData.Classrooms)
-            addAll(imported)
+        try {
+            val (synced, term) = calendar.await()
+            val classrooms = term != null && refresh { rooms.refreshClassrooms(term) }
+            student.join()
+            buildSet {
+                if (synced) add(CampusData.Calendars)
+                if (classrooms) add(CampusData.Classrooms)
+                addAll(imported)
+            }
+        } finally {
+            if (personal === student) personal = null
         }
     }
 
@@ -86,22 +149,55 @@ internal suspend fun resolveSyncTarget(
     return SyncTarget.Ready(term, proxy)
 }
 
-internal suspend fun syncSchedule(
-    username: String,
-    proxy: Proxy,
-    term: TeachingTerm,
-    kinds: List<ScheduleKind>,
-    store: PersonalScheduleStore,
-    readPassword: () -> String,
-): Map<ScheduleKind, IOException> {
-    val session = EamsSession(proxy, currentCoroutineContext())
-    session.login(username, readPassword)
-    var semester: String? = null
-    fun semesterId(form: String) = semester ?: session.semesterId(form, term.id).also { semester = it }
-    return store.updateSchedules(username, term.id, kinds) {
-        when (it) {
-            ScheduleKind.Course -> session.courses(term, ::semesterId)
-            ScheduleKind.Exam -> session.exams(term.id, ::semesterId)
+internal typealias ScheduleQuery = (TeachingTerm, ScheduleKind) -> List<ScheduleEvent>
+
+internal fun EamsSession.openSchedule(username: String, readPassword: () -> String): ScheduleQuery {
+    login(username, readPassword)
+    val semesters = mutableMapOf<TermId, String>()
+    return { term, kind ->
+        fun semester(form: String) = semesters.getOrPut(term.id) { semesterId(form, term.id) }
+        when (kind) {
+            ScheduleKind.Course -> courses(term, ::semester)
+            ScheduleKind.Exam -> exams(term.id, ::semester)
+        }
+    }
+}
+
+/** Local to one import coroutine. Never reuse cookies on a different route. */
+internal class ScheduleImport(
+    private val account: String,
+    private val store: PersonalScheduleStore,
+    private val signIn: (Proxy, CoroutineContext) -> ScheduleQuery,
+) {
+    private var proxy: Proxy? = null
+    private var query: ScheduleQuery? = null
+    private var failure: IOException? = null
+
+    suspend fun update(route: Proxy, term: TeachingTerm, kinds: List<ScheduleKind>): Map<ScheduleKind, IOException> {
+        // Bind the session to the owner, not a short-lived withContext child.
+        val owner = currentCoroutineContext()
+        return withContext(Dispatchers.IO) {
+            if (proxy != route) {
+                proxy = route
+                query = null
+                failure = null
+            }
+            failure?.let { throw it }
+            val fetch = query ?: try {
+                signIn(route, owner).also { query = it }
+            } catch (error: IOException) {
+                failure = error
+                throw error
+            }
+            store.updateSchedules(account, term.id, kinds) { kind ->
+                failure?.let { throw it }
+                try {
+                    fetch(term, kind)
+                } catch (error: CampusSignInException) {
+                    failure = error
+                    throw error
+                }
+            }
         }
     }
 }

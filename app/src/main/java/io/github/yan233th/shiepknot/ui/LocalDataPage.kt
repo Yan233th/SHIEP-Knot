@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +55,8 @@ internal fun LocalDataPage(
     }
     var data by remember(account) { mutableStateOf<LocalData?>(null) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(account, schedule.revision, schedule.syncing, model.dataRevision) {
+    val sync by schedule.syncState.collectAsState()
+    LaunchedEffect(account, schedule.revision, sync, model.dataRevision) {
         try {
             data = schedule.localData(account)
             failed = false
@@ -93,7 +95,7 @@ internal fun LocalDataPage(
                                 }
                             }
                             DataRow(ClearTarget.Semester(term.id), counts.joinToString(" · "), model,
-                                enabled = !schedule.importing)
+                                enabled = !sync.importing)
                         }
                         if (saved.otherSchedules) {
                             if (saved.terms.isNotEmpty()) HorizontalDivider()
@@ -112,7 +114,7 @@ internal fun LocalDataPage(
                             val count = pluralStringResource(unit, usage.count, usage.count)
                             val size = Formatter.formatFileSize(LocalContext.current, usage.bytes)
                             DataRow(ClearTarget.Campus(usage.data), "$count · $size", model,
-                                enabled = schedule.canClear(usage.data))
+                                enabled = sync.canClear(usage.data))
                         }
                     }
                 }

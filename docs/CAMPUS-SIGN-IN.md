@@ -54,10 +54,9 @@ The cost is tracking which navigation belongs to the initial sign-in, especially
 
 ## Session First: the native client follows the callback
 
-Schedule uses this flow for each personal import.
-A temporary `EamsSession` follows the callback, confirms that EAMS accepted the login, then fetches the requested courses or exams for that term.
-**Sync all** shares one sign-in and semester lookup across both queries but saves their results independently.
-Knot saves the events and discards the session.
+Schedule uses this flow for personal imports. A temporary `EamsSession` follows the callback and confirms that EAMS accepted the login.
+One coroutine owns the session. Course and exam requests that overlap use it in turn, as do both queries in **Sync all**. Each request keeps its own target term and saves its own result.
+The owner resolves each semester ID once per session. It never carries cookies across routes or retries a failed sign-in for the next request. It releases the session as soon as no requests remain.
 
 If shortcuts adopted Session First, the native client would first check for a valid session using the account's WebView profile.
 

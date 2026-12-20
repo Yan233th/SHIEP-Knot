@@ -6,7 +6,6 @@ import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -50,7 +49,7 @@ class RoomRepositoryTest {
     }
 
     @Test fun syncAllResolvesTheCalendarOnceAndRunsOnePersonalImport() = runBlocking {
-        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val sync = ScheduleSync()
         val imports = mutableListOf<TermId>()
         val result = sync.syncAll(fixture(), monday) {
             imports += it.id
@@ -62,7 +61,7 @@ class RoomRepositoryTest {
     }
 
     @Test fun syncAllUsesAnOlderTermAfterCalendarFailureWithoutFetchingItAgain() = runBlocking {
-        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val sync = ScheduleSync()
         val offline = fixture { if (it == calendarPaths.first()) throw IOException("Offline") }
         assertTrue(sync.syncAll(offline, monday) { error("No term for import") }.isEmpty())
         assertEquals(listOf(calendarPaths.first()), requests)
@@ -77,21 +76,21 @@ class RoomRepositoryTest {
     }
 
     @Test fun aFailedClassroomDownloadDoesNotBlockCoursesAndExams() = runBlocking {
-        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val sync = ScheduleSync()
         broken = true
         val synced = sync.syncAll(fixture(), monday) { ScheduleKind.entries.toSet() }
         assertEquals(setOf(CampusData.Calendars, ScheduleKind.Course, ScheduleKind.Exam), synced)
     }
 
     @Test fun aFailedSignInLeavesBothPublicDownloadsIntact() = runBlocking {
-        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val sync = ScheduleSync()
         val synced = sync.syncAll(fixture(), monday) { throw IOException("Sign-in failed") }
         assertEquals(CampusData.entries.toSet(), synced)
         assertEquals(calendarPaths + roomPaths, requests)
     }
 
     @Test fun changingAccountsWhileWaitingForTheCalendarCancelsOnlyTheImport() = runBlocking {
-        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val sync = ScheduleSync()
         val entered = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
         val rooms = fixture {
