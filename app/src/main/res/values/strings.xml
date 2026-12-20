@@ -6,6 +6,7 @@
     <string name="nav_schedule">Schedule</string>
     <string name="schedule_previous">Previous week</string>
     <string name="schedule_sync">Sync schedule data</string>
+    <string name="schedule_close_sync">Close sync menu</string>
     <string name="sync_all">Sync all</string>
     <string name="schedule_synced_all">All schedule data synced.</string>
     <string name="schedule_synced_none">No schedule data synced.</string>

@@ -1,5 +1,10 @@
 package io.github.yan233th.shiepknot.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandIn
+import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,17 +12,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,8 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.CampusData
 import io.github.yan233th.shiepknot.schedule.CampusWeek
@@ -48,8 +58,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val minMenuWidth = 192.dp
-
 internal val SyncSource.label: Int
     get() = when (this) {
         CampusData.Calendars -> R.string.academic_calendar
@@ -59,71 +67,117 @@ internal val SyncSource.label: Int
     }
 
 @Composable
-internal fun SyncMenu(
+internal fun ScheduleActions(
     schedule: ScheduleViewModel,
     username: String,
     page: CampusWeek,
     canImport: Boolean,
     onSync: (SyncAction) -> Unit,
+    navigation: @Composable () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val density = LocalDensity.current
-    var buttonWidth by remember { mutableStateOf(0.dp) }
-    var menuWidth by remember { mutableStateOf(minMenuWidth) }
-    val select: (SyncAction) -> Unit = {
-        expanded = false
-        onSync(it)
+    val menu = remember { MutableTransitionState(false) }
+    var bar by remember { mutableStateOf(IntSize.Zero) }
+    Box {
+        Row(Modifier.onSizeChanged { bar = it }) {
+            IconButton(onClick = { menu.targetState = true }, enabled = !schedule.syncing) {
+                if (schedule.syncing) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))
+                }
+            }
+            navigation()
+        }
+        SyncPopup(menu, bar) {
+            val select: (SyncAction) -> Unit = {
+                if (menu.targetState) {
+                    menu.targetState = false
+                    onSync(it)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { menu.targetState = false }) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.schedule_close_sync))
+                }
+                TextButton(
+                    onClick = { select(SyncAction.All) },
+                    enabled = canImport,
+                    contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
+                ) {
+                    Text(stringResource(R.string.sync_all))
+                }
+            }
+            HorizontalDivider()
+            SyncSources(schedule, username, page, canImport, select)
+        }
     }
-    Box(Modifier.onSizeChanged { buttonWidth = with(density) { it.width.toDp() } }) {
-        IconButton(onClick = { expanded = true }, enabled = !schedule.syncing) {
-            if (schedule.syncing) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))
+}
+
+@Composable
+private fun SyncPopup(menu: MutableTransitionState<Boolean>, bar: IntSize, content: @Composable () -> Unit) {
+    if (menu.isIdle && !menu.targetState) return
+    // The first square of the week controls is the Sync button, in either layout direction.
+    val button = IntSize(bar.height, bar.height)
+    Popup(
+        alignment = Alignment.TopStart,
+        onDismissRequest = { menu.targetState = false },
+        properties = PopupProperties(focusable = true),
+    ) {
+        Surface(
+            shape = ShiepPanelShape,
+            color = MenuDefaults.containerColor,
+            tonalElevation = MenuDefaults.TonalElevation,
+            shadowElevation = MenuDefaults.ShadowElevation,
+        ) {
+            AnimatedVisibility(
+                visibleState = menu,
+                enter = expandIn(tween(220), Alignment.TopStart, initialSize = { button }),
+                exit = shrinkOut(tween(160), Alignment.TopStart, targetSize = { button }),
+            ) {
+                Column(Modifier.width(with(LocalDensity.current) { bar.width.toDp() })) { content() }
             }
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            offset = DpOffset((buttonWidth - menuWidth) / 2, 0.dp),
-            modifier = Modifier.widthIn(min = minMenuWidth)
-                .onSizeChanged { menuWidth = with(density) { it.width.toDp() } },
-            shape = ShiepPanelShape,
-        ) {
-            val term = page.term?.id
-            var summary by remember(term, username) { mutableStateOf<SyncSummary?>(null) }
-            LaunchedEffect(expanded, term, username) {
-                if (expanded && term != null) summary = schedule.syncSummary(username, term)
-            }
+    }
+}
 
-            val calendar = when {
-                term != null -> stringResource(R.string.sync_term, term.year.replace('-', '–'), term.number)
-                page.schoolBreak != null -> breakLabel(page.schoolBreak)
-                else -> null
+@Composable
+private fun SyncSources(
+    schedule: ScheduleViewModel,
+    username: String,
+    page: CampusWeek,
+    canImport: Boolean,
+    select: (SyncSource) -> Unit,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        val term = page.term?.id
+        var summary by remember(term, username) { mutableStateOf<SyncSummary?>(null) }
+        LaunchedEffect(term, username) {
+            if (term != null) summary = schedule.syncSummary(username, term)
+        }
+
+        val calendar = when {
+            term != null -> stringResource(R.string.sync_term, term.year.replace('-', '–'), term.number)
+            page.schoolBreak != null -> breakLabel(page.schoolBreak)
+            else -> null
+        }
+        SyncHeading(stringResource(R.string.sync_public_data))
+        SyncItem(CampusData.Calendars, calendar, select)
+        SyncItem(CampusData.Classrooms, summary?.let { syncedOn(it.classrooms) }, select)
+        HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp))
+        SyncHeading(stringResource(R.string.sync_eams), stringResource(R.string.campus_network))
+        for (kind in ScheduleKind.entries) {
+            val parts = summary?.personal
+            val part = parts?.get(kind)
+            val detail = when {
+                summary == null -> null
+                parts == null || (part != null && part.count == null) -> stringResource(R.string.sync_unreadable)
+                else -> syncedOn(part?.updatedAt)
             }
-            SyncHeading(stringResource(R.string.sync_public_data))
-            SyncItem(CampusData.Calendars, calendar, select)
-            SyncItem(CampusData.Classrooms, summary?.let { syncedOn(it.classrooms) }, select)
-            HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp))
-            SyncHeading(stringResource(R.string.sync_eams), stringResource(R.string.campus_network))
-            for (kind in ScheduleKind.entries) {
-                val parts = summary?.personal
-                val part = parts?.get(kind)
-                val detail = when {
-                    summary == null -> null
-                    parts == null || (part != null && part.count == null) -> stringResource(R.string.sync_unreadable)
-                    else -> syncedOn(part?.updatedAt)
-                }
-                SyncItem(kind, detail, select, count = part?.count, enabled = canImport)
-            }
-            TextButton(
-                onClick = { select(SyncAction.All) },
-                enabled = canImport,
-                modifier = Modifier.align(Alignment.End),
-                contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
-            ) {
-                Text(stringResource(R.string.sync_all))
-            }
+            SyncItem(kind, detail, select, count = part?.count, enabled = canImport)
         }
     }
 }

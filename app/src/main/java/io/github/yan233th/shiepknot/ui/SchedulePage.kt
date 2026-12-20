@@ -142,15 +142,16 @@ internal fun SchedulePage(
                 Text(stringResource(R.string.schedule_week_summary, period, weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
-            SyncMenu(schedule, username, page, canImport) { onSync(start, it) }
-            IconButton(onClick = { select(selectedDate.minusWeeks(1)) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
-            }
-            IconButton(onClick = { onDate(null) }, enabled = selectedEpochDay != null) {
-                Icon(Icons.Outlined.Today, stringResource(R.string.schedule_go_to_today))
-            }
-            IconButton(onClick = { select(selectedDate.plusWeeks(1)) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
+            ScheduleActions(schedule, username, page, canImport, onSync = { onSync(start, it) }) {
+                IconButton(onClick = { select(selectedDate.minusWeeks(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
+                }
+                IconButton(onClick = { onDate(null) }, enabled = selectedEpochDay != null) {
+                    Icon(Icons.Outlined.Today, stringResource(R.string.schedule_go_to_today))
+                }
+                IconButton(onClick = { select(selectedDate.plusWeeks(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
+                }
             }
         }
         val offGrid = remember(weekEvents) { weekEvents.filter { it.periods == null } }
