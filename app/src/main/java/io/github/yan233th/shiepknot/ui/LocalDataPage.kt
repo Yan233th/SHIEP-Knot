@@ -1,7 +1,7 @@
 package io.github.yan233th.shiepknot.ui
 
 import android.text.format.Formatter
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,7 +48,6 @@ internal fun LocalDataPage(
     schedule: ScheduleViewModel,
     back: () -> Unit,
 ) {
-    BackHandler(onBack = back)
     val account = model.profile.username
     model.target?.let { target ->
         ClearDialog(target, model.clearing, onCancel = { model.target = null }, onConfirm = { model.confirm(schedule) })
@@ -67,7 +66,7 @@ internal fun LocalDataPage(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(padding)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding)) {
         Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_settings))

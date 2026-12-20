@@ -1,6 +1,11 @@
 package io.github.yan233th.shiepknot.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -55,17 +61,45 @@ internal fun SettingsPage(
     schedule: () -> ScheduleViewModel,
     contentPadding: PaddingValues,
 ) {
-    val context = LocalContext.current
     val stored = model.profile
     val form = retain(stored) { SettingsForm(stored) }
     val scroll = rememberScrollState()
     var localData by rememberSaveable { mutableStateOf(false) }
+    val back = { localData = false }
 
-    if (localData) {
-        LocalDataPage(contentPadding, model, schedule()) { localData = false }
-        return
+    BackHandler(enabled = localData, onBack = back)
+    AnimatedContent(
+        targetState = localData,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            val opening = targetState
+            val direction = if (opening) SlideDirection.Start else SlideDirection.End
+            val enter = slideIntoContainer(direction, PageSlideSpec) { if (opening) it else it / 4 }
+            val exit = slideOutOfContainer(direction, PageSlideSpec) { if (opening) it / 4 else it }
+            (enter togetherWith exit).apply { targetContentZIndex = if (opening) 1f else 0f }
+        },
+        label = "settings-page",
+    ) { showLocalData ->
+        if (showLocalData) {
+            LocalDataPage(contentPadding, model, schedule(), back)
+        } else {
+            SettingsContent(model, schedule, contentPadding, form, scroll) { localData = true }
+        }
     }
+}
 
+@Composable
+private fun SettingsContent(
+    model: SettingsViewModel,
+    schedule: () -> ScheduleViewModel,
+    contentPadding: PaddingValues,
+    form: SettingsForm,
+    scroll: ScrollState,
+    onLocalData: () -> Unit,
+) {
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val stored = model.profile
     var usernameFocused by remember { mutableStateOf(false) }
     var passwordFocused by remember { mutableStateOf(false) }
     var serverFocused by remember { mutableStateOf(false) }
@@ -195,7 +229,11 @@ internal fun SettingsPage(
 
             FramedPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.clickable(enabled = form.sameAccount) { localData = true }.padding(16.dp),
+                    Modifier.clickable(enabled = form.sameAccount) {
+                        password.hide()
+                        focus.clearFocus()
+                        onLocalData()
+                    }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.local_data), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

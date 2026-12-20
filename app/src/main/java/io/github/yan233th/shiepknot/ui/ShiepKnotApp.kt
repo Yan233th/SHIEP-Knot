@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.Flow
 /** Shared by page content and bottom-bar chrome (one transition, one clock). */
 private const val DestinationAnimMs = 280
 private val DestinationEasing = FastOutSlowInEasing
+internal val PageSlideSpec = tween<IntOffset>(DestinationAnimMs, easing = DestinationEasing)
 
 enum class MainDestination {
     HOME,
@@ -151,11 +152,10 @@ internal fun ShiepKnotApp(
                     if (forward) -width / 10 else width / 10
                 }
                 val fade = tween<Float>(DestinationAnimMs, easing = DestinationEasing)
-                val slide = tween<IntOffset>(DestinationAnimMs, easing = DestinationEasing)
                 (
-                    fadeIn(fade) + slideInHorizontally(slide, enterX)
+                    fadeIn(fade) + slideInHorizontally(PageSlideSpec, enterX)
                     ).togetherWith(
-                    fadeOut(fade) + slideOutHorizontally(slide, exitX),
+                    fadeOut(fade) + slideOutHorizontally(PageSlideSpec, exitX),
                 )
             },
             modifier = Modifier.fillMaxSize(),
