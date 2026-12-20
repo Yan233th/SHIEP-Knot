@@ -10,6 +10,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -18,6 +21,85 @@ import org.junit.rules.TemporaryFolder
 class RoomRepositoryTest {
     @get:Rule val files = TemporaryFolder()
     private val monday = LocalDate.of(2026, 9, 14)
+    private val term = TermId("2026-2027", 1)
+    private val calendarPaths = listOf("calendar/index.json", "calendar/2026-2027.json")
+    private val roomPaths = listOf("rooms/index.json", "rooms/inventory.json", "rooms/2026-2027/1.json")
+    private val requests = mutableListOf<String>()
+    private var weekOne = monday
+    private var published = true
+    private var broken = false
+
+    private fun fixture() = RoomRepository(files.root) { path ->
+        requests += path
+        val id = """"academicYear":"2026-2027","termNumber":1"""
+        val room = """"campus":"Campus","name":"101""""
+        val body = when (path) {
+            calendarPaths[0] -> """"academicYears":["2026-2027"]"""
+            calendarPaths[1] -> """"academicYear":"2026-2027","terms":[
+                {"number":1,"week0StartDate":"${weekOne.minusDays(2)}","week1Monday":"$weekOne","endDate":"2027-01-22"},
+                {"number":2,"week0StartDate":"2027-02-26","week1Monday":"2027-03-01","endDate":"2027-07-09"}]"""
+            roomPaths[0] -> if (published) """"terms":[{$id}]""" else """"terms":[]"""
+            roomPaths[1] -> """"rooms":[{$room,"terms":[{$id}]}]"""
+            roomPaths[2] -> if (broken) id else """$id,"rooms":[{$room,"meetings":[
+                {"weekday":1,"startPeriod":1,"endPeriod":2,"weeks":[1]}]}]"""
+            else -> error("Unexpected download: $path")
+        }
+        """{"schemaVersion":1,$body}""".toByteArray()
+    }
+
+    @Test fun refreshesOnlyTheRequestedDataAndReusesCalendarAndClassrooms() = runBlocking {
+        val rooms = fixture()
+        assertNull(rooms.classroomUpdatedAt(term))
+        assertTrue(rooms.refreshCalendar(monday))
+        assertEquals(calendarPaths, requests)
+        requests.clear()
+        val teaching = rooms.ensureTerm(monday)!!
+        assertTrue(rooms.refreshClassrooms(teaching))
+        assertNotNull(rooms.classroomUpdatedAt(term))
+        assertEquals(roomPaths, requests)
+        requests.clear()
+        fun RoomDay.free() = (this as RoomDay.Available).rooms.single().isFree(1..2)
+        assertFalse(rooms.load(monday).free())
+        assertTrue(rooms.load(monday.plusWeeks(1)).free())
+        assertTrue(fixture().load(monday.plusWeeks(1)).free())
+        assertTrue(requests.isEmpty())
+        rooms.load(monday, refresh = true)
+        assertEquals(roomPaths, requests)
+        requests.clear()
+        weekOne = monday.minusWeeks(1)
+        assertTrue(rooms.refreshCalendar(monday))
+        assertTrue(rooms.load(monday).free())
+        assertEquals(calendarPaths, requests)
+    }
+
+    @Test fun lazyLookupFetchesMissingDataAndFailedRefreshKeepsThePreviousSnapshot() = runBlocking {
+        val rooms = fixture()
+        val original = rooms.load(monday)
+        assertEquals(calendarPaths + roomPaths, requests)
+        val saved = rooms.classroomUpdatedAt(term)
+        requests.clear()
+        broken = true
+        assertTrue(runCatching { rooms.refreshClassrooms(rooms.ensureTerm(monday)!!) }.exceptionOrNull() is IOException)
+        assertEquals(saved, rooms.classroomUpdatedAt(term))
+        assertEquals(original, fixture().load(monday))
+        assertEquals(roomPaths, requests)
+        rooms.clear(CampusData.Classrooms)
+        assertNull(rooms.classroomUpdatedAt(term))
+    }
+
+    @Test fun unpublishedSemesterDoesNotDownloadInventoryOrClaimSuccess() = runBlocking {
+        val rooms = fixture()
+        published = false
+        assertFalse(rooms.refreshClassrooms(rooms.ensureTerm(monday)!!))
+        assertEquals(calendarPaths + roomPaths.first(), requests)
+        assertNull(rooms.classroomUpdatedAt(term))
+    }
+
+    @Test fun refreshingAnUnpublishedYearDoesNotRefreshThePreviousOne() = runBlocking {
+        val rooms = fixture()
+        assertFalse(rooms.refreshCalendar(monday.plusWeeks(52)))
+        assertEquals(listOf(calendarPaths.first()), requests)
+    }
 
     @Test fun managingCampusDataIsLocalAndClearsOnlyTheSelectedCategory() = runBlocking {
         val rooms = RoomRepository(files.root) { error("Unexpected download: $it") }

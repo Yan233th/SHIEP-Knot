@@ -85,4 +85,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material:material-icons-extended")
     testImplementation("junit:junit:4.13.2")
+    // The local Android test stub has no JSON parser for campus data fixtures.
+    testImplementation("org.json:json:20250517")
 }

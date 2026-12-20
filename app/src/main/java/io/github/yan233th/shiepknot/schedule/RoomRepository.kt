@@ -8,6 +8,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.DateTimeException
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +67,7 @@ internal class RoomRepository(filesDir: File, private val fetch: (String) -> Byt
     suspend fun ensureTerm(monday: LocalDate): TeachingTerm? = withContext(Dispatchers.IO) {
         lock.withLock {
             checkedFiles.remove(File(directory, "calendar/index.json"))
-            val read = Documents(directory, checkedFiles, fetch, refresh = false)
+            val read = Documents(directory, checkedFiles, fetch)
             val term = read.calendarFor(monday).find { it.weekInView(monday) != null }
             currentCoroutineContext().ensureActive()
             save(read)
@@ -74,10 +75,34 @@ internal class RoomRepository(filesDir: File, private val fetch: (String) -> Byt
         }
     }
 
+    suspend fun refreshCalendar(monday: LocalDate): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val read = Documents(directory, checkedFiles, fetch, CampusData.Calendars)
+            val terms = read.calendarFor(monday)
+            currentCoroutineContext().ensureActive()
+            save(read)
+            terms.isNotEmpty()
+        }
+    }
+
+    suspend fun refreshClassrooms(term: TeachingTerm): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val read = Documents(directory, checkedFiles, fetch, CampusData.Classrooms)
+            val data = read.roomTerm(term)
+            currentCoroutineContext().ensureActive()
+            save(read)
+            last = data
+            data != null
+        }
+    }
+
+    fun classroomUpdatedAt(term: TermId): Instant? =
+        File(directory, term.roomPath).lastModified().takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+
     suspend fun load(date: LocalDate, refresh: Boolean = false): RoomDay = withContext(Dispatchers.IO) {
         lock.withLock {
             last?.takeIf { !refresh && it.term.week(date) != null }?.let { return@withLock it.day(date) }
-            val read = Documents(directory, checkedFiles, fetch, refresh)
+            val read = Documents(directory, checkedFiles, fetch, if (refresh) CampusData.Classrooms else null)
             val terms = read.calendarFor(date)
             val term = terms.find { it.week(date) != null }
             val data = if (term != null && term.week(date) != 0) read.roomTerm(term) else null
@@ -94,7 +119,10 @@ internal class RoomRepository(filesDir: File, private val fetch: (String) -> Byt
     }
 
     private fun save(read: Documents) {
-        if (read.save()) calendarChanges.value++
+        if (read.save()) {
+            last = null
+            calendarChanges.value++
+        }
     }
 }
 
@@ -111,17 +139,25 @@ private fun localCalendar(directory: File, date: LocalDate): List<TeachingTerm> 
     return emptyList()
 }
 
+private val TermId.roomPath get() = "rooms/$year/$number.json"
+
 private class Documents(
     private val directory: File,
     private val checkedFiles: MutableSet<File>,
     private val fetch: (String) -> ByteArray,
-    private val refresh: Boolean,
+    private val refresh: CampusData? = null,
 ) {
     private val pending = mutableMapOf<File, ByteArray>()
 
     suspend fun calendarFor(date: LocalDate): List<TeachingTerm> {
-        if (!refresh) localCalendar(directory, date).takeIf { it.isNotEmpty() }?.let { return it }
-        val candidates = candidateYears(date)
+        val local = localCalendar(directory, date)
+        val candidates = if (refresh == CampusData.Calendars) {
+            // An explicit refresh targets one academic year, never its neighbours.
+            listOf(local.firstOrNull()?.id?.year ?: candidateYears(date).first())
+        } else {
+            if (local.isNotEmpty()) return local
+            candidateYears(date)
+        }
         val years = read("calendar/index.json", missing = { !it.containsAll(candidates) }) { obj ->
             obj.getJSONArray("academicYears").strings().onEach { validatedYear(it) }.toSet()
         }
@@ -144,7 +180,7 @@ private class Documents(
                 id.takeIf { room.objects("terms").any { it.termId() == term.id } }
             }.toSet()
         }
-        val schedule = read("rooms/${term.id.year}/${term.id.number}.json") { doc ->
+        val schedule = read(term.id.roomPath) { doc ->
             require(doc.termId() == term.id)
             buildMap {
                 for (room in doc.objects("rooms")) {
@@ -174,7 +210,7 @@ private class Documents(
         val context = currentCoroutineContext()
         context.ensureActive()
         val file = File(directory, path)
-        val cached = if (refresh) null else cached(file, parse)
+        val cached = if (refresh != null && path.startsWith("${refresh.folder}/")) null else cached(file, parse)
         if (cached != null && (file in checkedFiles || !missing(cached))) return cached
         return try {
             val bytes = runInterruptible { fetch(path) }
