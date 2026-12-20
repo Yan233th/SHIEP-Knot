@@ -123,7 +123,7 @@ internal fun SchedulePage(
 
     Column(Modifier.fillMaxSize().padding(padding)) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).clickable(role = Role.Button,
