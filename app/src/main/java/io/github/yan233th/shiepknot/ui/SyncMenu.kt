@@ -242,6 +242,8 @@ private fun SyncItem(
 ) {
     val type = MaterialTheme.typography
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)
+    // Public labels need the full line. Personal rows already have a slot for the count.
+    val besideDetail = source is CampusData && detail != null
     DropdownMenuItem(
         onClick = { onSync(source) },
         enabled = enabled,
@@ -250,9 +252,14 @@ private fun SyncItem(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(source.label), Modifier.weight(1f), style = type.bodyLarge,
                         fontWeight = FontWeight.Medium)
-                    trailing(secondary)
+                    if (!besideDetail) trailing(secondary)
                 }
-                if (detail != null) Text(detail, style = type.bodySmall, color = secondary)
+                if (detail != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(detail, Modifier.weight(1f), style = type.bodySmall, color = secondary)
+                        if (besideDetail) trailing(secondary)
+                    }
+                }
             }
         },
     )
