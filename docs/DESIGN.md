@@ -73,6 +73,8 @@ The **Campus network** label on the academic and electricity rows describes the 
 **Open externally** lists E上电 and eHall with an external-link icon on each row.
 
 Schedule opens the current week with the account's saved courses and exams.
+Swipe the dates or timetable horizontally to change weeks. The time column stays in place and the vertical scroll position carries over.
+Swipes and arrows keep the selected weekday. The heading changes when the page settles.
 The heading follows the selected date, even when a break starts or ends midweek.
 Name winter and summer breaks only for dates explicitly marked in the saved calendar.
 Use **Between Terms** for other dates bracketed by two known terms and **Week ?** when coverage is unknown.

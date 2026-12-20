@@ -13,12 +13,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.yan233th.shiepknot.R
@@ -71,6 +74,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private val dateAndWeekday = DateTimeFormatter.ofPattern("M/d/yy EEE", Locale.ENGLISH)
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
@@ -113,13 +117,27 @@ internal fun SchedulePage(
     val current = rememberCampusWeek(repository, today, calendarRevision)
     val currentWeek = current.term?.week(today)
     val page = if (selectedDate == today) current else rememberCampusWeek(repository, selectedDate, calendarRevision)
-    val weekEvents = remember(start, events) {
-        val next = start.plusWeeks(1)
-        events.filter { it.date >= start && it.date < next }
-    }
+    val byDay = remember(events) { events.groupBy { it.date } }
     var pickingWeek by rememberSaveable { mutableStateOf(false) }
-    var selectedEvents by remember(start, weekEvents) { mutableStateOf(emptyList<ScheduleEvent>()) }
+    var selectedEvents by remember(start, events) { mutableStateOf(emptyList<ScheduleEvent>()) }
     fun select(date: LocalDate) = onDate(date.takeUnless { it == today }?.toEpochDay())
+
+    // The selected date already survives recreation. Never restore a half-finished drag over it.
+    val pager = remember(today) {
+        PagerState(WeekPages.indexOf(selectedDate)) { WeekPages.count }
+    }
+    val scope = rememberCoroutineScope()
+    fun turn(weeks: Int) {
+        scope.launch { pager.animateScrollToPage(pager.targetPage + weeks) }
+    }
+    fun jump(date: LocalDate) {
+        pager.requestScrollToPage(WeekPages.indexOf(date))
+        select(date)
+    }
+    LaunchedEffect(pager.settledPage) {
+        val monday = WeekPages.monday(pager.settledPage)
+        if (monday != start) select(monday.with(selectedDate.dayOfWeek))
+    }
 
     Column(Modifier.fillMaxSize().padding(padding)) {
         Row(
@@ -143,40 +161,20 @@ internal fun SchedulePage(
                     color = colors.onSurfaceVariant)
             }
             ScheduleActions(schedule, username, page, canImport, onSync = { onSync(start, it) }) {
-                IconButton(onClick = { select(selectedDate.minusWeeks(1)) }) {
+                IconButton(onClick = { turn(-1) }) {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
                 }
-                IconButton(onClick = { onDate(null) }, enabled = selectedEpochDay != null) {
+                IconButton(onClick = { jump(today) }, enabled = selectedEpochDay != null) {
                     Icon(Icons.Outlined.Today, stringResource(R.string.schedule_go_to_today))
                 }
-                IconButton(onClick = { select(selectedDate.plusWeeks(1)) }) {
+                IconButton(onClick = { turn(1) }) {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.schedule_next))
                 }
             }
         }
-        val offGrid = remember(weekEvents) { weekEvents.filter { it.periods == null } }
+        val offGrid = remember(events, start) { events.filter { it.periods == null && it.date.weekStart() == start } }
         if (offGrid.isNotEmpty()) OffGridEvents(offGrid) { selectedEvents = listOf(it) }
-        val todayLabel = stringResource(R.string.schedule_today)
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-            Spacer(Modifier.fillMaxWidth(gutterFraction))
-            repeat(7) { index ->
-                val day = start.plusDays(index.toLong())
-                val isToday = day == today
-                val ink = if (isToday) colors.onSurface else secondaryInk
-                val weight = if (isToday) FontWeight.Bold else FontWeight.Normal
-                Column(
-                    Modifier.weight(1f).clearAndSetSemantics {
-                        contentDescription = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
-                        if (isToday) stateDescription = todayLabel
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(day.format(weekday), style = type.labelMedium, color = ink, fontWeight = weight)
-                    Text(day.format(numericDate), style = type.labelSmall, color = ink, fontWeight = weight)
-                }
-            }
-        }
-        PeriodGrid(secondaryInk, start, weekEvents, schedule::lookupRooms, { selectedEvents = it })
+        PeriodGrid(pager, today, secondaryInk, byDay, schedule::lookupRooms) { selectedEvents = it }
     }
     schedule.lookup?.let { lookup ->
         RoomLookupSheet(lookup,
@@ -185,7 +183,7 @@ internal fun SchedulePage(
             onDismiss = schedule::dismissRooms)
     }
     if (pickingWeek) {
-        ScheduleDatePicker(selectedDate, ::select) { pickingWeek = false }
+        ScheduleDatePicker(selectedDate, ::jump) { pickingWeek = false }
     }
     if (selectedEvents.isNotEmpty()) EventDetails(selectedEvents, events, page.term) { selectedEvents = emptyList() }
 }
@@ -208,13 +206,112 @@ private fun rememberCampusWeek(repository: RoomRepository, date: LocalDate, revi
 
 @Composable
 private fun PeriodGrid(
+    pager: PagerState,
+    today: LocalDate,
     secondaryInk: Color,
+    byDay: Map<LocalDate, List<ScheduleEvent>>,
+    onRoom: (LocalDate, Int) -> Unit,
+    onEvents: (List<ScheduleEvent>) -> Unit,
+) {
+    val type = MaterialTheme.typography
+    val density = LocalDensity.current
+    val header = with(density) { type.labelMedium.lineHeight.toDp() + type.labelSmall.lineHeight.toDp() } + 6.dp
+    val scroll = rememberScrollState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val gutter = maxWidth * gutterFraction
+        val count = bellSchedule.size
+        val window = LocalWindowInfo.current.containerSize
+        val aspect = window.height.toFloat() / window.width.coerceAtLeast(1)
+        val viewport = constraints.maxHeight - with(density) { header.roundToPx() }
+        val totalPx = timetableHeightPx(aspect, viewport.coerceAtLeast(1), count,
+            shortSidePx = minOf(window.width, window.height))
+        fun boundary(row: Int) = totalPx * row / count
+        fun height(first: Int, last: Int) = with(density) { (boundary(last) - boundary(first - 1)).toDp() }
+
+        // Every page and the fixed time axis have the same viewport and vertical offset.
+        val vertical = Modifier.verticalScroll(scroll, overscrollEffect = null)
+        Row(Modifier.fillMaxSize()) {
+            PeriodLabels(Modifier.padding(top = header).then(vertical), gutter, totalPx, secondaryInk, ::height)
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
+                val monday = WeekPages.monday(index)
+                Column(Modifier.fillMaxSize()) {
+                    WeekDates(monday, today, secondaryInk, header)
+                    WeekGrid(vertical, monday, byDay, totalPx, ::height, onRoom, onEvents)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekDates(start: LocalDate, today: LocalDate, secondaryInk: Color, height: Dp) {
+    val type = MaterialTheme.typography
+    val colors = MaterialTheme.colorScheme
+    val todayLabel = stringResource(R.string.schedule_today)
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
+        repeat(7) { index ->
+            val day = start.plusDays(index.toLong())
+            val isToday = day == today
+            val ink = if (isToday) colors.onSurface else secondaryInk
+            val weight = if (isToday) FontWeight.Bold else FontWeight.Normal
+            Column(
+                Modifier.weight(1f).clearAndSetSemantics {
+                    contentDescription = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                    if (isToday) stateDescription = todayLabel
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(day.format(weekday), style = type.labelMedium, color = ink, fontWeight = weight, maxLines = 1)
+                Text(day.format(numericDate), style = type.labelSmall, color = ink, fontWeight = weight, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekGrid(
+    modifier: Modifier,
     start: LocalDate,
-    events: List<ScheduleEvent>,
+    byDay: Map<LocalDate, List<ScheduleEvent>>,
+    totalPx: Int,
+    height: (Int, Int) -> Dp,
     onRoom: (LocalDate, Int) -> Unit,
     onEvents: (List<ScheduleEvent>) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val count = bellSchedule.size
+    Row(modifier.fillMaxWidth().drawWithCache {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+        onDrawBehind {
+            for (column in 1 until 7) {
+                val x = size.width * column / 7
+                drawLine(colors.outlineVariant, Offset(x, 0f), Offset(x, size.height), pathEffect = dash)
+            }
+            for (row in 1 until count) {
+                val y = (totalPx * row / count).toFloat()
+                drawLine(colors.outlineVariant, Offset(0f, y), Offset(size.width, y), pathEffect = dash)
+            }
+        }
+    }) {
+        repeat(7) { index ->
+            val day = start.plusDays(index.toLong())
+            TimetableDay(day, byDay[day].orEmpty(), Modifier.weight(1f), height,
+                onRoom = { period -> onRoom(day, period) }, onEvents = onEvents)
+        }
+    }
+}
+
+@Composable
+private fun PeriodLabels(
+    modifier: Modifier,
+    gutter: Dp,
+    totalPx: Int,
+    secondaryInk: Color,
+    height: (Int, Int) -> Dp,
+) {
+    val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val count = bellSchedule.size
     val singleDigit = TextStyle(
         fontFamily = remember { FontFamily(Typeface.create("sans-serif-light", Typeface.NORMAL)) },
         fontSize = 24.sp,
@@ -222,78 +319,43 @@ private fun PeriodGrid(
     )
     val doubleDigit = singleDigit.copy(fontSize = 22.sp)
     val time = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp, fontWeight = FontWeight.Normal)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val gutter = maxWidth * gutterFraction
-        val count = bellSchedule.size
-        val density = LocalDensity.current
-        val window = LocalWindowInfo.current.containerSize
-        val aspect = window.height.toFloat() / window.width.coerceAtLeast(1)
-        val totalPx = timetableHeightPx(aspect, constraints.maxHeight, count,
-            shortSidePx = minOf(window.width, window.height))
-        fun boundary(row: Int) = totalPx * row / count
-        val measurer = rememberTextMeasurer()
-        val singleDigitSize = measurer.measure("0", style = singleDigit).size
-        val doubleDigitWidth = measurer.measure("10", style = doubleDigit).size.width
-        val timeSize = measurer.measure("00:00", style = time).size
-        val insetPx = with(density) { 4.dp.roundToPx() }
-        val stackHeight = singleDigitSize.height + 2 * timeSize.height
-        val stackWidth = maxOf(timeSize.width, singleDigitSize.width, doubleDigitWidth)
-        val labelScale = minOf(
-            1f,
-            (totalPx / count - insetPx).coerceAtLeast(1).toFloat() / stackHeight,
-            (with(density) { gutter.toPx() } - insetPx).coerceAtLeast(1f) / stackWidth,
-        )
-        fun fitLabel(style: TextStyle): TextStyle = if (labelScale == 1f) style else with(density) {
-            style.copy(fontSize = (style.fontSize.toPx() * labelScale).toSp())
-        }
-        val singleDigitStyle = fitLabel(singleDigit)
-        val doubleDigitStyle = fitLabel(doubleDigit)
-        val timeStyle = fitLabel(time)
-        // Reserve the same number slot in every row so both times line up across periods.
-        val numberSlotHeight = with(density) { measurer.measure("0", style = singleDigitStyle).size.height.toDp() }
+    val measurer = rememberTextMeasurer()
+    val singleDigitSize = measurer.measure("0", style = singleDigit).size
+    val doubleDigitWidth = measurer.measure("10", style = doubleDigit).size.width
+    val timeSize = measurer.measure("00:00", style = time).size
+    val insetPx = with(density) { 4.dp.roundToPx() }
+    val stackHeight = singleDigitSize.height + 2 * timeSize.height
+    val stackWidth = maxOf(timeSize.width, singleDigitSize.width, doubleDigitWidth)
+    val labelScale = minOf(
+        1f,
+        (totalPx / count - insetPx).coerceAtLeast(1).toFloat() / stackHeight,
+        (with(density) { gutter.toPx() } - insetPx).coerceAtLeast(1f) / stackWidth,
+    )
+    fun fitLabel(style: TextStyle): TextStyle = if (labelScale == 1f) style else with(density) {
+        style.copy(fontSize = (style.fontSize.toPx() * labelScale).toSp())
+    }
+    val singleDigitStyle = fitLabel(singleDigit)
+    val doubleDigitStyle = fitLabel(doubleDigit)
+    val timeStyle = fitLabel(time)
+    // Reserve the same number slot in every row so both times line up across periods.
+    val numberSlotHeight = with(density) { measurer.measure("0", style = singleDigitStyle).size.height.toDp() }
 
-        Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Spacer(Modifier.matchParentSize().padding(start = gutter).drawWithCache {
-                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
-                onDrawBehind {
-                    for (column in 1 until 7) {
-                        val x = size.width * column / 7
-                        drawLine(colors.outlineVariant, Offset(x, 0f), Offset(x, size.height), pathEffect = dash)
-                    }
-                    for (row in 1 until count) {
-                        val y = boundary(row).toFloat()
-                        drawLine(colors.outlineVariant, Offset(0f, y), Offset(size.width, y), pathEffect = dash)
-                    }
+    Column(modifier) {
+        bellSchedule.forEachIndexed { index, period ->
+            val number = index + 1
+            val label = stringResource(R.string.schedule_period, number, period.start, period.end)
+            val rowHeight = height(number, number)
+            Column(
+                Modifier.width(gutter).height(rowHeight).clearAndSetSemantics { contentDescription = label },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(period.start, style = timeStyle, color = colors.onSurface, maxLines = 1)
+                Box(Modifier.height(numberSlotHeight), contentAlignment = Alignment.Center) {
+                    Text(number.toString(), style = if (number < 10) singleDigitStyle else doubleDigitStyle,
+                        color = colors.onSurface, maxLines = 1)
                 }
-            })
-            Row(Modifier.fillMaxWidth()) {
-                Spacer(Modifier.width(gutter))
-                val byDay = remember(events) { events.groupBy { it.date } }
-                repeat(7) { index ->
-                    val day = start.plusDays(index.toLong())
-                    TimetableDay(day, byDay[day].orEmpty(), Modifier.weight(1f),
-                        height = { first, last -> with(density) { (boundary(last) - boundary(first - 1)).toDp() } },
-                        onRoom = { period -> onRoom(day, period) }, onEvents = onEvents)
-                }
-            }
-            Column {
-                bellSchedule.forEachIndexed { index, period ->
-                    val number = index + 1
-                    val label = stringResource(R.string.schedule_period, number, period.start, period.end)
-                    val rowHeight = with(density) { (boundary(number) - boundary(index)).toDp() }
-                    Column(
-                        Modifier.width(gutter).height(rowHeight).clearAndSetSemantics { contentDescription = label },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(period.start, style = timeStyle, color = colors.onSurface, maxLines = 1)
-                        Box(Modifier.height(numberSlotHeight), contentAlignment = Alignment.Center) {
-                            Text(number.toString(), style = if (number < 10) singleDigitStyle else doubleDigitStyle,
-                                color = colors.onSurface, maxLines = 1)
-                        }
-                        Text(period.end, style = timeStyle, color = secondaryInk, maxLines = 1)
-                    }
-                }
+                Text(period.end, style = timeStyle, color = secondaryInk, maxLines = 1)
             }
         }
     }
