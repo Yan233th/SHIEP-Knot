@@ -82,7 +82,9 @@ The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
 Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
 Opening **Sync** shows local data for the displayed term without contacting a server.
-Group the academic calendar and classroom schedules above the divider, courses and exams below it.
+Center the menu under the Sync button when space allows.
+Group the academic calendar and classroom schedules under **Public data**, courses and exams under **EAMS**.
+Label **Campus network** once on the EAMS heading; it describes a requirement, not connection status.
 Each row refreshes just that source. Fetch a missing calendar only when needed to resolve a term.
 Show a count of zero for an empty import and no count for a missing one.
 Changing the school account cancels a personal import but leaves public downloads alone.

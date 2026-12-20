@@ -310,7 +310,7 @@ private fun ShortcutRow(shortcut: CampusShortcut, enabled: Boolean, onClick: () 
         )
         if (shortcut.requiresCampusNetwork) {
             Text(
-                text = stringResource(R.string.shortcut_campus_network),
+                text = stringResource(R.string.campus_network),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.End,

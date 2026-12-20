@@ -1,13 +1,13 @@
 package io.github.yan233th.shiepknot.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -17,6 +17,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +26,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.CampusData
@@ -38,6 +44,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private val minMenuWidth = 192.dp
 
 internal val SyncSource.label: Int
     get() = when (this) {
@@ -56,11 +64,14 @@ internal fun SyncMenu(
     onSync: (SyncSource) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    var buttonWidth by remember { mutableStateOf(0.dp) }
+    var menuWidth by remember { mutableStateOf(minMenuWidth) }
     val select: (SyncSource) -> Unit = {
         expanded = false
         onSync(it)
     }
-    Box {
+    Box(Modifier.onSizeChanged { buttonWidth = with(density) { it.width.toDp() } }) {
         IconButton(onClick = { expanded = true }, enabled = !schedule.syncing) {
             if (schedule.syncing) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -71,7 +82,9 @@ internal fun SyncMenu(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(236.dp),
+            offset = DpOffset((buttonWidth - menuWidth) / 2, 0.dp),
+            modifier = Modifier.widthIn(min = minMenuWidth)
+                .onSizeChanged { menuWidth = with(density) { it.width.toDp() } },
             shape = ShiepPanelShape,
         ) {
             val term = page.term?.id
@@ -85,9 +98,11 @@ internal fun SyncMenu(
                 page.schoolBreak != null -> breakLabel(page.schoolBreak)
                 else -> null
             }
+            SyncHeading(stringResource(R.string.sync_public_data))
             SyncItem(CampusData.Calendars, calendar, select)
             SyncItem(CampusData.Classrooms, summary?.let { syncedOn(it.classrooms) }, select)
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp))
+            SyncHeading(stringResource(R.string.sync_eams), stringResource(R.string.campus_network))
             for (kind in ScheduleKind.entries) {
                 val parts = summary?.personal
                 val part = parts?.get(kind)
@@ -99,6 +114,20 @@ internal fun SyncMenu(
                 SyncItem(kind, detail, select, count = part?.count, enabled = canImport)
             }
         }
+    }
+}
+
+@Composable
+private fun SyncHeading(title: String, requirement: String? = null) {
+    val style = MaterialTheme.typography.labelSmall
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth().padding(MenuDefaults.DropdownMenuItemContentPadding)
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, Modifier.weight(1f), style = style, color = ink)
+        if (requirement != null) Text(requirement, style = style, color = ink)
     }
 }
 
@@ -115,9 +144,8 @@ private fun SyncItem(
     DropdownMenuItem(
         onClick = { onSync(source) },
         enabled = enabled,
-        modifier = Modifier.heightIn(min = 56.dp),
         text = {
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Row {
                     Text(stringResource(source.label), Modifier.weight(1f), style = type.bodyLarge,
                         fontWeight = FontWeight.Medium)

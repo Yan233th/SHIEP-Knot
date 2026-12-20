@@ -6,6 +6,8 @@
     <string name="nav_schedule">Schedule</string>
     <string name="schedule_previous">Previous week</string>
     <string name="schedule_sync">Sync schedule data</string>
+    <string name="sync_public_data">Public data</string>
+    <string name="sync_eams">EAMS</string>
     <string name="academic_calendar">Academic calendar</string>
     <string name="sync_courses">Courses</string>
     <string name="sync_exams">Exams</string>
@@ -95,7 +97,7 @@
     <string name="shortcut_epay">一卡通</string>
     <string name="shortcut_jw">教学管理信息系统</string>
     <string name="shortcut_campus_host">能源管理平台</string>
-    <string name="shortcut_campus_network">Campus network</string>
+    <string name="campus_network">Campus network</string>
     <string name="shortcut_app_missing">E上电 is not installed</string>
     <string name="shortcut_open_failed">Could not open link</string>
     <string name="epay_webview_required">ePay requires a compatible Android System WebView.</string>
