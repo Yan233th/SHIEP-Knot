@@ -1,7 +1,11 @@
 package io.github.yan233th.shiepknot.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.shrinkOut
@@ -37,11 +41,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -53,6 +60,7 @@ import io.github.yan233th.shiepknot.schedule.CampusWeek
 import io.github.yan233th.shiepknot.schedule.ScheduleKind
 import io.github.yan233th.shiepknot.schedule.SyncAction
 import io.github.yan233th.shiepknot.schedule.SyncSource
+import io.github.yan233th.shiepknot.schedule.SyncState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -71,6 +79,7 @@ internal val SyncSource.label: Int
 internal fun ScheduleActions(
     schedule: ScheduleViewModel,
     username: String,
+    monday: LocalDate,
     page: CampusWeek,
     canImport: Boolean,
     onSync: (SyncAction) -> Unit,
@@ -81,20 +90,19 @@ internal fun ScheduleActions(
     var bar by remember { mutableStateOf(IntSize.Zero) }
     Box {
         Row(Modifier.onSizeChanged { bar = it }) {
-            IconButton(onClick = { menu.targetState = true }, enabled = !sync.syncing) {
-                if (sync.syncing) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))
-                }
-            }
+            IconButton(onClick = { menu.targetState = true }) { SyncIcon(sync.syncing) }
             navigation()
         }
         SyncPopup(menu, bar) {
-            val select: (SyncAction) -> Unit = {
-                if (menu.targetState) {
-                    menu.targetState = false
-                    onSync(it)
+            val select: (SyncAction) -> Unit = { if (menu.targetState) onSync(it) }
+            val progress: @Composable (SyncAction) -> Unit = { action ->
+                sync.active[action]?.let { target ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        if (target != monday && page.term?.weekInView(target) == null) {
+                            Text(target.format(targetDate), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                 }
             }
             Row(
@@ -107,16 +115,40 @@ internal fun ScheduleActions(
                 }
                 TextButton(
                     onClick = { select(SyncAction.All) },
-                    enabled = canImport,
+                    enabled = canImport && sync.canStart(SyncAction.All),
                     contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
                 ) {
-                    Text(stringResource(R.string.sync_all))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.sync_all))
+                        progress(SyncAction.All)
+                    }
                 }
             }
             HorizontalDivider()
-            SyncSources(schedule, username, page, canImport, select)
+            SyncSources(schedule, username, page, sync) { source, detail, count ->
+                val enabled = (source is CampusData || canImport) && sync.canStart(source)
+                SyncItem(source, detail, enabled, select) { secondary ->
+                    if (source in sync.active) progress(source)
+                    else if (count != null) Text(count.toString(), style = MaterialTheme.typography.bodyLarge, color = secondary)
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun SyncIcon(syncing: Boolean) {
+    val modifier = if (syncing) {
+        val label = stringResource(R.string.syncing)
+        val rotation by rememberInfiniteTransition(label = "sync").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
+            label = "rotation",
+        )
+        Modifier.semantics { stateDescription = label }.graphicsLayer { rotationZ = rotation }
+    } else Modifier
+    Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync), modifier)
 }
 
 @Composable
@@ -151,13 +183,13 @@ private fun SyncSources(
     schedule: ScheduleViewModel,
     username: String,
     page: CampusWeek,
-    canImport: Boolean,
-    select: (SyncSource) -> Unit,
+    sync: SyncState,
+    item: @Composable (SyncSource, String?, Int?) -> Unit,
 ) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         val term = page.term?.id
         var summary by remember(term, username) { mutableStateOf<SyncSummary?>(null) }
-        LaunchedEffect(term, username) {
+        LaunchedEffect(term, username, sync.active[CampusData.Classrooms], sync.active[SyncAction.All], schedule.revision) {
             if (term != null) summary = schedule.syncSummary(username, term)
         }
 
@@ -167,8 +199,8 @@ private fun SyncSources(
             else -> null
         }
         SyncHeading(stringResource(R.string.sync_public_data))
-        SyncItem(CampusData.Calendars, calendar, select)
-        SyncItem(CampusData.Classrooms, summary?.let { syncedOn(it.classrooms) }, select)
+        item(CampusData.Calendars, calendar, null)
+        item(CampusData.Classrooms, summary?.let { syncedOn(it.classrooms) }, null)
         HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp))
         SyncHeading(stringResource(R.string.sync_eams), stringResource(R.string.campus_network))
         for (kind in ScheduleKind.entries) {
@@ -179,7 +211,7 @@ private fun SyncSources(
                 parts == null || (part != null && part.count == null) -> stringResource(R.string.sync_unreadable)
                 else -> syncedOn(part?.updatedAt)
             }
-            SyncItem(kind, detail, select, count = part?.count, enabled = canImport)
+            item(kind, detail, part?.count)
         }
     }
 }
@@ -204,9 +236,9 @@ private fun SyncHeading(title: String, requirement: String? = null) {
 private fun SyncItem(
     source: SyncSource,
     detail: String?,
+    enabled: Boolean,
     onSync: (SyncSource) -> Unit,
-    count: Int? = null,
-    enabled: Boolean = true,
+    trailing: @Composable (Color) -> Unit,
 ) {
     val type = MaterialTheme.typography
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)
@@ -215,10 +247,10 @@ private fun SyncItem(
         enabled = enabled,
         text = {
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(source.label), Modifier.weight(1f), style = type.bodyLarge,
                         fontWeight = FontWeight.Medium)
-                    if (count != null) Text(count.toString(), style = type.bodyLarge, color = secondary)
+                    trailing(secondary)
                 }
                 if (detail != null) Text(detail, style = type.bodySmall, color = secondary)
             }
@@ -226,6 +258,7 @@ private fun SyncItem(
     )
 }
 
+private val targetDate = DateTimeFormatter.ofPattern("M/d/yy", Locale.ENGLISH)
 private val shortDate = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 

@@ -84,12 +84,14 @@ The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
 Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
 Opening **Sync** shows local data for the displayed term without contacting a server.
+Keep the menu available during sync. Rotate the Sync icon while busy and show progress on the requested action. When viewing another term, show the target week beside that action.
+Leave the menu open after selection and update saved counts and dates in place. Disable duplicate requests. **Sync all** runs only when idle and reserves every source.
 Expand the menu from the Sync button across the week controls and down over the grid.
 Keep Close in Sync’s position and place **Sync all** at the opposite end of the same surface.
 Separate the action row from **Public data** with a divider.
 Group the academic calendar and classroom schedules under **Public data**, courses and exams under **EAMS**.
 Label **Campus network** once on the EAMS heading; it describes a requirement, not connection status.
-Each row refreshes just that source. Fetch a missing calendar only when needed to resolve a term.
+Each row refreshes just that source. Fetch a missing calendar only when needed to resolve a term. Overlapping course and exam requests share a short-lived sign-in and run one at a time.
 **Sync all** refreshes the calendar once, then uses the resolved term for classroom schedules and personal imports.
 If the refresh fails, use the saved calendar when available. Report any missing updates together.
 Show a count of zero for an empty import and no count for a missing one.

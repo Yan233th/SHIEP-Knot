@@ -160,7 +160,7 @@ internal fun SchedulePage(
                 Text(stringResource(R.string.schedule_week_summary, period, weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
-            ScheduleActions(schedule, username, page, canImport, onSync = { onSync(start, it) }) {
+            ScheduleActions(schedule, username, start, page, canImport, onSync = { onSync(start, it) }) {
                 IconButton(onClick = { turn(-1) }) {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
                 }
