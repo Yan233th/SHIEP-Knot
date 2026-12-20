@@ -3,7 +3,7 @@ package io.github.yan233th.shiepknot.schedule
 import java.time.LocalDate
 import java.time.LocalTime
 
-internal enum class ScheduleKind { Course, Exam }
+internal enum class ScheduleKind : SyncSource { Course, Exam }
 
 /** One occurrence, in campus local time. The interval includes its start and excludes its end. */
 internal data class ScheduleEvent(

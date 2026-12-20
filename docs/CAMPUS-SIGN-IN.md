@@ -1,6 +1,6 @@
 # Campus sign-in
 
-Knot can open the academic portal (EAMS) in WebView or read the same student's [courses and exams](STUDENT-SCHEDULE.md) during a sync.
+Knot can open the academic portal (EAMS) in WebView or import a student's [courses or exams](STUDENT-SCHEDULE.md) into Schedule.
 Both use the university's identity service (IDS).
 The electricity shortcut also uses IDS, but opens a different service.
 The eHall shortcut opens in the system browser, which handles sign-in and onward navigation.
@@ -54,8 +54,8 @@ The cost is tracking which navigation belongs to the initial sign-in, especially
 
 ## Session First: the native client follows the callback
 
-Schedule already does this for each sync.
-A temporary `EamsSession` follows the callback, confirms that EAMS accepted the login, then fetches courses and exams.
+Schedule uses this flow for each personal import.
+A temporary `EamsSession` follows the callback, confirms that EAMS accepted the login, then fetches only the selected courses or exams for that term.
 Knot saves the events and discards the session.
 
 If shortcuts adopted Session First, the native client would first check for a valid session using the account's WebView profile.

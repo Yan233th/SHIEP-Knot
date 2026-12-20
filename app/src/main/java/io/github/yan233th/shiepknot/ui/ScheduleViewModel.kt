@@ -1,7 +1,6 @@
 package io.github.yan233th.shiepknot.ui
 
 import android.app.Application
-import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,15 +17,19 @@ import io.github.yan233th.shiepknot.schedule.EamsServerException
 import io.github.yan233th.shiepknot.schedule.PersonalScheduleStore
 import io.github.yan233th.shiepknot.schedule.RoomDay
 import io.github.yan233th.shiepknot.schedule.RoomRepository
+import io.github.yan233th.shiepknot.schedule.SavedPart
 import io.github.yan233th.shiepknot.schedule.SavedSchedule
 import io.github.yan233th.shiepknot.schedule.SavedTerm
+import io.github.yan233th.shiepknot.schedule.ScheduleKind
 import io.github.yan233th.shiepknot.schedule.ScheduleSaveException
+import io.github.yan233th.shiepknot.schedule.SyncSource
 import io.github.yan233th.shiepknot.schedule.SyncTarget
 import io.github.yan233th.shiepknot.schedule.TermId
 import io.github.yan233th.shiepknot.schedule.resolveSyncTarget
 import io.github.yan233th.shiepknot.schedule.syncSchedule
 import java.io.IOException
 import java.net.Proxy
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +52,11 @@ internal data class LocalData(
     val campus: List<CampusUsage>,
 )
 
+internal data class SyncSummary(
+    val classrooms: Instant?,
+    val personal: Map<ScheduleKind, SavedPart>?,
+)
+
 /** A user request belongs to the activity, not the currently composed tab. */
 internal class ScheduleViewModel(application: Application) : AndroidViewModel(application) {
     val rooms by lazy { RoomRepository(application.filesDir) }
@@ -56,8 +64,20 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
     private var cached: Pair<String, SavedSchedule>? = null
     var revision by mutableIntStateOf(0)
         private set
-    private var job by mutableStateOf<Job?>(null)
-    val syncing get() = job != null
+    private data class ActiveSync(val source: SyncSource, val job: Job)
+    private var active by mutableStateOf<ActiveSync?>(null)
+    val syncing get() = active != null
+    val importing get() = active?.source is ScheduleKind
+
+    fun canClear(data: CampusData) = when (data) {
+        CampusData.Calendars -> !syncing
+        CampusData.Classrooms -> active?.source != data
+    }
+
+    suspend fun syncSummary(username: String, term: TermId): SyncSummary = withContext(Dispatchers.IO) {
+        val personal = try { store.savedParts(username, term) } catch (_: IOException) { null }
+        SyncSummary(rooms.classroomUpdatedAt(term), personal)
+    }
 
     suspend fun savedSchedule(username: String): SavedSchedule {
         cached?.takeIf { it.first == username }?.let { return it.second }
@@ -77,7 +97,7 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
     }
 
     suspend fun removeTerm(account: String, term: TermId) {
-        check(!syncing)
+        check(!importing)
         try {
             withContext(Dispatchers.IO) { store.removeTerm(account, term) }
         } finally {
@@ -90,12 +110,12 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
     }
 
     suspend fun removeAccountSchedule(account: String) {
-        cancelSync()
+        cancelImport()
         withContext(Dispatchers.IO) { store.removeAccount(account) }
     }
 
     suspend fun clearCampusData(data: CampusData) {
-        check(data != CampusData.Calendars || !syncing)
+        check(canClear(data))
         dismissRooms()
         rooms.clear(data)
     }
@@ -126,62 +146,71 @@ internal class ScheduleViewModel(application: Application) : AndroidViewModel(ap
         lookup = null
     }
 
-    fun cancelSync() {
-        job?.cancel()
-        job = null
+    fun cancelImport() {
+        if (importing) {
+            active?.job?.cancel()
+            active = null
+        }
         invalidateEvents()
     }
 
-    fun sync(settings: AppSettings, monday: LocalDate, route: () -> Proxy?) {
+    fun sync(settings: AppSettings, monday: LocalDate, selected: SyncSource, route: () -> Proxy?) {
         if (syncing) return
         val app = getApplication<Application>()
-        val account = settings.readProfile()
-        if (account.username.isBlank() || !account.hasPassword) {
-            Toast.makeText(app, R.string.schedule_account_needed, Toast.LENGTH_SHORT).show()
-            return
-        }
         viewModelScope.launch {
-            job = coroutineContext.job
+            val request = ActiveSync(selected, coroutineContext.job)
+            active = request
             val message = try {
-                when (val target = resolveSyncTarget(route) { rooms.ensureTerm(monday) }) {
-                    SyncTarget.VpnChanging -> app.getString(R.string.schedule_vpn_changing)
-                    SyncTarget.CalendarUnavailable -> app.getString(R.string.schedule_calendar_error)
-                    SyncTarget.NoTerm -> app.getString(R.string.schedule_term_needed)
-                    is SyncTarget.Ready -> importSchedule(settings, account.username, target)
+                val error = when (selected) {
+                    CampusData.Calendars -> if (rooms.refreshCalendar(monday)) null else R.string.calendar_unpublished
+                    CampusData.Classrooms -> refreshClassrooms(monday)
+                    is ScheduleKind -> importSchedule(settings, monday, selected, route)
                 }
+                if (error != null) app.getString(error)
+                else app.getString(R.string.schedule_synced, app.getString(selected.label))
             } catch (_: CampusSignInException) {
                 app.getString(R.string.schedule_sign_in_failed)
             } catch (e: EamsServerException) {
                 app.getString(R.string.schedule_server_error, e.status)
+            } catch (_: ScheduleSaveException) {
+                app.getString(R.string.schedule_save_error)
             } catch (_: IOException) {
-                app.getString(R.string.schedule_sync_error)
+                app.getString(if (selected is CampusData) R.string.schedule_calendar_error else R.string.schedule_sync_error)
             } finally {
-                if (job === coroutineContext.job) job = null
+                if (active === request) active = null
             }
             ensureActive()
             Toast.makeText(app, message, Toast.LENGTH_LONG).show()
         }
     }
 
-    private suspend fun importSchedule(settings: AppSettings, username: String, target: SyncTarget.Ready): String {
-        val result = withContext(Dispatchers.IO) {
-            syncSchedule(username, target.proxy, target.term, store) { settings.readPassword(username) }
-        }
-        if (result.courseError == null || result.examError == null) invalidateEvents()
-        val app = getApplication<Application>()
-        return if (result.courseError == null && result.examError == null) {
-            app.getString(R.string.schedule_synced)
-        } else {
-            app.getString(R.string.schedule_sync_parts,
-                app.syncStatus(result.courseError), app.syncStatus(result.examError))
+    private suspend fun refreshClassrooms(monday: LocalDate): Int? {
+        val term = rooms.ensureTerm(monday) ?: return R.string.schedule_term_needed
+        return try {
+            if (rooms.refreshClassrooms(term)) null else R.string.room_unpublished
+        } catch (_: IOException) {
+            R.string.classroom_sync_error
         }
     }
-}
 
-private fun Context.syncStatus(error: IOException?): String = when (error) {
-    null -> getString(R.string.schedule_status_updated)
-    is EamsServerException -> getString(R.string.schedule_status_http, error.status)
-    is CampusSignInException -> getString(R.string.schedule_status_sign_in)
-    is ScheduleSaveException -> getString(R.string.schedule_status_save_failed)
-    else -> getString(R.string.schedule_status_unavailable)
+    private suspend fun importSchedule(
+        settings: AppSettings,
+        monday: LocalDate,
+        kind: ScheduleKind,
+        route: () -> Proxy?,
+    ): Int? {
+        val account = settings.readProfile()
+        if (account.username.isBlank() || !account.hasPassword) return R.string.schedule_account_needed
+        val target = when (val result = resolveSyncTarget(route) { rooms.ensureTerm(monday) }) {
+            SyncTarget.VpnChanging -> return R.string.schedule_vpn_changing
+            SyncTarget.CalendarUnavailable -> return R.string.schedule_calendar_error
+            SyncTarget.NoTerm -> return R.string.schedule_term_needed
+            is SyncTarget.Ready -> result
+        }
+        withContext(Dispatchers.IO) {
+            syncSchedule(account.username, target.proxy, target.term, kind, store) { settings.readPassword(account.username) }
+        }
+        invalidateEvents()
+        return null
+    }
 }

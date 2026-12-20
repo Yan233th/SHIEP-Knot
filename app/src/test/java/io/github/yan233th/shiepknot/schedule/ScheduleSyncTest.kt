@@ -10,7 +10,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -53,58 +52,50 @@ class ScheduleSyncTest {
         assertSame(SyncTarget.CalendarUnavailable, resolveSyncTarget(direct) { throw IOException("Offline") })
     }
 
-    @Test fun successfulEmptySliceReplacesOnlyItsOwnCachedRecords() = runBlocking {
+    @Test fun onlyTheRequestedKindIsFetchedAndAnEmptyResponseCanClearOnlyThatKind() = runBlocking {
         val store = PersonalScheduleStore(files.root)
-        store.replace("student", term, ScheduleKind.Course, listOf(course))
-        store.replace("student", term, ScheduleKind.Exam, listOf(exam))
-        val unavailable = EamsServerException(503)
-        val result = store.updateSchedule("student", term) { kind ->
-            if (kind == ScheduleKind.Exam) throw unavailable
-            emptyList()
+        val requests = mutableListOf<ScheduleKind>()
+        for (selected in ScheduleKind.entries) {
+            store.replace("student", term, ScheduleKind.Course, listOf(course))
+            store.replace("student", term, ScheduleKind.Exam, listOf(exam))
+            store.updateSchedule("student", term, selected) { kind ->
+                requests += kind
+                emptyList()
+            }
+            assertEquals(listOf(course, exam).filter { it.kind != selected }, store.load("student").events)
         }
-        assertNull(result.courseError)
-        assertSame(unavailable, result.examError)
-        assertEquals(listOf(exam), store.load("student").events)
+        assertEquals(ScheduleKind.entries, requests)
     }
 
-    @Test fun separateQueryErrorsRemainDistinguishableAndLeaveTheCacheIntact() = runBlocking {
+    @Test fun queryFailuresKeepThePreviousSnapshotAndOriginalError() = runBlocking {
         val store = PersonalScheduleStore(files.root)
         store.replace("student", term, ScheduleKind.Course, listOf(course))
-        val expired = CampusSignInException("Session expired")
-        val unavailable = EamsServerException(502)
-        val result = store.updateSchedule("student", term) {
-            throw if (it == ScheduleKind.Course) expired else unavailable
+        for (error in listOf(CampusSignInException("Session expired"), EamsServerException(502))) {
+            val result = runCatching { store.updateSchedule("student", term, ScheduleKind.Course) { throw error } }
+            assertSame(error, result.exceptionOrNull())
+            assertEquals(listOf(course), store.load("student").events)
         }
-        assertSame(expired, result.courseError)
-        assertSame(unavailable, result.examError)
-        assertEquals(listOf(course), store.load("student").events)
     }
 
-    @Test fun cancelledQueryCannotCommitItsResultOrStartAnotherRequest() = runBlocking {
+    @Test fun cancelledQueryCannotCommitItsResult() = runBlocking {
         val store = PersonalScheduleStore(files.root)
         store.replace("first", term, ScheduleKind.Course, listOf(course))
-        store.replace("second", term, ScheduleKind.Exam, listOf(exam))
-        val requests = mutableListOf<ScheduleKind>()
         val sync = launch {
-            store.updateSchedule("first", term) { kind ->
-                requests += kind
+            store.updateSchedule("first", term, ScheduleKind.Course) {
                 cancel()
                 emptyList()
             }
         }
         sync.join()
         assertTrue(sync.isCancelled)
-        assertEquals(listOf(ScheduleKind.Course), requests)
         assertEquals(listOf(course), store.load("first").events)
-        assertEquals(listOf(exam), store.load("second").events)
     }
 
-    @Test fun rejectedCourseReplacementStillAllowsExamUpdate() = runBlocking {
+    @Test fun rejectedReplacementDoesNotAffectEitherSnapshot() = runBlocking {
         val store = PersonalScheduleStore(files.root)
         store.replace("student", term, ScheduleKind.Course, listOf(course))
-        val result = store.updateSchedule("student", term) { listOf(exam) }
-        assertTrue(result.courseError is ScheduleSaveException)
-        assertNull(result.examError)
-        assertEquals(listOf(course, exam), store.load("student").events)
+        val result = runCatching { store.updateSchedule("student", term, ScheduleKind.Course) { listOf(exam) } }
+        assertTrue(result.exceptionOrNull() is ScheduleSaveException)
+        assertEquals(listOf(course), store.load("student").events)
     }
 }

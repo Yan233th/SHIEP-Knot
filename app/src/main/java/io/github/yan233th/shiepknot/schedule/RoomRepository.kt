@@ -152,8 +152,8 @@ private class Documents(
     suspend fun calendarFor(date: LocalDate): List<TeachingTerm> {
         val local = localCalendar(directory, date)
         val candidates = if (refresh == CampusData.Calendars) {
-            // An explicit refresh targets one academic year, never its neighbours.
-            listOf(local.firstOrNull()?.id?.year ?: candidateYears(date).first())
+            // Week zero can start in August even when the academic year begins in September.
+            listOf(local.firstOrNull()?.id?.year ?: candidateYears(date.plusDays(6)).first())
         } else {
             if (local.isNotEmpty()) return local
             candidateYears(date)

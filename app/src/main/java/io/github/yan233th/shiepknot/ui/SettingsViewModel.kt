@@ -45,7 +45,7 @@ internal class SettingsViewModel(private val app: Application) : AndroidViewMode
         return try {
             val previous = profile
             profile = settings.save(server, username, password)
-            if (password != null || profile.username != previous.username) schedule().cancelSync()
+            if (password != null || profile.username != previous.username) schedule().cancelImport()
             Toast.makeText(app, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             profile
         } catch (error: IllegalArgumentException) {

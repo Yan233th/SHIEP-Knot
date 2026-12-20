@@ -81,8 +81,11 @@ Course cards use the same hue for the same course name across weeks.
 The title, room and instructor are centered within the occupied periods.
 Tapping a card shows the date, teaching week, time, location and available course details.
 Teaching weeks refer to that section's meetings with the same weekday, time, instructor and room.
-The sync action reads the displayed term from the academic system.
-Changing the school account cancels the previous import.
+Opening **Sync** shows local data for the displayed term without contacting a server.
+Group the academic calendar and classroom schedules above the divider, courses and exams below it.
+Each row refreshes just that source. Fetch a missing calendar only when needed to resolve a term.
+Show a count of zero for an empty import and no count for a missing one.
+Changing the school account cancels a personal import but leaves public downloads alone.
 The date and week heading opens the date picker for jumping to another term.
 
 Do not bury logs only on Home.

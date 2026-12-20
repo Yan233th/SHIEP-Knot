@@ -74,8 +74,8 @@ class MainActivity : ComponentActivity() {
                     onDestinationSelected = ::showDestination,
                     onVpnToggle = { handleVpnToggle(snapshot) },
                     schedule = { schedule },
-                    onSync = { monday ->
-                        schedule.sync(settings, monday) { tunnelState.snapshots.value.campusProxy }
+                    onSync = { monday, source ->
+                        schedule.sync(settings, monday, source) { tunnelState.snapshots.value.campusProxy }
                     },
                     campusProxy = { tunnelState.snapshots.value.campusProxy },
                 )

@@ -3,7 +3,7 @@ package io.github.yan233th.shiepknot.schedule
 import java.nio.file.Files
 import java.nio.file.Path
 
-internal enum class CampusData(val folder: String) {
+internal enum class CampusData(val folder: String) : SyncSource {
     Calendars("calendar"),
     Classrooms("rooms"),
 }

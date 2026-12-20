@@ -23,10 +23,12 @@ Settings → Local data lets you remove the current account with its data, or de
 
 ## Schedule
 
-Choose a week and tap Sync to import your courses and exams for that semester from the university's academic system.
-Off campus, connect the VPN first.
-Knot stores your personal timetable on your device.
-Tap an empty timetable cell to find classrooms with no scheduled class during that period.
+Choose a week and open **Sync** to see what’s saved on this device.
+Tap **Courses** or **Exams** to import just that part of the semester from the academic system.
+Off campus, connect the VPN before importing.
+
+The academic calendar and classroom schedules can be refreshed separately without signing in.
+Tap an empty cell to find free classrooms for that period. Knot downloads missing data on demand.
 
 The app source lives on `main`.
 GitHub Pages serves the university's public academic calendars and classroom schedules from `gh-pages`, so new semesters can be added independently of APK releases.

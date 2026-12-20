@@ -95,6 +95,15 @@ class RoomRepositoryTest {
         assertNull(rooms.classroomUpdatedAt(term))
     }
 
+    @Test fun refreshingAnUncachedWeekSpanningSeptemberTargetsTheNewAcademicYear() = runBlocking {
+        val rooms = fixture()
+        weekOne = LocalDate.of(2026, 9, 7)
+        val august = weekOne.minusWeeks(1)
+        assertTrue(rooms.refreshCalendar(august))
+        assertEquals(calendarPaths, requests)
+        assertEquals(term, rooms.cachedWeek(august).term?.id)
+    }
+
     @Test fun refreshingAnUnpublishedYearDoesNotRefreshThePreviousOne() = runBlocking {
         val rooms = fixture()
         assertFalse(rooms.refreshCalendar(monday.plusWeeks(52)))

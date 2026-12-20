@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,9 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,6 +64,7 @@ import io.github.yan233th.shiepknot.schedule.CampusWeek
 import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.SchoolBreak
+import io.github.yan233th.shiepknot.schedule.SyncSource
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.io.IOException
@@ -85,8 +83,8 @@ internal fun SchedulePage(
     selectedEpochDay: Long?,
     username: String,
     schedule: ScheduleViewModel,
-    canSync: Boolean,
-    onSync: (LocalDate) -> Unit,
+    canImport: Boolean,
+    onSync: (LocalDate, SyncSource) -> Unit,
     onDate: (Long?) -> Unit,
 ) {
     val today = rememberToday()
@@ -144,13 +142,7 @@ internal fun SchedulePage(
                 Text(stringResource(R.string.schedule_week_summary, period, weekSummary), style = type.bodySmall,
                     color = colors.onSurfaceVariant)
             }
-            IconButton(onClick = { onSync(start) }, enabled = !schedule.syncing && canSync) {
-                if (schedule.syncing) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Outlined.Sync, stringResource(R.string.schedule_sync))
-                }
-            }
+            SyncMenu(schedule, username, page, canImport) { onSync(start, it) }
             IconButton(onClick = { select(selectedDate.minusWeeks(1)) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.schedule_previous))
             }
@@ -198,7 +190,7 @@ internal fun SchedulePage(
 }
 
 @Composable
-private fun breakLabel(period: SchoolBreak): String = stringResource(when (period) {
+internal fun breakLabel(period: SchoolBreak): String = stringResource(when (period) {
     SchoolBreak.WINTER -> R.string.schedule_winter_break
     SchoolBreak.SUMMER -> R.string.schedule_summer_break
     SchoolBreak.BETWEEN_TERMS -> R.string.schedule_between_terms

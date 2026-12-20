@@ -94,7 +94,7 @@ internal fun LocalDataPage(
                                 }
                             }
                             DataRow(ClearTarget.Semester(term.id), counts.joinToString(" · "), model,
-                                enabled = !schedule.syncing)
+                                enabled = !schedule.importing)
                         }
                         if (saved.otherSchedules) {
                             if (saved.terms.isNotEmpty()) HorizontalDivider()
@@ -113,7 +113,7 @@ internal fun LocalDataPage(
                             val count = pluralStringResource(unit, usage.count, usage.count)
                             val size = Formatter.formatFileSize(LocalContext.current, usage.bytes)
                             DataRow(ClearTarget.Campus(usage.data), "$count · $size", model,
-                                enabled = !schedule.syncing || usage.data != CampusData.Calendars)
+                                enabled = schedule.canClear(usage.data))
                         }
                     }
                 }

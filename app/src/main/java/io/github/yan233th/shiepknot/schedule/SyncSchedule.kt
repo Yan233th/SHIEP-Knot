@@ -5,7 +5,8 @@ import java.net.Proxy
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-internal data class ScheduleSync(val courseError: IOException?, val examError: IOException?)
+internal sealed interface SyncSource
+
 internal class ScheduleSaveException : IOException("Could not save the schedule")
 
 internal sealed interface SyncTarget {
@@ -34,18 +35,16 @@ internal suspend fun syncSchedule(
     username: String,
     proxy: Proxy,
     term: TeachingTerm,
+    kind: ScheduleKind,
     store: PersonalScheduleStore,
     readPassword: () -> String,
-): ScheduleSync {
+) {
     val session = EamsSession(proxy, currentCoroutineContext())
     session.login(username, readPassword)
-    var resolvedSemester: String? = null
-    fun semesterId(form: String): String =
-        resolvedSemester ?: session.semesterId(form, term).also { resolvedSemester = it }
-    return store.updateSchedule(username, term.id) { kind ->
-        when (kind) {
-            ScheduleKind.Course -> session.courses(term, ::semesterId)
-            ScheduleKind.Exam -> session.exams(term.id, ::semesterId)
+    store.updateSchedule(username, term.id, kind) {
+        when (it) {
+            ScheduleKind.Course -> session.courses(term)
+            ScheduleKind.Exam -> session.exams(term.id)
         }
     }
 }
@@ -53,24 +52,21 @@ internal suspend fun syncSchedule(
 internal suspend fun PersonalScheduleStore.updateSchedule(
     account: String,
     term: TermId,
+    kind: ScheduleKind,
     query: (ScheduleKind) -> List<ScheduleEvent>,
-): ScheduleSync {
+) {
     val context = currentCoroutineContext()
-    fun update(kind: ScheduleKind): IOException? {
+    context.ensureActive()
+    val events = query(kind)
+    // Serialize the final cancellation check and write with local deletions, not the query.
+    synchronized(this) {
         context.ensureActive()
-        val events = try { query(kind) } catch (e: IOException) { return e }
-        return try {
-            // Serialize the final cancellation check and write with local deletions, not the query.
-            synchronized(this) {
-                context.ensureActive()
-                replace(account, term, kind, events)
-            }
-            null
+        try {
+            replace(account, term, kind, events)
         } catch (_: IOException) {
-            ScheduleSaveException()
+            throw ScheduleSaveException()
         } catch (_: IllegalArgumentException) {
-            ScheduleSaveException()
+            throw ScheduleSaveException()
         }
     }
-    return ScheduleSync(update(ScheduleKind.Course), update(ScheduleKind.Exam))
 }
