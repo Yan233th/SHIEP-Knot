@@ -200,6 +200,7 @@ Do not use a custom font file unless there is a concrete product need.
 
 ## Motion and chrome
 
+- Home and Settings titles scroll with the page. The bottom bar stays fixed.
 - Short page transitions (horizontal fade/slide) are fine; avoid decorative motion.
 - No default elevation on primary buttons or main cards.
 - Settings supports screenshots and screen sharing.

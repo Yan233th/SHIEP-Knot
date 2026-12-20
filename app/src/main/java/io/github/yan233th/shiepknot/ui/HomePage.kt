@@ -70,13 +70,13 @@ fun HomePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding),
+            .padding(contentPadding)
+            .verticalScroll(rememberScrollState()),
     ) {
         DestinationHeader(title = stringResource(R.string.home_title))
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),

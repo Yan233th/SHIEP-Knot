@@ -118,13 +118,13 @@ private fun SettingsContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding),
+            .padding(contentPadding)
+            .verticalScroll(scroll),
     ) {
         DestinationHeader(title = stringResource(R.string.settings_title))
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scroll)
+                .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
