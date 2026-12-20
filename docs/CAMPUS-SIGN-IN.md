@@ -55,7 +55,8 @@ The cost is tracking which navigation belongs to the initial sign-in, especially
 ## Session First: the native client follows the callback
 
 Schedule uses this flow for each personal import.
-A temporary `EamsSession` follows the callback, confirms that EAMS accepted the login, then fetches only the selected courses or exams for that term.
+A temporary `EamsSession` follows the callback, confirms that EAMS accepted the login, then fetches the requested courses or exams for that term.
+**Sync all** shares one sign-in and semester lookup across both queries but saves their results independently.
 Knot saves the events and discards the session.
 
 If shortcuts adopted Session First, the native client would first check for a valid session using the account's WebView profile.

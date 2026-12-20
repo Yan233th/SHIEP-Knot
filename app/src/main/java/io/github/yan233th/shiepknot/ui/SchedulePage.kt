@@ -64,7 +64,7 @@ import io.github.yan233th.shiepknot.schedule.CampusWeek
 import io.github.yan233th.shiepknot.schedule.RoomRepository
 import io.github.yan233th.shiepknot.schedule.ScheduleEvent
 import io.github.yan233th.shiepknot.schedule.SchoolBreak
-import io.github.yan233th.shiepknot.schedule.SyncSource
+import io.github.yan233th.shiepknot.schedule.SyncAction
 import io.github.yan233th.shiepknot.schedule.bellSchedule
 import io.github.yan233th.shiepknot.schedule.weekStart
 import java.io.IOException
@@ -84,7 +84,7 @@ internal fun SchedulePage(
     username: String,
     schedule: ScheduleViewModel,
     canImport: Boolean,
-    onSync: (LocalDate, SyncSource) -> Unit,
+    onSync: (LocalDate, SyncAction) -> Unit,
     onDate: (Long?) -> Unit,
 ) {
     val today = rememberToday()

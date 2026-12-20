@@ -6,6 +6,7 @@ import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,8 +30,9 @@ class RoomRepositoryTest {
     private var published = true
     private var broken = false
 
-    private fun fixture() = RoomRepository(files.root) { path ->
+    private fun fixture(beforeFetch: (String) -> Unit = {}) = RoomRepository(files.root) { path ->
         requests += path
+        beforeFetch(path)
         val id = """"academicYear":"2026-2027","termNumber":1"""
         val room = """"campus":"Campus","name":"101""""
         val body = when (path) {
@@ -45,6 +47,71 @@ class RoomRepositoryTest {
             else -> error("Unexpected download: $path")
         }
         """{"schemaVersion":1,$body}""".toByteArray()
+    }
+
+    @Test fun syncAllResolvesTheCalendarOnceAndRunsOnePersonalImport() = runBlocking {
+        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val imports = mutableListOf<TermId>()
+        val result = sync.syncAll(fixture(), monday) {
+            imports += it.id
+            ScheduleKind.entries.toSet()
+        }
+        assertEquals(calendarPaths + roomPaths, requests)
+        assertEquals(listOf(term), imports)
+        assertEquals(setOf(CampusData.Calendars, CampusData.Classrooms, ScheduleKind.Course, ScheduleKind.Exam), result)
+    }
+
+    @Test fun syncAllUsesAnOlderTermAfterCalendarFailureWithoutFetchingItAgain() = runBlocking {
+        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val offline = fixture { if (it == calendarPaths.first()) throw IOException("Offline") }
+        assertTrue(sync.syncAll(offline, monday) { error("No term for import") }.isEmpty())
+        assertEquals(listOf(calendarPaths.first()), requests)
+        fixture().refreshCalendar(monday)
+        requests.clear()
+        val synced = sync.syncAll(offline, monday) {
+            assertEquals(term, it.id)
+            setOf(ScheduleKind.Exam)
+        }
+        assertEquals(listOf(calendarPaths.first()) + roomPaths, requests)
+        assertEquals(setOf(CampusData.Classrooms, ScheduleKind.Exam), synced)
+    }
+
+    @Test fun aFailedClassroomDownloadDoesNotBlockCoursesAndExams() = runBlocking {
+        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        broken = true
+        val synced = sync.syncAll(fixture(), monday) { ScheduleKind.entries.toSet() }
+        assertEquals(setOf(CampusData.Calendars, ScheduleKind.Course, ScheduleKind.Exam), synced)
+    }
+
+    @Test fun aFailedSignInLeavesBothPublicDownloadsIntact() = runBlocking {
+        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val synced = sync.syncAll(fixture(), monday) { throw IOException("Sign-in failed") }
+        assertEquals(CampusData.entries.toSet(), synced)
+        assertEquals(calendarPaths + roomPaths, requests)
+    }
+
+    @Test fun changingAccountsWhileWaitingForTheCalendarCancelsOnlyTheImport() = runBlocking {
+        val sync = ScheduleSync(SyncAction.All, coroutineContext.job)
+        val entered = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val rooms = fixture {
+            if (it == calendarPaths.first()) {
+                entered.complete(Unit)
+                release.await()
+            }
+        }
+        val cancel = launch {
+            try {
+                withTimeout(5_000) { entered.await() }
+                sync.cancelImport()
+            } finally {
+                release.countDown()
+            }
+        }
+        val synced = sync.syncAll(rooms, monday) { error("Unexpected login") }
+        cancel.join()
+        assertEquals(CampusData.entries.toSet(), synced)
+        assertEquals(calendarPaths + roomPaths, requests)
     }
 
     @Test fun refreshesOnlyTheRequestedDataAndReusesCalendarAndClassrooms() = runBlocking {

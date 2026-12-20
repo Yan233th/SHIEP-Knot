@@ -67,6 +67,38 @@ class ScheduleSyncTest {
         assertEquals(ScheduleKind.entries, requests)
     }
 
+    @Test fun aFullImportKeepsOnlyTheFailedPartOfTheOldSchedule() = runBlocking {
+        val store = PersonalScheduleStore(files.root)
+        val failure = EamsServerException(500)
+        for (failed in ScheduleKind.entries) {
+            store.replace("student", term, ScheduleKind.Course, listOf(course))
+            store.replace("student", term, ScheduleKind.Exam, listOf(exam))
+            val queries = mutableListOf<ScheduleKind>()
+            val errors = store.updateSchedules("student", term, ScheduleKind.entries) { kind ->
+                queries += kind
+                if (kind == failed) throw failure
+                emptyList()
+            }
+            assertEquals(ScheduleKind.entries, queries)
+            assertEquals(mapOf(failed to failure), errors)
+            assertEquals(failed, store.load("student").events.single().kind)
+        }
+    }
+
+    @Test fun cancellingDuringCoursesPreventsAnExamRequest() = runBlocking {
+        val store = PersonalScheduleStore(files.root)
+        val sync = launch {
+            store.updateSchedules("student", term, ScheduleKind.entries) { kind ->
+                assertEquals(ScheduleKind.Course, kind)
+                cancel()
+                throw IOException("Interrupted")
+            }
+        }
+        sync.join()
+        assertTrue(sync.isCancelled)
+        assertTrue(store.savedTerms("student").isEmpty())
+    }
+
     @Test fun queryFailuresKeepThePreviousSnapshotAndOriginalError() = runBlocking {
         val store = PersonalScheduleStore(files.root)
         store.replace("student", term, ScheduleKind.Course, listOf(course))

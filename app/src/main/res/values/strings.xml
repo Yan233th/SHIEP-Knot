@@ -6,6 +6,10 @@
     <string name="nav_schedule">Schedule</string>
     <string name="schedule_previous">Previous week</string>
     <string name="schedule_sync">Sync schedule data</string>
+    <string name="sync_all">Sync all</string>
+    <string name="schedule_synced_all">All schedule data synced.</string>
+    <string name="schedule_synced_none">No schedule data synced.</string>
+    <string name="schedule_not_synced">Not synced: %1$s</string>
     <string name="sync_public_data">Public data</string>
     <string name="sync_eams">EAMS</string>
     <string name="academic_calendar">Academic calendar</string>

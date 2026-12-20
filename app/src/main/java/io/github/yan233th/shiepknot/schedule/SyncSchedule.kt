@@ -2,10 +2,65 @@ package io.github.yan233th.shiepknot.schedule
 
 import java.io.IOException
 import java.net.Proxy
+import java.time.LocalDate
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
-internal sealed interface SyncSource
+internal sealed interface SyncAction {
+    data object All : SyncAction
+}
+
+internal sealed interface SyncSource : SyncAction
+
+/** A single user request. The account owns only the personal part of a full sync. */
+internal class ScheduleSync(val action: SyncAction, owner: Job) {
+    private var personal = owner.takeIf { action is ScheduleKind }
+
+    fun cancelImport() {
+        personal?.cancel()
+    }
+
+    suspend fun syncAll(
+        rooms: RoomRepository,
+        monday: LocalDate,
+        importPersonal: suspend (TeachingTerm) -> Set<ScheduleKind>,
+    ): Set<SyncSource> = coroutineScope {
+        val calendar = async {
+            val synced = refresh { rooms.refreshCalendar(monday) }
+            // A failed refresh can still leave a usable calendar. Never retry it in the same request.
+            synced to rooms.cachedWeek(monday).term
+        }
+        var imported = emptySet<ScheduleKind>()
+        val student = launch {
+            val term = calendar.await().second ?: return@launch
+            try {
+                imported = importPersonal(term)
+            } catch (_: IOException) {
+                ensureActive()
+            }
+        }
+        personal = student
+        val (synced, term) = calendar.await()
+        val classrooms = term != null && refresh { rooms.refreshClassrooms(term) }
+        student.join()
+        buildSet {
+            if (synced) add(CampusData.Calendars)
+            if (classrooms) add(CampusData.Classrooms)
+            addAll(imported)
+        }
+    }
+
+    private suspend fun refresh(block: suspend () -> Boolean): Boolean = try {
+        block()
+    } catch (_: IOException) {
+        currentCoroutineContext().ensureActive()
+        false
+    }
+}
 
 internal class ScheduleSaveException : IOException("Could not save the schedule")
 
@@ -35,16 +90,34 @@ internal suspend fun syncSchedule(
     username: String,
     proxy: Proxy,
     term: TeachingTerm,
-    kind: ScheduleKind,
+    kinds: List<ScheduleKind>,
     store: PersonalScheduleStore,
     readPassword: () -> String,
-) {
+): Map<ScheduleKind, IOException> {
     val session = EamsSession(proxy, currentCoroutineContext())
     session.login(username, readPassword)
-    store.updateSchedule(username, term.id, kind) {
+    var semester: String? = null
+    fun semesterId(form: String) = semester ?: session.semesterId(form, term.id).also { semester = it }
+    return store.updateSchedules(username, term.id, kinds) {
         when (it) {
-            ScheduleKind.Course -> session.courses(term)
-            ScheduleKind.Exam -> session.exams(term.id)
+            ScheduleKind.Course -> session.courses(term, ::semesterId)
+            ScheduleKind.Exam -> session.exams(term.id, ::semesterId)
+        }
+    }
+}
+
+internal suspend fun PersonalScheduleStore.updateSchedules(
+    account: String,
+    term: TermId,
+    kinds: List<ScheduleKind>,
+    query: (ScheduleKind) -> List<ScheduleEvent>,
+): Map<ScheduleKind, IOException> = buildMap {
+    for (kind in kinds) {
+        try {
+            updateSchedule(account, term, kind, query)
+        } catch (error: IOException) {
+            currentCoroutineContext().ensureActive()
+            put(kind, error)
         }
     }
 }

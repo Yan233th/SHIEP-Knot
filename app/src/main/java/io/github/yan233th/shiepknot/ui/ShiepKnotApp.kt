@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.model.ConnectionConfig
 import io.github.yan233th.shiepknot.runtime.TunnelSnapshot
-import io.github.yan233th.shiepknot.schedule.SyncSource
+import io.github.yan233th.shiepknot.schedule.SyncAction
 import io.github.yan233th.shiepknot.ui.theme.LogPanelColors
 import java.net.Proxy
 import java.time.LocalDate
@@ -87,7 +87,7 @@ internal fun ShiepKnotApp(
     onDestinationSelected: (MainDestination) -> Unit,
     onVpnToggle: () -> Unit,
     schedule: () -> ScheduleViewModel,
-    onSync: (LocalDate, SyncSource) -> Unit,
+    onSync: (LocalDate, SyncAction) -> Unit,
     campusProxy: () -> Proxy?,
 ) {
     val colors = MaterialTheme.colorScheme

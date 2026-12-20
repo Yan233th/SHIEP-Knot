@@ -25,6 +25,8 @@ Settings → Local data lets you remove the current account with its data, or de
 
 Choose a week and open **Sync** to see what’s saved on this device.
 Tap **Courses** or **Exams** to import just that part of the semester from the academic system.
+**Sync all** refreshes the calendar, classroom schedules, courses and exams for the selected week’s term.
+If a source fails, Knot keeps its previous data and updates the others where possible.
 Off campus, connect the VPN before importing.
 
 The academic calendar and classroom schedules can be refreshed separately without signing in.

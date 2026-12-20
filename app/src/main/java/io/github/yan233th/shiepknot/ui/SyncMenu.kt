@@ -19,12 +19,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +40,7 @@ import io.github.yan233th.shiepknot.R
 import io.github.yan233th.shiepknot.schedule.CampusData
 import io.github.yan233th.shiepknot.schedule.CampusWeek
 import io.github.yan233th.shiepknot.schedule.ScheduleKind
+import io.github.yan233th.shiepknot.schedule.SyncAction
 import io.github.yan233th.shiepknot.schedule.SyncSource
 import java.time.Instant
 import java.time.LocalDate
@@ -61,13 +64,13 @@ internal fun SyncMenu(
     username: String,
     page: CampusWeek,
     canImport: Boolean,
-    onSync: (SyncSource) -> Unit,
+    onSync: (SyncAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     var buttonWidth by remember { mutableStateOf(0.dp) }
     var menuWidth by remember { mutableStateOf(minMenuWidth) }
-    val select: (SyncSource) -> Unit = {
+    val select: (SyncAction) -> Unit = {
         expanded = false
         onSync(it)
     }
@@ -113,6 +116,14 @@ internal fun SyncMenu(
                 }
                 SyncItem(kind, detail, select, count = part?.count, enabled = canImport)
             }
+            TextButton(
+                onClick = { select(SyncAction.All) },
+                enabled = canImport,
+                modifier = Modifier.align(Alignment.End),
+                contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
+            ) {
+                Text(stringResource(R.string.sync_all))
+            }
         }
     }
 }
@@ -124,7 +135,7 @@ private fun SyncHeading(title: String, requirement: String? = null) {
     Row(
         Modifier.fillMaxWidth()
             .padding(MenuDefaults.DropdownMenuItemContentPadding)
-            .padding(top = 4.dp, bottom = 16.dp)
+            .padding(top = 4.dp, bottom = 7.dp)
             .semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

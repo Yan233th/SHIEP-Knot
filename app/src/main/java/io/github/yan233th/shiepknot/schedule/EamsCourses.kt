@@ -31,7 +31,7 @@ private val studentView = Regex(
 private val inputs = Regex("""<input\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val inputAttribute = Regex("""\b([\w.-]+)\s*=\s*["']([^"']*)["']""")
 
-internal fun EamsSession.courses(term: TeachingTerm): List<ScheduleEvent> {
+internal fun EamsSession.courses(term: TeachingTerm, semesterId: (String) -> String): List<ScheduleEvent> {
     val form = get("/eams/courseTableForStd.action")
     if ("courseTableForm" !in form || "courseTableForStd!courseTable.action" !in form) changed()
     val student = studentView.find(form)?.groupValues?.get(1) ?: changed()
@@ -42,7 +42,7 @@ internal fun EamsSession.courses(term: TeachingTerm): List<ScheduleEvent> {
     if (!project.matches(Regex("""\d+"""))) changed()
     return parseEamsCourses(post(courseTable, mapOf(
         "setting.kind" to "std", "ids" to student, "ignoreHead" to ignoreHead, "startWeek" to "1",
-        "semester.id" to semesterId(form, term.id), "project.id" to project,
+        "semester.id" to semesterId(form), "project.id" to project,
     )), term)
 }
 

@@ -86,6 +86,9 @@ Center the menu under the Sync button when space allows.
 Group the academic calendar and classroom schedules under **Public data**, courses and exams under **EAMS**.
 Label **Campus network** once on the EAMS heading; it describes a requirement, not connection status.
 Each row refreshes just that source. Fetch a missing calendar only when needed to resolve a term.
+Place **Sync all** at the bottom as a separate text action without another divider.
+It refreshes the calendar once, then uses the resolved term for classroom schedules and personal imports.
+If the refresh fails, use the saved calendar when available. Report any missing updates together.
 Show a count of zero for an empty import and no count for a missing one.
 Changing the school account cancels a personal import but leaves public downloads alone.
 The date and week heading opens the date picker for jumping to another term.

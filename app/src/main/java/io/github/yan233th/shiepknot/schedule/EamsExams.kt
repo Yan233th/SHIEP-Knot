@@ -7,10 +7,10 @@ import java.time.LocalTime
 
 private const val examResultPath = "/eams/stdExamTable!examTable.action"
 
-internal fun EamsSession.exams(term: TermId): List<ScheduleEvent> {
+internal fun EamsSession.exams(term: TermId, semesterId: (String) -> String): List<ScheduleEvent> {
     val form = get("/eams/stdExamTable.action")
     if ("semesterForm" !in form || "stdExamTable!examTable.action?semester.id=" !in form) examFormatChanged()
-    val id = semesterId(form, term)
+    val id = semesterId(form)
     return parseEamsExams(term, get("$examResultPath?semester.id=$id"))
 }
 
